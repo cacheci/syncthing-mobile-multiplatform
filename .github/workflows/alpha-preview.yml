@@ -256,11 +256,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           APK_PATHS: ${{ steps.apk.outputs.apk_paths }}
+          APK_NAMES: ${{ steps.apk.outputs.apk_names }}
           RELEASE_TAG: ${{ steps.notes.outputs.tag }}
-          BUILD_TITLE: ${{ steps.channel.outputs.title }}
         run: |
           tag="$RELEASE_TAG"
           mapfile -t apk_paths <<< "$APK_PATHS"
+          mapfile -t apk_names <<< "$APK_NAMES"
+          if [[ ! "${apk_names[0]}" =~ ^syncthing-neo_android-[^_]+_(.+)_([0-9]+)\.apk$ ]]; then
+            echo "Unexpected APK name: ${apk_names[0]}" >&2
+            exit 1
+          fi
+          release_title="Syncthing_multiplatform_${BASH_REMATCH[1]}(${BASH_REMATCH[2]})"
 
           if tag_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null)"; then
             if [[ "$tag_sha" != "$GITHUB_SHA" ]]; then
@@ -289,7 +295,7 @@ jobs:
             fi
             gh release create "$tag" \
               --verify-tag \
-              --title "$BUILD_TITLE ${GITHUB_SHA:0:12}" \
+              --title "$release_title" \
               --notes-file "$RUNNER_TEMP/release-notes.md" \
               "${release_flags[@]}"
           fi
@@ -309,12 +315,14 @@ jobs:
 
           if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
             gh release edit "$tag" \
+              --title "$release_title" \
               --notes-file "$RUNNER_TEMP/release-notes.md" \
               --draft=false \
               --prerelease=false \
               --latest
           else
             gh release edit "$tag" \
+              --title "$release_title" \
               --notes-file "$RUNNER_TEMP/release-notes.md" \
               --draft=false \
               --prerelease

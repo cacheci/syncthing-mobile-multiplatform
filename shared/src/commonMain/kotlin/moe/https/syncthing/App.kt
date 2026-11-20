@@ -81,6 +81,7 @@ import moe.https.syncthing.generated.resources.setting_page_debug
 import moe.https.syncthing.generated.resources.setting_page_developer_settings
 import moe.https.syncthing.generated.resources.setting_page_discovery_servers
 import moe.https.syncthing.generated.resources.setting_page_ignored
+import moe.https.syncthing.generated.resources.setting_page_language_region
 import moe.https.syncthing.generated.resources.setting_page_listen_addresses
 import moe.https.syncthing.generated.resources.setting_page_local_network_permission
 import moe.https.syncthing.generated.resources.setting_page_location_permission
@@ -100,6 +101,7 @@ import moe.https.syncthing.ui.component.BlurredSmallTopAppBar
 import moe.https.syncthing.ui.component.SnackbarMessages
 import moe.https.syncthing.ui.component.barBackdropSource
 import moe.https.syncthing.ui.component.rememberBarBackdrop
+import moe.https.syncthing.ui.model.AppLanguage
 import moe.https.syncthing.ui.model.AppPage
 import moe.https.syncthing.ui.model.AppThemeMode
 import moe.https.syncthing.ui.model.MainUiState
@@ -126,6 +128,7 @@ import moe.https.syncthing.ui.screen.SettingCoreSelectScreen
 import moe.https.syncthing.ui.screen.SettingEditDiscoveryScreen
 import moe.https.syncthing.ui.screen.SettingEditIgnoredItemPage
 import moe.https.syncthing.ui.screen.SettingEditListenScreen
+import moe.https.syncthing.ui.screen.SettingLanguageRegionPage
 import moe.https.syncthing.ui.screen.SettingLocalNetworkPermissionPage
 import moe.https.syncthing.ui.screen.SettingPermissionPage
 import moe.https.syncthing.ui.screen.SettingPositionPermissionPage
@@ -192,6 +195,7 @@ fun App(
     versionName: String,
     developerModeEnabled: Boolean,
     onModifyDeveloperMode: () -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
     onScanQrCode: () -> Unit,
     publicStorageAccessGranted: Boolean,
     onRequestPublicStorageAccess: () -> Unit,
@@ -1272,6 +1276,18 @@ fun App(
                                         )
                                     }
 
+                                    AppSubPage.SETTINGS_LANGUAGE_REGION -> {
+                                        SettingLanguageRegionPage(
+                                            language = mainUiState.appLanguage,
+                                            onLanguageChange = { language ->
+                                                mainViewModel.onAppLanguageChanged(language)
+                                                onLanguageChange(language)
+                                            },
+                                            pagePaddingHorizontal = pagePaddingHorizontal,
+                                            padding = subPagePadding,
+                                        )
+                                    }
+
                                     AppSubPage.SETTINGS_COMMON -> {
                                         SettingCommonScreen(
                                             uiState = settingUiState,
@@ -1504,6 +1520,7 @@ internal enum class AppSubPage {
     SETTINGS_LOCAL_NETWORK_PERMISSION,
     SETTINGS_PERMISSIONS,
     SETTINGS_THEME,
+    SETTINGS_LANGUAGE_REGION,
     SETTINGS_BACKUP,
     SETTINGS_IGNORED,
     DEV,
@@ -1540,6 +1557,7 @@ private val AppSubPage.titleResource: StringResource
         AppSubPage.SETTINGS_LOCAL_NETWORK_PERMISSION -> Res.string.setting_page_local_network_permission
         AppSubPage.SETTINGS_PERMISSIONS -> Res.string.setting_page_permissions
         AppSubPage.SETTINGS_THEME -> Res.string.setting_page_appearance
+        AppSubPage.SETTINGS_LANGUAGE_REGION -> Res.string.setting_page_language_region
         AppSubPage.SETTINGS_BACKUP -> Res.string.setting_page_backup
         AppSubPage.SETTINGS_IGNORED -> Res.string.setting_page_ignored
         AppSubPage.DEV -> Res.string.setting_page_developer_settings

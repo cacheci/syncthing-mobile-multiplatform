@@ -2,13 +2,16 @@ package moe.https.syncthing
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.LocaleList
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -32,6 +35,8 @@ import kotlinx.coroutines.launch
 import moe.https.syncthing.core.AndroidCoreLogReader
 import moe.https.syncthing.core.BackupImportFormat
 import moe.https.syncthing.storage.AppSettingPrivateStorage
+import moe.https.syncthing.storage.SharedPreferencesAppSettingsStorage
+import moe.https.syncthing.ui.model.AppLanguage
 import moe.https.syncthing.ui.model.BackupUiEffect
 import moe.https.syncthing.ui.model.CoreUiEffect
 import moe.https.syncthing.viewmodel.BackupViewModel
@@ -42,9 +47,29 @@ import moe.https.syncthing.viewmodel.LogViewModel
 import moe.https.syncthing.viewmodel.MainViewModel
 import moe.https.syncthing.viewmodel.RecentChangesViewModel
 import moe.https.syncthing.viewmodel.SettingViewModel
+import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        val storedLanguage = SharedPreferencesAppSettingsStorage(newBase)
+            .getString(AppSettingPrivateStorage.KEY_APP_LANGUAGE)
+        val language = AppLanguage.entries.firstOrNull { it.name == storedLanguage }
+            ?: AppLanguage.SYSTEM
+        val context = when (language) {
+            AppLanguage.SYSTEM -> newBase
+            AppLanguage.ZH, AppLanguage.EN -> {
+                val configuration = Configuration(newBase.resources.configuration)
+                configuration.setLocale(Locale.forLanguageTag(
+                    if (language == AppLanguage.ZH) "zh-CN" else "en",
+                ))
+                newBase.createConfigurationContext(configuration)
+            }
+        }
+        LocaleList.setDefault(context.resources.configuration.locales)
+        super.attachBaseContext(context)
+    }
+
     private var scannedDeviceId by mutableStateOf("")
     private var publicStorageAccessGranted by mutableStateOf(false)
     private var batteryOptimizationExempt by mutableStateOf(false)
@@ -212,6 +237,7 @@ class MainActivity : ComponentActivity() {
                     storage.putBoolean(AppSettingPrivateStorage.KEY_DEVELOPER_MODE, newValue)
                     developerModeEnabled = newValue
                 },
+                onLanguageChange = { recreate() },
                 onScanQrCode = {
                     scanQrCodeLauncher.launch(
                         ScanOptions()

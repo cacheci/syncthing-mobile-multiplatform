@@ -63,6 +63,11 @@
     <string name="setting_page_local_network_permission">本地网络权限</string>
     <string name="setting_page_permissions">权限设置</string>
     <string name="setting_page_appearance">主题设置</string>
+    <string name="setting_page_language_region">语言与地区</string>
+    <string name="setting_language">语言</string>
+    <string name="setting_language_system">跟随系统</string>
+    <string name="setting_language_chinese">简体中文</string>
+    <string name="setting_language_english">English</string>
     <string name="setting_page_backup">备份</string>
     <string name="setting_page_ignored">黑名单项目</string>
     <string name="common_state_core_not_installed">核心未安装</string>

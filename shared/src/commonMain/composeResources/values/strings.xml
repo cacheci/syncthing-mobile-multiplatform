@@ -63,6 +63,11 @@
     <string name="setting_page_local_network_permission">Local network permission</string>
     <string name="setting_page_permissions">Permissions</string>
     <string name="setting_page_appearance">Appearance</string>
+    <string name="setting_page_language_region">Language &amp; region</string>
+    <string name="setting_language">Language</string>
+    <string name="setting_language_system">Follow system</string>
+    <string name="setting_language_chinese">简体中文</string>
+    <string name="setting_language_english">English</string>
     <string name="setting_page_backup">Backup</string>
     <string name="setting_page_ignored">Blacklist items</string>
     <string name="common_state_core_not_installed">Core not installed</string>

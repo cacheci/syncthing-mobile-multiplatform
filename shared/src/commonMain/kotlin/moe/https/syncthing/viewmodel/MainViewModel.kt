@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import moe.https.syncthing.storage.AppSettingPrivateStorage
+import moe.https.syncthing.ui.model.AppLanguage
 import moe.https.syncthing.ui.model.AppPage
 import moe.https.syncthing.ui.model.AppThemeMode
 import moe.https.syncthing.ui.model.MainUiState
@@ -109,6 +110,12 @@ class MainViewModel(
         mutableUiState.value = currentState.copy(themeMode = mode)
     }
 
+    fun onAppLanguageChanged(language: AppLanguage) {
+        if (mutableUiState.value.appLanguage == language) return
+        appSettingsStorage.putString(AppSettingPrivateStorage.KEY_APP_LANGUAGE, language.name)
+        mutableUiState.value = mutableUiState.value.copy(appLanguage = language)
+    }
+
     fun onMonetEnabledChanged(enabled: Boolean) {
         val currentState = mutableUiState.value
         if (currentState.monetEnabled == enabled) return
@@ -194,6 +201,9 @@ class MainViewModel(
             themeMode = appSettingsStorage.getString(AppSettingPrivateStorage.KEY_THEME_MODE)
                 ?.let { storedMode -> AppThemeMode.entries.firstOrNull { it.name == storedMode } }
                 ?: AppThemeMode.SYSTEM,
+            appLanguage = appSettingsStorage.getString(AppSettingPrivateStorage.KEY_APP_LANGUAGE)
+                ?.let { storedLanguage -> AppLanguage.entries.firstOrNull { it.name == storedLanguage } }
+                ?: AppLanguage.SYSTEM,
         )
     }
 

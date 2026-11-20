@@ -195,9 +195,14 @@ import moe.https.syncthing.generated.resources.setting_not_loaded_message
 import moe.https.syncthing.generated.resources.setting_not_loaded_title
 import moe.https.syncthing.generated.resources.setting_not_selected
 import moe.https.syncthing.generated.resources.setting_page_appearance
+import moe.https.syncthing.generated.resources.setting_language
+import moe.https.syncthing.generated.resources.setting_language_chinese
+import moe.https.syncthing.generated.resources.setting_language_english
+import moe.https.syncthing.generated.resources.setting_language_system
 import moe.https.syncthing.generated.resources.setting_page_background_running
 import moe.https.syncthing.generated.resources.setting_page_battery_conditions
 import moe.https.syncthing.generated.resources.setting_page_common
+import moe.https.syncthing.generated.resources.setting_page_language_region
 import moe.https.syncthing.generated.resources.setting_page_connection
 import moe.https.syncthing.generated.resources.setting_page_discovery_servers
 import moe.https.syncthing.generated.resources.setting_page_ignored
@@ -284,6 +289,7 @@ import moe.https.syncthing.ui.component.TextWithOptionField
 import moe.https.syncthing.ui.component.TimePicker
 import moe.https.syncthing.ui.component.barBackdropSource
 import moe.https.syncthing.ui.component.isBarBlurSupported
+import moe.https.syncthing.ui.model.AppLanguage
 import moe.https.syncthing.ui.model.AppPage
 import moe.https.syncthing.ui.model.AppThemeMode
 import moe.https.syncthing.ui.model.BackupUiState
@@ -506,6 +512,47 @@ internal fun SettingScreen(
                     onClick = { onNavigateTo(AppSubPage.DEV) },
                 )
             }
+        }
+        Card {
+            ArrowPreference(
+                startAction = { StartActionColoredIcon(
+                    color = AppTheme.colorfulPaletteColors.e,
+                    imageVector = MingCuteIcons.Earth4,
+                    vectorModifier = Modifier.size(20.dp),
+                ) },
+                title = stringResource(Res.string.setting_page_language_region),
+                onClick = { onNavigateTo(AppSubPage.SETTINGS_LANGUAGE_REGION) },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SettingLanguageRegionPage(
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
+    pagePaddingHorizontal: Dp,
+    padding: PaddingValues,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(padding)
+            .padding(horizontal = pagePaddingHorizontal),
+    ) {
+        Card {
+            WindowDropdownPreference(
+                title = stringResource(Res.string.setting_language),
+                items = listOf(
+                    stringResource(Res.string.setting_language_system),
+                    stringResource(Res.string.setting_language_chinese),
+                    stringResource(Res.string.setting_language_english),
+                ),
+                selectedIndex = language.ordinal,
+                onSelectedIndexChange = { index ->
+                    onLanguageChange(AppLanguage.entries[index])
+                },
+            )
         }
     }
 }

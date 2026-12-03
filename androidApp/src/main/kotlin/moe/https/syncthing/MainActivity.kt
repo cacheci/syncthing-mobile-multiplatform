@@ -59,11 +59,9 @@ class MainActivity : ComponentActivity() {
         val context = when (language) {
             AppLanguage.SYSTEM -> newBase
             AppLanguage.ZH, AppLanguage.EN -> {
-                val configuration = Configuration(newBase.resources.configuration)
-                configuration.setLocale(Locale.forLanguageTag(
-                    if (language == AppLanguage.ZH) "zh-CN" else "en",
-                ))
-                newBase.createConfigurationContext(configuration)
+                val locale = Locale.forLanguageTag(if (language == AppLanguage.ZH) "zh-CN" else "en")
+                val localeOverride = Configuration().apply { setLocale(locale) }
+                newBase.createConfigurationContext(localeOverride)
             }
         }
         LocaleList.setDefault(context.resources.configuration.locales)

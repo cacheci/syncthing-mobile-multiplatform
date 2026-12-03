@@ -20,7 +20,6 @@ import moe.https.syncthing.storage.AppSettingPrivateStorage
 import moe.https.syncthing.ui.util.AutoStartCondition
 import moe.https.syncthing.ui.util.CronExpression
 import moe.https.syncthing.ui.util.ExecuteSchedule
-import moe.https.syncthing.ui.util.ExecuteScheduleType
 import moe.https.syncthing.ui.util.loadAutoStartCondition
 import java.util.Calendar
 
@@ -260,22 +259,7 @@ internal class AutoStartConditionMonitor(
         calendar: Calendar,
     ): Boolean {
         if (!condition.scheduleEnabled) return true
-        return condition.schedules.any { schedule ->
-            when (schedule.type) {
-                ExecuteScheduleType.INTERVAL -> intervalScheduleMatches(schedule, calendar)
-                ExecuteScheduleType.TIME_RANGE -> timeRangeScheduleMatches(schedule, calendar)
-            }
-        }
-    }
-
-    private fun intervalScheduleMatches(
-        schedule: ExecuteSchedule,
-        calendar: Calendar,
-    ): Boolean {
-        val totalMinutes = schedule.runMinutes.toLong() + schedule.pauseMinutes.toLong()
-        if (totalMinutes <= 0L) return false
-        val elapsedMinutes = calendar.timeInMillis / 60_000L
-        return elapsedMinutes % totalMinutes < schedule.runMinutes.toLong()
+        return condition.schedules.any { timeRangeScheduleMatches(it, calendar) }
     }
 
     private fun timeRangeScheduleMatches(

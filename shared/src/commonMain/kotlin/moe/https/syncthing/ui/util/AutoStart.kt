@@ -18,6 +18,14 @@ data class AutoStartCondition(
     val schedules: List<ExecuteSchedule> = emptyList(),
     val startCronTriggers: List<CronTrigger> = emptyList(),
     val stopCronTriggers: List<CronTrigger> = emptyList(),
+    val intermittent: IntermittentRunCondition = IntermittentRunCondition(),
+)
+
+@Serializable
+data class IntermittentRunCondition(
+    val enabled: Boolean = false,
+    val runMinutes: Int = 5,
+    val pauseMinutes: Int = 60,
 )
 
 @Serializable
@@ -44,6 +52,7 @@ data class BatteryRunCondition(
 
 @Serializable
 enum class ExecuteScheduleType {
+    // The first value lets existing configurations decode so normalization can discard it.
     INTERVAL, TIME_RANGE,
 }
 
@@ -58,8 +67,6 @@ data class CronTrigger(
 data class ExecuteSchedule(
     val id: Long,
     val type: ExecuteScheduleType = ExecuteScheduleType.TIME_RANGE,
-    val runMinutes: Int = 5,
-    val pauseMinutes: Int = 60,
     val startMinuteOfDay: Int = 5 * 60 + 30,
     val endMinuteOfDay: Int = 16 * 60,
     val weekDays: Set<Int> = (1..7).toSet(),
@@ -102,17 +109,22 @@ fun AutoStartCondition.normalized(): AutoStartCondition = copy(
             )
         }
     },
+    scheduleEnabled = scheduleEnabled && (schedules.isEmpty() ||
+        schedules.any { it.type == ExecuteScheduleType.TIME_RANGE }),
     schedules = schedules
+        .filter { it.type == ExecuteScheduleType.TIME_RANGE }
         .distinctBy(ExecuteSchedule::id)
         .map { schedule ->
             schedule.copy(
-                runMinutes = schedule.runMinutes.coerceAtLeast(1),
-                pauseMinutes = schedule.pauseMinutes.coerceAtLeast(1),
                 startMinuteOfDay = schedule.startMinuteOfDay.coerceIn(0, 1439),
                 endMinuteOfDay = schedule.endMinuteOfDay.coerceIn(0, 1439),
                 weekDays = schedule.weekDays.filter { it in 1..7 }.toSet(),
             )
         },
+    intermittent = intermittent.copy(
+        runMinutes = intermittent.runMinutes.coerceAtLeast(1),
+        pauseMinutes = intermittent.pauseMinutes.coerceAtLeast(1),
+    ),
     startCronTriggers = startCronTriggers
         .distinctBy(CronTrigger::id)
         .map { it.copy(expression = it.expression.trim()) },

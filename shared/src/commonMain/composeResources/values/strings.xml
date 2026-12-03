@@ -48,7 +48,7 @@
     <string name="setting_page_storage">Storage</string>
     <string name="setting_page_webui">WebUI</string>
     <string name="setting_page_connection">Connection</string>
-    <string name="setting_page_autostart">Auto Start</string>
+    <string name="setting_page_automation">Automation</string>
     <string name="setting_page_developer_settings">Developer settings</string>
     <string name="setting_page_debug">DEBUG*</string>
     <string name="setting_page_listen_addresses">Listen addresses</string>
@@ -393,7 +393,6 @@
     <string name="setting_run_on_schedule_summary">When enabled, at least one time range must match.</string>
     <string name="setting_run_time_ranges">Run time ranges</string>
     <string name="setting_add_time_range">Add time range</string>
-    <string name="setting_interval_schedule_summary">Run for %1$d min, pause for %2$d min</string>
     <string name="setting_run_duration_minutes">Run duration (minutes)</string>
     <string name="setting_pause_duration_minutes">Pause duration (minutes)</string>
     <string name="setting_from_time">From…</string>
@@ -465,7 +464,7 @@
     <string name="setting_auto_start_conditions">Conditional</string>
     <string name="setting_auto_start_always">Always</string>
     <string name="setting_schedule_interval">Intermittent operation</string>
-    <string name="setting_schedule_time_range">Run during time ranges</string>
+    <string name="setting_schedule_time_range_number">Time range %1$d</string>
     <string name="setting_protocol_dual">Dual stack</string>
     <string name="folder_versioning_none">Disabled</string>
     <string name="folder_versioning_trashcan">Trash can versioning</string>

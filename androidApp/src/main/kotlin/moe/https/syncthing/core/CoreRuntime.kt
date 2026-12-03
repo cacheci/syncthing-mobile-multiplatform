@@ -125,14 +125,23 @@ class CoreRuntime(
             selectedCoreId = selected.id,
             selectedCoreSource = selected.source,
             availableCores = options,
-            canSelectCore = !SyncthingCoreService.isDesiredRunning(applicationContext) &&
-                effectiveState in setOf(
-                    CoreState.NOT_INSTALLED,
-                    CoreState.STOPPED,
-                    CoreState.FAILED,
-                ),
+            canSelectCore = canSelectCore(effectiveState),
             supportsCoreImport = Build.VERSION.SDK_INT <= Build.VERSION_CODES.P,
+            intermittentPaused = SyncthingCoreService.intermittentPaused,
         )
+    }
+
+    private fun canSelectCore(state: CoreState): Boolean =
+        !SyncthingCoreService.isDesiredRunning(applicationContext) &&
+            state in setOf(CoreState.NOT_INSTALLED, CoreState.STOPPED, CoreState.FAILED)
+
+    internal fun updateIntermittentPause() {
+        mutableSnapshot.update {
+            it.copy(
+                canSelectCore = canSelectCore(it.state),
+                intermittentPaused = SyncthingCoreService.intermittentPaused,
+            )
+        }
     }
 
     suspend fun selectCore(id: String) = withContext(Dispatchers.IO) {
@@ -935,7 +944,7 @@ class CoreRuntime(
 
         process = null
         clearProcessRecord()
-        mutableSnapshot.value = idleSnapshot()
+        mutableSnapshot.update { idleSnapshot() }
         logInfo("Core stopped")
     }
 

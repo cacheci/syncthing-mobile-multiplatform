@@ -25,7 +25,7 @@ class SyncTileService : TileService() {
         listeningJob?.cancel()
         listeningJob = serviceScope.launch {
             controller.snapshot.collectLatest { snapshot ->
-                updateTile(snapshot.state)
+                updateTile(snapshot.state, snapshot.intermittentPaused)
             }
         }
     }
@@ -38,10 +38,16 @@ class SyncTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        when (controller.snapshot.value.state) {
+        val snapshot = controller.snapshot.value
+        when (snapshot.state) {
             CoreState.STOPPED -> {
-                controller.start()
-                updateTile(CoreState.STARTING)
+                if (snapshot.intermittentPaused) {
+                    controller.stop()
+                    updateTile(CoreState.STOPPING)
+                } else {
+                    controller.start()
+                    updateTile(CoreState.STARTING)
+                }
             }
 
             CoreState.STARTING,
@@ -64,11 +70,11 @@ class SyncTileService : TileService() {
         super.onDestroy()
     }
 
-    private fun updateTile(state: CoreState) {
+    private fun updateTile(state: CoreState, intermittentPaused: Boolean = false) {
         val tile = qsTile ?: return
         tile.label = getString(R.string.common_app_name)
         tile.state = when (state) {
-            CoreState.STOPPED -> Tile.STATE_INACTIVE
+            CoreState.STOPPED -> if (intermittentPaused) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
             CoreState.STARTING,
             CoreState.RUNNING,
             CoreState.FAILED,

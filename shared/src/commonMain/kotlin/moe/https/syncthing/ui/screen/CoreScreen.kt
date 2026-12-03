@@ -114,7 +114,7 @@ internal fun CoreScreen(
 
         TextButton(
             text = stringResource(
-                if (uiState.state == CoreState.STOPPED) Res.string.core_action_start else Res.string.core_action_stop,
+                if (uiState.isStarted) Res.string.core_action_stop else Res.string.core_action_start,
             ),
             onClick = onStartAction,
             enabled = uiState.canAction,

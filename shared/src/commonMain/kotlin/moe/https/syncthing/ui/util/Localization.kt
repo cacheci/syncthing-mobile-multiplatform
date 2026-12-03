@@ -69,15 +69,6 @@ internal fun AutoStartModeType.localizedDisplayName(): String = stringResource(
 )
 
 @Composable
-internal fun ExecuteScheduleType.localizedDisplayName(): String = stringResource(
-    if (this == ExecuteScheduleType.INTERVAL) {
-        Res.string.setting_schedule_interval
-    } else {
-        Res.string.setting_schedule_time_range
-    },
-)
-
-@Composable
 internal fun SettingProtocolStack.localizedDisplayName(): String = when (this) {
     SettingProtocolStack.IPV4 -> "IPv4"
     SettingProtocolStack.IPV6 -> "IPv6"

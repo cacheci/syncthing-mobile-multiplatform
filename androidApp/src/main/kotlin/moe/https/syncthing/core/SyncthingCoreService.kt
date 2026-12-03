@@ -5,10 +5,14 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
@@ -22,13 +26,16 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.https.syncthing.MainActivity
 import moe.https.syncthing.R
 import moe.https.syncthing.SyncthingApplication
 import moe.https.syncthing.storage.AppSettingPrivateStorage
+import moe.https.syncthing.ui.util.AutoStartCondition
 import moe.https.syncthing.ui.util.AutoStartModeType
+import moe.https.syncthing.ui.util.loadAutoStartCondition
 import kotlin.math.min
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -37,44 +44,57 @@ class SyncthingCoreService : Service() {
     private val preferences by lazy {
         getSharedPreferences(PREFERENCES, MODE_PRIVATE)
     }
+    private val applicationState: SyncthingApplication
+        get() = application as SyncthingApplication
     private val runtime: CoreRuntime
-        get() = (application as SyncthingApplication).coreRuntime
+        get() = applicationState.coreRuntime
 
     private var supervisorJob: Job? = null
     private var stoppingJob: Job? = null
     private var foregroundStarted = false
     private var wakeLock: PowerManager.WakeLock? = null
     private var automaticControlActive = false
+    private var runSource: RunSource? = null
+    private var runStartedAt: Long? = null
+    private var appliedAutoStartMode: AutoStartModeType? = null
+    private var automationCondition: AutoStartCondition? = null
+    private val intermittentRule
+        get() = automationCondition?.intermittent?.takeIf { it.enabled }
+    private var intermittentJob: Job? = null
     private var destroyed = false
     private lateinit var conditionMonitor: AutoStartConditionMonitor
+    private val intermittentClockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            // Elapsed time includes sleep even when the coroutine's delay is deferred.
+            if (intermittentJob != null) refreshIntermittentCycle()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
         automaticControlActive = preferences.getBoolean(KEY_AUTOMATIC_CONTROL_ACTIVE, false)
+        automationCondition = loadAutoStartCondition(applicationState.appSettingsStorage)
         conditionMonitor = AutoStartConditionMonitor(
             context = this,
-            storage = (application as SyncthingApplication).appSettingsStorage,
-            onConditionChanged = { conditionsSatisfied ->
-                if (automaticControlActive) {
-                    requestCoreRunning(conditionsSatisfied)
-                }
+            storage = applicationState.appSettingsStorage,
+            onConditionChanged = { shouldRun ->
+                serviceScope.launch { requestAutomaticRun(shouldRun) }
             },
             onStartTriggered = {
-                if (automaticControlActive) {
-                    requestCoreRunning(true)
+                serviceScope.launch {
+                    if (intermittentPaused) resetRun()
+                    requestAutomaticRun(true)
                 }
             },
-            onStopTriggered = {
-                if (automaticControlActive) {
-                    requestCoreRunning(false)
-                }
-            },
+            onStopTriggered = { serviceScope.launch { requestAutomaticRun(false) } },
         )
+        registerReceiver(intermittentClockReceiver, IntentFilter(Intent.ACTION_TIME_TICK))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             createNotificationChannel()
         }
         serviceScope.launch {
             runtime.snapshot.collectLatest { snapshot ->
+                if (snapshot.state == CoreState.RUNNING) recordCoreStart()
                 if (foregroundStarted) {
                     getSystemService(NotificationManager::class.java)
                         .notify(NOTIFICATION_ID, buildNotification(snapshot))
@@ -86,9 +106,9 @@ class SyncthingCoreService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> requestManualStop()
-            ACTION_START -> requestManualStart()
+            ACTION_START -> startRun(RunSource.MANUAL)
             ACTION_RESTART -> requestManagedRestart()
-            ACTION_REEVALUATE_AUTO_START -> configureAutomaticControl()
+            ACTION_REEVALUATE_AUTO_START -> applyAutomationSettings()
             else -> restoreDesiredMode()
         }
         return if (!shouldRemainStarted()) {
@@ -103,20 +123,23 @@ class SyncthingCoreService : Service() {
     override fun onDestroy() {
         destroyed = true
         conditionMonitor.stop()
-        releaseWakeLock()
+        unregisterReceiver(intermittentClockReceiver)
         serviceScope.cancel()
+        setIntermittentPaused(false)
+        releaseWakeLock()
         super.onDestroy()
     }
 
-    private fun requestManualStart() {
+    private fun startRun(source: RunSource) {
+        resetRun()
+        runSource = source
         requestCoreRunning(true)
+        if (runtime.snapshot.value.state == CoreState.RUNNING) recordCoreStart()
     }
 
     private fun requestManualStop() {
-        requestCoreRunning(
-            shouldRun = false,
-            stopServiceWhenStopped = !automaticControlActive,
-        )
+        resetRun()
+        requestCoreRunning(false)
     }
 
     private fun requestManagedRestart() {
@@ -125,40 +148,106 @@ class SyncthingCoreService : Service() {
         if (runningSupervisor == null) {
             requestCoreRunning(true)
         } else {
-            stopCore(stopServiceWhenStopped = false)
+            stopCore()
         }
     }
 
     private fun restoreDesiredMode() {
         when {
             preferences.getBoolean(KEY_AUTOMATIC_CONTROL_ACTIVE, false) ->
-                configureAutomaticControl()
-            preferences.getBoolean(KEY_DESIRED_RUNNING, false) -> requestManualStart()
+                applyAutomationSettings()
+            preferences.getBoolean(KEY_DESIRED_RUNNING, false) -> startRun(RunSource.MANUAL)
             else -> stopSelf()
         }
     }
 
-    private fun configureAutomaticControl() {
+    private fun applyAutomationSettings() {
         val mode = loadAutoStartMode()
-        if (mode == AutoStartModeType.DISABLED) {
-            conditionMonitor.stop()
-            if (automaticControlActive) {
-                setAutomaticControlActive(false)
-                requestCoreRunning(shouldRun = false, stopServiceWhenStopped = true)
-            } else if (!preferences.getBoolean(KEY_DESIRED_RUNNING, false)) {
-                stopSelf()
-            }
-            return
-        }
+        val condition = loadAutoStartCondition(applicationState.appSettingsStorage)
+        val previous = automationCondition
+        val intermittentChanged = previous?.intermittent != condition.intermittent
+        automationCondition = condition
 
-        setAutomaticControlActive(true)
-        ensureForeground()
+        val autoStartChanged = appliedAutoStartMode != mode ||
+            previous?.copy(intermittent = condition.intermittent) != condition
+        if (autoStartChanged) {
+            appliedAutoStartMode = mode
+            configureAutomaticControl(mode)
+        }
+        if (intermittentChanged) {
+            if (intermittentRule == null && intermittentPaused) requestCoreRunning(true)
+            refreshIntermittentCycle()
+        }
+    }
+
+    private fun configureAutomaticControl(mode: AutoStartModeType) {
+        val wasAutomatic = automaticControlActive
+        setAutomaticControlActive(mode != AutoStartModeType.DISABLED)
         when (mode) {
+            AutoStartModeType.DISABLED -> {
+                conditionMonitor.stop()
+                if (wasAutomatic && runSource != RunSource.MANUAL) {
+                    resetRun()
+                    requestCoreRunning(false)
+                } else if (!shouldRemainStarted()) {
+                    stopSelf()
+                }
+            }
             AutoStartModeType.ENABLED -> {
                 conditionMonitor.stop()
-                requestCoreRunning(true)
+                requestAutomaticRun(true)
             }
-            AutoStartModeType.WITH_CONDITION -> conditionMonitor.start()
+            AutoStartModeType.WITH_CONDITION -> {
+                ensureForeground()
+                conditionMonitor.start()
+            }
+        }
+    }
+
+    private fun requestAutomaticRun(shouldRun: Boolean) {
+        if (!automaticControlActive) return
+        if (!shouldRun) {
+            resetRun()
+            requestCoreRunning(false)
+            return
+        }
+        if (runSource == null) {
+            startRun(RunSource.AUTOMATIC)
+        } else if (intermittentRule == null || runStartedAt == null) {
+            requestCoreRunning(true)
+        }
+    }
+
+    private fun recordCoreStart() {
+        if (runSource == null || runStartedAt != null || stoppingJob?.isActive == true) return
+        runStartedAt = SystemClock.elapsedRealtime()
+        refreshIntermittentCycle()
+    }
+
+    private fun resetRun() {
+        runSource = null
+        runStartedAt = null
+        intermittentJob?.cancel()
+        intermittentJob = null
+    }
+
+    private fun refreshIntermittentCycle() {
+        intermittentJob?.cancel()
+        intermittentJob = null
+        val rule = intermittentRule ?: return
+        val startedAt = runStartedAt ?: return
+        val runMillis = rule.runMinutes * 60_000L
+        val cycleMillis = runMillis + rule.pauseMinutes * 60_000L
+        intermittentJob = serviceScope.launch {
+            while (isActive) {
+                val phaseMillis = (SystemClock.elapsedRealtime() - startedAt) % cycleMillis
+                val shouldRun = phaseMillis < runMillis
+                if (shouldRun != preferences.getBoolean(KEY_DESIRED_RUNNING, false)) {
+                    requestCoreRunning(shouldRun, pauseForInterval = !shouldRun)
+                }
+                val nextBoundary = if (shouldRun) runMillis else cycleMillis
+                delay((nextBoundary - phaseMillis).milliseconds)
+            }
         }
     }
 
@@ -169,17 +258,25 @@ class SyncthingCoreService : Service() {
 
     private fun requestCoreRunning(
         shouldRun: Boolean,
-        stopServiceWhenStopped: Boolean = false,
+        pauseForInterval: Boolean = false,
     ) {
+        if (pauseForInterval) setIntermittentPaused(true)
         preferences.edit { putBoolean(KEY_DESIRED_RUNNING, shouldRun) }
+        if (!pauseForInterval) setIntermittentPaused(false)
         if (!shouldRun) {
-            stopCore(stopServiceWhenStopped)
+            stopCore()
             return
         }
 
         ensureForeground()
         if (stoppingJob?.isActive == true || supervisorJob?.isActive == true) return
         launchCoreSupervisor()
+    }
+
+    private fun setIntermittentPaused(paused: Boolean) {
+        if (intermittentPaused == paused) return
+        intermittentPaused = paused
+        runtime.updateIntermittentPause()
     }
 
     private fun ensureForeground() {
@@ -239,16 +336,17 @@ class SyncthingCoreService : Service() {
             withContext(NonCancellable + Dispatchers.Main.immediate) {
                 if (finishedJob != null && supervisorJob === finishedJob && stoppingJob == null) {
                     supervisorJob = null
+                    resetRun()
                     if (!destroyed) onCoreStopped()
                 }
             }
         }
     }
 
-    private fun stopCore(stopServiceWhenStopped: Boolean) {
+    private fun stopCore() {
         val runningSupervisor = supervisorJob
         if (runningSupervisor == null) {
-            onCoreStopped(stopServiceWhenStopped)
+            onCoreStopped()
             return
         }
         if (stoppingJob?.isActive == true) return
@@ -262,15 +360,15 @@ class SyncthingCoreService : Service() {
             if (preferences.getBoolean(KEY_DESIRED_RUNNING, false)) {
                 launchCoreSupervisor()
             } else {
-                onCoreStopped(stopServiceWhenStopped)
+                onCoreStopped()
             }
         }
     }
 
-    private fun onCoreStopped(stopServiceWhenStopped: Boolean = false) {
+    private fun onCoreStopped() {
         releaseWakeLock()
         if (destroyed) return
-        if (automaticControlActive && !stopServiceWhenStopped) {
+        if (automaticControlActive || intermittentPaused) {
             ensureForeground()
             return
         }
@@ -282,14 +380,14 @@ class SyncthingCoreService : Service() {
     }
 
     private fun loadAutoStartMode(): AutoStartModeType {
-        val storage = (application as SyncthingApplication).appSettingsStorage
+        val storage = applicationState.appSettingsStorage
         return storage.getString(AppSettingPrivateStorage.KEY_AUTO_START_MODE)
             ?.let { stored -> AutoStartModeType.entries.firstOrNull { it.name == stored } }
             ?: AutoStartModeType.DISABLED
     }
 
     private fun shouldRemainStarted(): Boolean =
-        automaticControlActive || preferences.getBoolean(KEY_DESIRED_RUNNING, false)
+        automaticControlActive || intermittentPaused || preferences.getBoolean(KEY_DESIRED_RUNNING, false)
 
     @Suppress("WakelockTimeout")
     private fun acquireWakeLock() {
@@ -338,8 +436,8 @@ class SyncthingCoreService : Service() {
         return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle(
-                if (automaticControlActive &&
-                    !preferences.getBoolean(KEY_DESIRED_RUNNING, false)
+                if (intermittentPaused ||
+                    (automaticControlActive && !preferences.getBoolean(KEY_DESIRED_RUNNING, false))
                 ) {
                     getString(R.string.core_notification_waiting_for_conditions)
                 } else {
@@ -352,6 +450,8 @@ class SyncthingCoreService : Service() {
             .addAction(0, getString(R.string.core_action_stop), stopIntent)
             .build()
     }
+
+    private enum class RunSource { MANUAL, AUTOMATIC }
 
     companion object {
         const val ACTION_START = "moe.https.syncthing.action.START_CORE"
@@ -370,12 +470,16 @@ class SyncthingCoreService : Service() {
         private const val MAX_BACKOFF_MILLIS = 30_000L
         private const val STABLE_SESSION_MILLIS = 60_000L
 
-        internal fun isDesiredRunning(context: android.content.Context): Boolean =
-            context.getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+        @Volatile
+        internal var intermittentPaused = false
+            private set
+
+        internal fun isDesiredRunning(context: Context): Boolean =
+            intermittentPaused || context.getSharedPreferences(PREFERENCES, MODE_PRIVATE)
                 .getBoolean(KEY_DESIRED_RUNNING, false)
 
-        internal fun requestRestart(context: android.content.Context): Boolean {
-            if (!isDesiredRunning(context)) return false
+        internal fun requestRestart(context: Context): Boolean {
+            if (intermittentPaused || !isDesiredRunning(context)) return false
             return runCatching {
                 context.startService(
                     Intent(context, SyncthingCoreService::class.java).setAction(ACTION_RESTART),

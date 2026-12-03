@@ -70,7 +70,7 @@ import moe.https.syncthing.generated.resources.setting_action_restart_core
 import moe.https.syncthing.generated.resources.setting_https_certificate
 import moe.https.syncthing.generated.resources.setting_https_private_key
 import moe.https.syncthing.generated.resources.setting_page_appearance
-import moe.https.syncthing.generated.resources.setting_page_autostart
+import moe.https.syncthing.generated.resources.setting_page_automation
 import moe.https.syncthing.generated.resources.setting_page_background_running
 import moe.https.syncthing.generated.resources.setting_page_backup
 import moe.https.syncthing.generated.resources.setting_page_battery_conditions
@@ -115,7 +115,7 @@ import moe.https.syncthing.ui.screen.FoldersScreen
 import moe.https.syncthing.ui.screen.LicenceScreen
 import moe.https.syncthing.ui.screen.LogScreen
 import moe.https.syncthing.ui.screen.RecentChangesScreen
-import moe.https.syncthing.ui.screen.SettingAutoStartScreen
+import moe.https.syncthing.ui.screen.SettingAutomationScreen
 import moe.https.syncthing.ui.screen.SettingBackgroundRunningAdvancedPage
 import moe.https.syncthing.ui.screen.SettingBackgroundRunningBatteryPage
 import moe.https.syncthing.ui.screen.SettingBackgroundRunningDurationPage
@@ -1336,7 +1336,7 @@ fun App(
                                     }
 
                                     AppSubPage.SETTINGS_AUTOSTART -> {
-                                        SettingAutoStartScreen(
+                                        SettingAutomationScreen(
                                             settingViewModel = settingViewModel,
                                             onNavigateTo = ::navigateTo,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
@@ -1543,7 +1543,7 @@ private val AppSubPage.titleResource: StringResource
         AppSubPage.SETTINGS_STORAGE -> Res.string.setting_page_storage
         AppSubPage.SETTINGS_WEBUI -> Res.string.setting_page_webui
         AppSubPage.SETTINGS_CONNECTION -> Res.string.setting_page_connection
-        AppSubPage.SETTINGS_AUTOSTART -> Res.string.setting_page_autostart
+        AppSubPage.SETTINGS_AUTOSTART -> Res.string.setting_page_automation
         AppSubPage.SETTINGS_LISTEN_EDIT -> Res.string.setting_page_listen_addresses
         AppSubPage.SETTINGS_DISCOVERY_EDIT -> Res.string.setting_page_discovery_servers
         AppSubPage.SETTINGS_STORAGE_PERMISSION -> Res.string.setting_page_storage_permission

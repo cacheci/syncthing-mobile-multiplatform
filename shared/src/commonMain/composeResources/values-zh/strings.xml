@@ -48,7 +48,7 @@
     <string name="setting_page_storage">存储空间</string>
     <string name="setting_page_webui">WebUI</string>
     <string name="setting_page_connection">连接</string>
-    <string name="setting_page_autostart">自启动</string>
+    <string name="setting_page_automation">自动化</string>
     <string name="setting_page_developer_settings">开发者设置</string>
     <string name="setting_page_debug">DEBUG*</string>
     <string name="setting_page_listen_addresses">监听地址</string>
@@ -393,7 +393,6 @@
     <string name="setting_run_on_schedule_summary">启用后，至少需要一个时间段满足条件。</string>
     <string name="setting_run_time_ranges">运行时间段</string>
     <string name="setting_add_time_range">添加时间段</string>
-    <string name="setting_interval_schedule_summary">运行 %1$d 分钟，暂停 %2$d 分钟</string>
     <string name="setting_run_duration_minutes">每次同步时长（分钟）</string>
     <string name="setting_pause_duration_minutes">暂停时长（分钟）</string>
     <string name="setting_from_time">从…</string>
@@ -465,7 +464,7 @@
     <string name="setting_auto_start_conditions">满足条件时运行</string>
     <string name="setting_auto_start_always">总是自动运行</string>
     <string name="setting_schedule_interval">间歇式运行</string>
-    <string name="setting_schedule_time_range">按时间段运行</string>
+    <string name="setting_schedule_time_range_number">时间段%1$d</string>
     <string name="setting_protocol_dual">双栈</string>
     <string name="folder_versioning_none">不启用</string>
     <string name="folder_versioning_trashcan">回收站版本控制</string>

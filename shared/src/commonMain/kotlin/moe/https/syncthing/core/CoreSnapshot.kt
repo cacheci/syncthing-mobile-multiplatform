@@ -68,6 +68,7 @@ data class CoreSnapshot(
     val supportsCoreImport: Boolean = false,
     val onlineDeviceCount: Int? = null,
     val syncCompletionPercent: Int? = null,
+    val intermittentPaused: Boolean = false,
 )
 
 data class CoreOption(

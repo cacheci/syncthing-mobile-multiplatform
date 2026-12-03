@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -160,13 +161,16 @@ import moe.https.syncthing.generated.resources.setting_import_https_private_key
 import moe.https.syncthing.generated.resources.setting_import_legacy_backup
 import moe.https.syncthing.generated.resources.setting_import_overwrite_warning
 import moe.https.syncthing.generated.resources.setting_internal_core
-import moe.https.syncthing.generated.resources.setting_interval_schedule_summary
 import moe.https.syncthing.generated.resources.setting_ipv4_multicast_port
 import moe.https.syncthing.generated.resources.setting_ipv6_multicast_address
 import moe.https.syncthing.generated.resources.setting_keep_backup_safe
 import moe.https.syncthing.generated.resources.setting_keep_password_safe
 import moe.https.syncthing.generated.resources.setting_lan_rate_limit
 import moe.https.syncthing.generated.resources.setting_lan_rate_limit_summary
+import moe.https.syncthing.generated.resources.setting_language
+import moe.https.syncthing.generated.resources.setting_language_chinese
+import moe.https.syncthing.generated.resources.setting_language_english
+import moe.https.syncthing.generated.resources.setting_language_system
 import moe.https.syncthing.generated.resources.setting_latency
 import moe.https.syncthing.generated.resources.setting_leave_blank_if_unencrypted
 import moe.https.syncthing.generated.resources.setting_legacy_import_warning
@@ -184,10 +188,6 @@ import moe.https.syncthing.generated.resources.setting_mobile_data
 import moe.https.syncthing.generated.resources.setting_mode_uninitialized_caption
 import moe.https.syncthing.generated.resources.setting_mode_uninitialized_title
 import moe.https.syncthing.generated.resources.setting_monet_enabled
-import moe.https.syncthing.generated.resources.setting_theme_dark
-import moe.https.syncthing.generated.resources.setting_theme_light
-import moe.https.syncthing.generated.resources.setting_theme_mode
-import moe.https.syncthing.generated.resources.setting_theme_system
 import moe.https.syncthing.generated.resources.setting_nat_traversal
 import moe.https.syncthing.generated.resources.setting_nat_traversal_summary
 import moe.https.syncthing.generated.resources.setting_network
@@ -195,17 +195,14 @@ import moe.https.syncthing.generated.resources.setting_not_loaded_message
 import moe.https.syncthing.generated.resources.setting_not_loaded_title
 import moe.https.syncthing.generated.resources.setting_not_selected
 import moe.https.syncthing.generated.resources.setting_page_appearance
-import moe.https.syncthing.generated.resources.setting_language
-import moe.https.syncthing.generated.resources.setting_language_chinese
-import moe.https.syncthing.generated.resources.setting_language_english
-import moe.https.syncthing.generated.resources.setting_language_system
+import moe.https.syncthing.generated.resources.setting_page_automation
 import moe.https.syncthing.generated.resources.setting_page_background_running
 import moe.https.syncthing.generated.resources.setting_page_battery_conditions
 import moe.https.syncthing.generated.resources.setting_page_common
-import moe.https.syncthing.generated.resources.setting_page_language_region
 import moe.https.syncthing.generated.resources.setting_page_connection
 import moe.https.syncthing.generated.resources.setting_page_discovery_servers
 import moe.https.syncthing.generated.resources.setting_page_ignored
+import moe.https.syncthing.generated.resources.setting_page_language_region
 import moe.https.syncthing.generated.resources.setting_page_listen_addresses
 import moe.https.syncthing.generated.resources.setting_page_local_network_permission
 import moe.https.syncthing.generated.resources.setting_page_location_permission
@@ -237,6 +234,8 @@ import moe.https.syncthing.generated.resources.setting_run_time_ranges
 import moe.https.syncthing.generated.resources.setting_run_while_roaming
 import moe.https.syncthing.generated.resources.setting_run_without_network
 import moe.https.syncthing.generated.resources.setting_saved_restart_required
+import moe.https.syncthing.generated.resources.setting_schedule_interval
+import moe.https.syncthing.generated.resources.setting_schedule_time_range_number
 import moe.https.syncthing.generated.resources.setting_select_end_time
 import moe.https.syncthing.generated.resources.setting_select_path
 import moe.https.syncthing.generated.resources.setting_select_start_time
@@ -245,6 +244,10 @@ import moe.https.syncthing.generated.resources.setting_start_triggers
 import moe.https.syncthing.generated.resources.setting_stop_triggers
 import moe.https.syncthing.generated.resources.setting_syncthing_core
 import moe.https.syncthing.generated.resources.setting_system_permissions
+import moe.https.syncthing.generated.resources.setting_theme_dark
+import moe.https.syncthing.generated.resources.setting_theme_light
+import moe.https.syncthing.generated.resources.setting_theme_mode
+import moe.https.syncthing.generated.resources.setting_theme_system
 import moe.https.syncthing.generated.resources.setting_to_time
 import moe.https.syncthing.generated.resources.setting_top_bar_blur
 import moe.https.syncthing.generated.resources.setting_top_bar_settings
@@ -315,7 +318,7 @@ import moe.https.syncthing.ui.util.AutoStartModeType
 import moe.https.syncthing.ui.util.BatteryRunCondition
 import moe.https.syncthing.ui.util.CronTrigger
 import moe.https.syncthing.ui.util.ExecuteSchedule
-import moe.https.syncthing.ui.util.ExecuteScheduleType
+import moe.https.syncthing.ui.util.IntermittentRunCondition
 import moe.https.syncthing.ui.util.ListenAddressListItem
 import moe.https.syncthing.ui.util.NetworkRunCondition
 import moe.https.syncthing.ui.util.SettingProtocolStack
@@ -476,7 +479,7 @@ internal fun SettingScreen(
                         imageVector = MingCuteIcons.Tool,
                         vectorModifier = Modifier.size(20.dp),
                     ) },
-                    title = stringResource(Res.string.setting_auto_start),
+                    title = stringResource(Res.string.setting_page_automation),
                     onClick = { onNavigateTo(AppSubPage.SETTINGS_AUTOSTART) },
                 )
             }
@@ -1043,7 +1046,7 @@ internal fun SettingConnectionScreen(
 }
 
 @Composable
-internal fun SettingAutoStartScreen(
+internal fun SettingAutomationScreen(
     settingViewModel: SettingViewModel,
     onNavigateTo: (AppSubPage) -> Unit,
     pagePaddingHorizontal: Dp,
@@ -1104,6 +1107,7 @@ internal fun SettingAutoStartScreen(
                 }
             }
         }
+        IntermittentRunCard(settingViewModel)
     }
 }
 
@@ -2190,16 +2194,18 @@ internal fun SettingBackgroundRunningDurationPage(
 
                 Card(modifier = Modifier.fillMaxWidth()) {
                     if (!autoStartCondition.schedules.isEmpty()) {
-                       Column(modifier = Modifier.fillMaxSize()) {
-                           autoStartCondition.schedules.forEach {
-                               SettingBackgroundRunningDurationPickRow(
-                                   schedule = it,
-                                   onUpdate = settingViewModel::updateExecuteSchedule,
-                                   onDelete = {
-                                       settingViewModel.removeExecuteSchedule(it.id)
-                                   },
-                               )
-                           }
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            autoStartCondition.schedules.forEachIndexed { index, schedule ->
+                                key(schedule.id) {
+                                    SettingBackgroundRunningDurationPickRow(
+                                        schedule = schedule,
+                                        onUpdate = settingViewModel::updateExecuteSchedule,
+                                        onDelete = { settingViewModel.removeExecuteSchedule(schedule.id) },
+                                        index = index,
+                                        showDivider = index + 1 < autoStartCondition.schedules.count()
+                                    )
+                                }
+                            }
                         }
                     } else {
                         Spacer( modifier = Modifier.height(40.dp) )
@@ -2215,127 +2221,70 @@ private fun SettingBackgroundRunningDurationPickRow(
     schedule: ExecuteSchedule,
     onUpdate: (ExecuteSchedule) -> Unit,
     onDelete: () -> Unit,
+    showDivider: Boolean,
+    index: Int,
 ) {
     var timePickerTarget by remember { mutableStateOf<TimePickerTarget?>(null) }
-    var runMinutesText by rememberSaveable(schedule.id) {
-        mutableStateOf(schedule.runMinutes.toString())
-    }
-    var pauseMinutesText by rememberSaveable(schedule.id) {
-        mutableStateOf(schedule.pauseMinutes.toString())
-    }
     val use24HourFormat = isSystem24HourFormat()
 
-    Column ( horizontalAlignment = Alignment.CenterHorizontally ) {
-        Row( verticalAlignment = Alignment.CenterVertically ) {
-            Box( modifier = Modifier.weight(1f) ) {
-                WindowDropdownPreference(
-                    title = schedule.type.localizedDisplayName(),
-                    summary = when (schedule.type) {
-                        ExecuteScheduleType.INTERVAL -> stringResource(
-                            Res.string.setting_interval_schedule_summary,
-                            schedule.runMinutes,
-                            schedule.pauseMinutes,
-                        )
-                        ExecuteScheduleType.TIME_RANGE ->
-                            "${formatMinuteOfDay(schedule.startMinuteOfDay, use24HourFormat)} – " +
-                                    formatMinuteOfDay(schedule.endMinuteOfDay, use24HourFormat)
-                    },
-                    items = standardExecuteScheduleTypes.map { it.localizedDisplayName() },
-                    selectedIndex = standardExecuteScheduleTypes.indexOf(schedule.type)
-                        .coerceAtLeast(0),
-                    onSelectedIndexChange = { index ->
-                        onUpdate(schedule.copy(type = standardExecuteScheduleTypes[index]))
-                    },
-                )
-            }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(Res.string.setting_schedule_time_range_number, index + 1),
+                modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+            )
             DeleteBox(
                 onDelete = onDelete,
                 modifier = Modifier.padding(10.dp),
             )
         }
 
-        when (schedule.type) {
-            ExecuteScheduleType.INTERVAL -> {
+        var showWeekDay by remember { mutableStateOf(false) }
+
+        Column {
+            ArrowPreference(
+                title = stringResource(Res.string.setting_from_time),
+                summary = formatMinuteOfDay(schedule.startMinuteOfDay, use24HourFormat),
+                onClick = { timePickerTarget = TimePickerTarget.START },
+            )
+            ArrowPreference(
+                title = stringResource(Res.string.setting_to_time),
+                summary = formatMinuteOfDay(schedule.endMinuteOfDay, use24HourFormat),
+                onClick = { timePickerTarget = TimePickerTarget.END },
+            )
+
+            ArrowPreference(
+                title = stringResource(Res.string.setting_every_week),
+                summary = schedule.weekDays.weekdaySummary(),
+                onClick = { showWeekDay = !showWeekDay },
+            )
+
+            AnimatedVisibility(
+                visible = showWeekDay,
+                enter = expandVertically(animationSpec = tween(durationMillis = 300)),
+                exit = shrinkVertically(animationSpec = tween(durationMillis = 300)),
+            ) {
                 Column {
-                    InputValueRow(
-                        label = stringResource(Res.string.setting_run_duration_minutes),
-                        value = runMinutesText,
-                        valueLabel = stringResource(Res.string.common_required),
-                        valueValidator = { it.toIntOrNull()?.let { value -> value > 0 } == true },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        onValueChange = { value ->
-                            runMinutesText = value
-                            value.toIntOrNull()?.takeIf { it > 0 }?.let { minutes ->
-                                onUpdate(schedule.copy(runMinutes = minutes))
-                            }
-                        },
-                    )
-                    InputValueRow(
-                        label = stringResource(Res.string.setting_pause_duration_minutes),
-                        value = pauseMinutesText,
-                        valueLabel = stringResource(Res.string.common_required),
-                        valueValidator = { it.toIntOrNull()?.let { value -> value > 0 } == true },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        onValueChange = { value ->
-                            pauseMinutesText = value
-                            value.toIntOrNull()?.takeIf { it > 0 }?.let { minutes ->
-                                onUpdate(schedule.copy(pauseMinutes = minutes))
-                            }
-                        },
-                    )
-                }
-            }
-
-            ExecuteScheduleType.TIME_RANGE -> {
-                var showWeekDay by remember { mutableStateOf( false ) }
-
-                Column {
-                    ArrowPreference(
-                        title = stringResource(Res.string.setting_from_time),
-                        summary = formatMinuteOfDay(schedule.startMinuteOfDay, use24HourFormat),
-                        onClick = { timePickerTarget = TimePickerTarget.START },
-                    )
-                    ArrowPreference(
-                        title = stringResource(Res.string.setting_to_time),
-                        summary = formatMinuteOfDay(schedule.endMinuteOfDay, use24HourFormat) ,
-                        onClick = { timePickerTarget = TimePickerTarget.END },
-                    )
-
-                    ArrowPreference(
-                        title = stringResource(Res.string.setting_every_week),
-                        summary = schedule.weekDays.weekdaySummary(),
-                        onClick = { showWeekDay = !showWeekDay },
-                    )
-
-                    AnimatedVisibility(
-                        visible = showWeekDay,
-                        enter = expandVertically(animationSpec = tween(durationMillis = 300)),
-                        exit = shrinkVertically(animationSpec = tween(durationMillis = 300)),
-                    ) {
-                        Column {
-                            localizedWeekDayNames().forEachIndexed { index, name ->
-                                val day = index + 1
-                                CheckableRow(
-                                    title = name,
-                                    state = day in schedule.weekDays,
-                                    onClick = {
-                                        val updatedDays = if (day in schedule.weekDays) {
-                                            schedule.weekDays - day
-                                        } else {
-                                            schedule.weekDays + day
-                                        }
-                                        onUpdate(schedule.copy(weekDays = updatedDays))
-                                    },
-                                )
-                            }
-                        }
+                    localizedWeekDayNames().forEachIndexed { index, name ->
+                        val day = index + 1
+                        CheckableRow(
+                            title = name,
+                            state = day in schedule.weekDays,
+                            onClick = {
+                                val updatedDays = if (day in schedule.weekDays) {
+                                    schedule.weekDays - day
+                                } else {
+                                    schedule.weekDays + day
+                                }
+                                onUpdate(schedule.copy(weekDays = updatedDays))
+                            },
+                        )
                     }
                 }
             }
-
         }
 
-        HorizontalDivider( modifier = Modifier.fillMaxWidth(0.9f) )
+        if (showDivider) HorizontalDivider(modifier = Modifier.fillMaxWidth(0.9f))
     }
 
     val selectedTarget = timePickerTarget
@@ -2367,6 +2316,62 @@ private fun SettingBackgroundRunningDurationPickRow(
                 )
             },
         )
+    }
+}
+
+@Composable
+private fun IntermittentRunCard(
+    settingViewModel: SettingViewModel,
+) {
+    val intermittent = settingViewModel.autoStartCondition.intermittent
+    var runMinutesText by rememberSaveable { mutableStateOf(intermittent.runMinutes.toString()) }
+    var pauseMinutesText by rememberSaveable { mutableStateOf(intermittent.pauseMinutes.toString()) }
+
+    fun updateIntermittent(update: (IntermittentRunCondition) -> IntermittentRunCondition) {
+        val condition = settingViewModel.autoStartCondition
+        settingViewModel.updateAutoStartCondition(condition.copy(intermittent = update(condition.intermittent)))
+    }
+
+    Card {
+        InfoSwitch(
+            title = stringResource(Res.string.setting_schedule_interval),
+            checked = intermittent.enabled,
+            onCheckedChange = { enabled -> updateIntermittent { it.copy(enabled = enabled) } },
+        )
+        AnimatedVisibility(
+            visible = intermittent.enabled,
+            enter = expandVertically(animationSpec = tween(durationMillis = 300)),
+            exit = shrinkVertically(animationSpec = tween(durationMillis = 300)),
+        ) {
+            Column {
+                InputValueRow(
+                    label = stringResource(Res.string.setting_run_duration_minutes),
+                    value = runMinutesText,
+                    valueLabel = stringResource(Res.string.common_required),
+                    valueValidator = { it.toIntOrNull()?.let { minutes -> minutes > 0 } == true },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    onValueChange = { value ->
+                        runMinutesText = value
+                        value.toIntOrNull()?.takeIf { it > 0 }?.let { minutes ->
+                            updateIntermittent { it.copy(runMinutes = minutes) }
+                        }
+                    },
+                )
+                InputValueRow(
+                    label = stringResource(Res.string.setting_pause_duration_minutes),
+                    value = pauseMinutesText,
+                    valueLabel = stringResource(Res.string.common_required),
+                    valueValidator = { it.toIntOrNull()?.let { minutes -> minutes > 0 } == true },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    onValueChange = { value ->
+                        pauseMinutesText = value
+                        value.toIntOrNull()?.takeIf { it > 0 }?.let { minutes ->
+                            updateIntermittent { it.copy(pauseMinutes = minutes) }
+                        }
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -3215,11 +3220,6 @@ private enum class TimePickerTarget {
     START,
     END,
 }
-
-private val standardExecuteScheduleTypes = listOf(
-    ExecuteScheduleType.INTERVAL,
-    ExecuteScheduleType.TIME_RANGE,
-)
 
 @Composable
 private fun localizedWeekDayNames(): List<String> = listOf(

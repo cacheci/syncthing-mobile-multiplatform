@@ -25,9 +25,10 @@ data class CoreUiState(
     val availableCores: List<moe.https.syncthing.core.CoreOption> = emptyList(),
     val canSelectCore: Boolean = false,
     val supportsCoreImport: Boolean = false,
+    val intermittentPaused: Boolean = false,
 ) {
     val isStarted: Boolean
-        get() = state != CoreState.STOPPED
+        get() = state != CoreState.STOPPED || intermittentPaused
 
     val canAction: Boolean
         get() = state in setOf(
@@ -38,7 +39,7 @@ data class CoreUiState(
         )
 
     val canImportCore: Boolean
-        get() = supportsCoreImport &&
+        get() = supportsCoreImport && !intermittentPaused &&
             state !in setOf(
                 CoreState.INSTALLING,
                 CoreState.STARTING,
@@ -71,6 +72,7 @@ data class CoreUiState(
             availableCores = snapshot.availableCores,
             canSelectCore = snapshot.canSelectCore,
             supportsCoreImport = snapshot.supportsCoreImport,
+            intermittentPaused = snapshot.intermittentPaused,
         )
     }
 }

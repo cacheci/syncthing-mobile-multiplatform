@@ -87,6 +87,9 @@ import moe.https.syncthing.generated.resources.common_upload_limit_kib
 import moe.https.syncthing.generated.resources.device_blacklist
 import moe.https.syncthing.generated.resources.folder_blacklist
 import moe.https.syncthing.generated.resources.setting_accessibility
+import moe.https.syncthing.generated.resources.setting_accessibility_enhance_contrast
+import moe.https.syncthing.generated.resources.setting_accessibility_show_borders
+import moe.https.syncthing.generated.resources.setting_accessibility_show_state_indicators
 import moe.https.syncthing.generated.resources.setting_add_current_wlan
 import moe.https.syncthing.generated.resources.setting_add_discovery_server
 import moe.https.syncthing.generated.resources.setting_add_named_item
@@ -149,7 +152,6 @@ import moe.https.syncthing.generated.resources.setting_global_discovery
 import moe.https.syncthing.generated.resources.setting_global_discovery_servers
 import moe.https.syncthing.generated.resources.setting_global_discovery_summary
 import moe.https.syncthing.generated.resources.setting_grant_location_permission
-import moe.https.syncthing.generated.resources.setting_high_contrast_mode
 import moe.https.syncthing.generated.resources.setting_ignore_battery_optimization
 import moe.https.syncthing.generated.resources.setting_import
 import moe.https.syncthing.generated.resources.setting_import_backup
@@ -2616,7 +2618,9 @@ internal fun SettingThemePage(
     onBottomBarBlurChange: (Boolean) -> Unit,
     onMonetEnabledChange: (Boolean) -> Unit,
     onThemeModeChange: (AppThemeMode) -> Unit,
-    onHighContrastModeChange: (Boolean) -> Unit,
+    onShowBordersChange: (Boolean) -> Unit,
+    onEnhanceContrastChange: (Boolean) -> Unit,
+    onShowStateIndicatorsChange: (Boolean) -> Unit,
     navigateBack: () -> Unit,
     scrollBehavior: ScrollBehavior,
     pagePaddingHorizontal: Dp,
@@ -2753,7 +2757,7 @@ internal fun SettingThemePage(
                             visiblePages = visibleBottomBarPages,
                             currentPage = uiState.defaultBottomBarPage,
                             floating = uiState.floatingBottomBar,
-                            showDivider = !AppTheme.isDynamicColor,
+                            showDivider = AppTheme.showBorders || !AppTheme.isDynamicColor,
                             defaultWindowInsetsPadding = false,
                             backdrop = null,
                             floatingBottomPadding = CardDefaults.CornerRadius,
@@ -2766,9 +2770,19 @@ internal fun SettingThemePage(
                 title = stringResource(Res.string.setting_accessibility),
             ) {
                 InfoSwitch(
-                    title = stringResource(Res.string.setting_high_contrast_mode),
-                    checked = uiState.highContrastMode,
-                    onCheckedChange = onHighContrastModeChange,
+                    title = stringResource(Res.string.setting_accessibility_show_borders),
+                    checked = uiState.showBorders,
+                    onCheckedChange = onShowBordersChange,
+                )
+                InfoSwitch(
+                    title = stringResource(Res.string.setting_accessibility_enhance_contrast),
+                    checked = uiState.enhanceContrast,
+                    onCheckedChange = onEnhanceContrastChange,
+                )
+                InfoSwitch(
+                    title = stringResource(Res.string.setting_accessibility_show_state_indicators),
+                    checked = uiState.showStateIndicators,
+                    onCheckedChange = onShowStateIndicatorsChange,
                 )
             }
         }
@@ -2887,7 +2901,7 @@ internal fun SettingBackupPage(
                     } else {
                         AppTheme.colorScheme.error
                     },
-                    highContrastBorderColor = AppTheme.colorScheme.outline,
+                    unfocusedBorderColor = AppTheme.colorScheme.outline,
                 ),
             )
             Row(

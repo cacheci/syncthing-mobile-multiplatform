@@ -12,6 +12,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import moe.https.syncthing.BuildConfig
 import moe.https.syncthing.R
+import moe.https.syncthing.storage.AppSettingPrivateStorage
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.ZipParameters
 import net.lingala.zip4j.model.enums.AesKeyStrength
@@ -507,7 +508,9 @@ class AndroidBackupManager(
         val ADDITIONAL_APP_SETTING_KEYS = setOf(
             "top_bar_blur",
             "bottom_bar_blur",
-            "high_contrast_mode",
+            AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
+            AppSettingPrivateStorage.KEY_ACCESSIBILITY_ENHANCE_CONTRAST,
+            AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_STATE_INDICATORS,
             "monet_enabled",
             "theme_mode",
             "app_language",

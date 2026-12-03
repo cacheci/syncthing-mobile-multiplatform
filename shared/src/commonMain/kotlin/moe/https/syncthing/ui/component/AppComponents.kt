@@ -796,8 +796,8 @@ internal fun PendingCard(
     ) {
         val insideCornerRadius = CardDefaults.CornerRadius - (
             if (isSystemInDarkTheme()) 1.dp else if (
-                AppTheme.highContrastMode
-            ) CardDefaults.HighContrastBorderWidth else 0.dp
+                AppTheme.showBorders
+            ) CardDefaults.AccessibilityBorderWidth else 0.dp
         )
         val insideBottomCornerRadius by animateDpAsState(
             targetValue = if (foldContentStatus) 0.dp else insideCornerRadius,

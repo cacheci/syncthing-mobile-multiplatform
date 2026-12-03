@@ -126,14 +126,52 @@ class MainViewModel(
         mutableUiState.value = currentState.copy(monetEnabled = enabled)
     }
 
-    fun onHighContrastModeChanged(enabled: Boolean) {
+    fun onShowBordersChanged(enabled: Boolean) {
         val currentState = mutableUiState.value
-        if (currentState.highContrastMode == enabled) return
+        if (currentState.showBorders == enabled) return
+        if (!enabled && currentState.enhanceContrast) {
+            appSettingsStorage.putBoolean(
+                AppSettingPrivateStorage.KEY_ACCESSIBILITY_ENHANCE_CONTRAST,
+                false,
+            )
+        }
         appSettingsStorage.putBoolean(
-            AppSettingPrivateStorage.KEY_HIGH_CONTRAST_MODE,
+            AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
             enabled,
         )
-        mutableUiState.value = currentState.copy(highContrastMode = enabled)
+        mutableUiState.value = currentState.copy(
+            showBorders = enabled,
+            enhanceContrast = enabled && currentState.enhanceContrast,
+        )
+    }
+
+    fun onEnhanceContrastChanged(enabled: Boolean) {
+        val currentState = mutableUiState.value
+        if (currentState.enhanceContrast == enabled) return
+        if (enabled && !currentState.showBorders) {
+            appSettingsStorage.putBoolean(
+                AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
+                true,
+            )
+        }
+        appSettingsStorage.putBoolean(
+            AppSettingPrivateStorage.KEY_ACCESSIBILITY_ENHANCE_CONTRAST,
+            enabled,
+        )
+        mutableUiState.value = currentState.copy(
+            showBorders = enabled || currentState.showBorders,
+            enhanceContrast = enabled,
+        )
+    }
+
+    fun onShowStateIndicatorsChanged(enabled: Boolean) {
+        val currentState = mutableUiState.value
+        if (currentState.showStateIndicators == enabled) return
+        appSettingsStorage.putBoolean(
+            AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_STATE_INDICATORS,
+            enabled,
+        )
+        mutableUiState.value = currentState.copy(showStateIndicators = enabled)
     }
 
     private fun updateBottomBarPages(pages: Set<AppPage>) {
@@ -172,6 +210,20 @@ class MainViewModel(
         )?.let { storedName ->
             AppPage.entries.firstOrNull { it.name == storedName }
         }
+        val showBorders = appSettingsStorage.getBoolean(
+            AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
+            false,
+        )
+        val enhanceContrast = appSettingsStorage.getBoolean(
+            AppSettingPrivateStorage.KEY_ACCESSIBILITY_ENHANCE_CONTRAST,
+            false,
+        )
+        if (enhanceContrast && !showBorders) {
+            appSettingsStorage.putBoolean(
+                AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
+                true,
+            )
+        }
         return MainUiState(
             bottomBarPages = bottomBarPages,
             defaultBottomBarPage = resolveDefaultBottomBarPage(
@@ -190,8 +242,10 @@ class MainViewModel(
                 AppSettingPrivateStorage.KEY_BOTTOM_BAR_BLUR,
                 true,
             ),
-            highContrastMode = appSettingsStorage.getBoolean(
-                AppSettingPrivateStorage.KEY_HIGH_CONTRAST_MODE,
+            showBorders = showBorders || enhanceContrast,
+            enhanceContrast = enhanceContrast,
+            showStateIndicators = appSettingsStorage.getBoolean(
+                AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_STATE_INDICATORS,
                 false,
             ),
             monetEnabled = appSettingsStorage.getBoolean(

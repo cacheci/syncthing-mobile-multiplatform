@@ -180,6 +180,7 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavController
 import top.yukonga.miuix.kmp.nav.gesture.PredictiveBackHandler
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
+import top.yukonga.miuix.kmp.theme.AccessibilityOptions
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -319,7 +320,13 @@ fun App(
         previousGuiTheme = currentGuiTheme
     }
 
-    val controller = remember(mainUiState.monetEnabled, mainUiState.themeMode) {
+    val accessibility = AccessibilityOptions(
+        showBorders = mainUiState.showBorders,
+        enhanceContrast = mainUiState.enhanceContrast,
+        showStateIndicators = mainUiState.showStateIndicators,
+    )
+
+    val controller = remember(mainUiState.monetEnabled, mainUiState.themeMode, accessibility) {
         AppThemeController(
             colorSchemeMode = when (mainUiState.themeMode) {
                 AppThemeMode.SYSTEM -> if (mainUiState.monetEnabled) {
@@ -340,7 +347,7 @@ fun App(
                     ColorSchemeMode.Dark
                 }
             },
-            isHighContrast = mainUiState.highContrastMode,
+            accessibility = accessibility,
         )
     }
 
@@ -698,7 +705,7 @@ fun App(
                             currentPage = currentPageMain,
                             onNavigationBarItemClick = ::requestSwitchToPageMain,
                             floating = mainUiState.floatingBottomBar,
-                            showDivider = !AppTheme.isDynamicColor || mainUiState.floatingBottomBar,
+                            showDivider = AppTheme.showBorders || !AppTheme.isDynamicColor || mainUiState.floatingBottomBar,
                             backdrop = mainBarBackdrop.takeIf { mainUiState.bottomBarBlurEnabled },
                         )
                     },
@@ -995,10 +1002,9 @@ fun App(
                             onBottomBarBlurChange = mainViewModel::onBottomBarBlurChanged,
                             onMonetEnabledChange = mainViewModel::onMonetEnabledChanged,
                             onThemeModeChange = mainViewModel::onThemeModeChanged,
-                            onHighContrastModeChange = { enabled ->
-                                controller.isHighContrast = enabled
-                                mainViewModel.onHighContrastModeChanged(enabled)
-                            },
+                            onShowBordersChange = mainViewModel::onShowBordersChanged,
+                            onEnhanceContrastChange = mainViewModel::onEnhanceContrastChanged,
+                            onShowStateIndicatorsChange = mainViewModel::onShowStateIndicatorsChanged,
                             navigateBack = navigateBack,
                             scrollBehavior = plainScrollBehavior,
                             pagePaddingHorizontal = pagePaddingHorizontal,

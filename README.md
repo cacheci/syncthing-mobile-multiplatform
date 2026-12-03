@@ -1,4 +1,8 @@
-# Syncthing GUI
+# Syncthing multiplatform
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+<a href="https://github.com/cacheci/syncthing-mobile-multiplatform/releases/latest" alt="GitHub release"><img src="https://img.shields.io/github/v/release/cacheci/syncthing-mobile-multiplatform" /></a>
+[![Build App](https://github.com/cacheci/syncthing-mobile-multiplatform/actions/workflows/alpha-preview.yml/badge.svg)](https://github.com/cacheci/syncthing-mobile-multiplatform/actions/workflows/alpha-preview.yml)
 
 一个 Kotlin Multiplatform Syncthing 控制界面。
 
@@ -12,15 +16,11 @@
 
 ### Android TODO
 
-- [ ] 文件夹组和设备组
-- [ ] 配置备份与迁移
 - [ ] 文件夹高级功能
-  - [ ] 支持忽略远程删除
-  - [ ] 支持恢复忽略的远程文件夹
   - [ ] 支持同步完成后运行脚本
   - [ ] 支持为单个文件夹配置独立运行条件
 - [ ] Android 系统集成
-  - [ ] 来自 SAF 的文件的同步
+  - [ ] 同步来自 SAF 的文件
   - [ ] 支持通过受控广播触发器
   - [ ] 提供文件夹同步完成广播接口
 - [ ] 完善故障排查工具
@@ -30,12 +30,7 @@
   - [ ] 支持重置数据库和增量同步状态
   - [ ] 支持清理版本目录及恢复被忽略的设备和文件夹
 - [ ] 增加高级网络与 TLS 功能
-  - [ ] 支持自定义 SOCKS 和 HTTP 代理
-- [ ] 完善首次启动体验和本地化
-  - [ ] 提供存储、位置、通知、电池优化和密钥生成引导
-  - [x] i18n
-- [ ] 扩大设备兼容范围
-  - [ ] 低版本 Android 兼容
+  - [ ] 支持自定义代理
 
 ## iOS
 

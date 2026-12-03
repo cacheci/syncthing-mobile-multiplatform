@@ -212,7 +212,7 @@ internal fun TextWithOptionField(
         backgroundColor = AppTheme.colorScheme.secondaryContainer,
         labelColor = AppTheme.colorScheme.onSecondaryContainer,
         borderColor = AppTheme.colorScheme.primary,
-        highContrastBorderColor = AppTheme.colorScheme.outline,
+        unfocusedBorderColor = AppTheme.colorScheme.outline,
     ),
     cornerRadius: Dp = 16.dp,
     label: String = "",

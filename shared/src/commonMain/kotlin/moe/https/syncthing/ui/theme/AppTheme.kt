@@ -141,7 +141,7 @@ fun AppTheme(
         controller = controller,
         textStyles = textStyles,
     ) {
-        var statusColors = if (MiuixTheme.highContrastMode) {
+        var statusColors = if (MiuixTheme.accessibility.enhanceContrast) {
             if (isDark) HcDarkStatusColors else HcLightStatusColors
         } else {
             if (isDark) DarkStatusColors else LightStatusColors
@@ -176,7 +176,7 @@ object AppTheme {
         @Composable @ReadOnlyComposable
         get() = MiuixTheme.isDynamicColor
 
-    val highContrastMode: Boolean
+    val showBorders: Boolean
         @Composable @ReadOnlyComposable
-        get() = MiuixTheme.highContrastMode
+        get() = MiuixTheme.accessibility.showBorders
 }

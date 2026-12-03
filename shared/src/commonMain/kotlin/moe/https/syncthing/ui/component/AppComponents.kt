@@ -849,17 +849,16 @@ internal fun PendingCard(
 @Composable
 internal fun GroupedCard (
     group: String,
-
     content: @Composable () -> Unit,
 ) {
     var showGroupContent by rememberSaveable { mutableStateOf(true) }
 
     Card (
         colors = CardColors(
-            color = AppTheme.colorScheme.surfaceContainerHigh,
-            contentColor = AppTheme.colorScheme.onSurfaceContainer,
+            color = AppTheme.colorScheme.surfaceContainerHighest,
+            contentColor = AppTheme.colorScheme.onSurface,
             borderColor = AppTheme.colorScheme.outline,
-        )
+        ),
     ) {
         Column(Modifier.padding(6.dp)) {
             Row(

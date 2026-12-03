@@ -143,10 +143,8 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors
 import top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CheckboxDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -414,10 +412,6 @@ internal fun DevicesScreen(
                                             device,
                                             cornerRadius = CardDefaults.CornerRadius - 6.dp,
                                             deviceConnected = device.connected,
-                                            cardColors = CardDefaults.defaultColors(
-                                                color = AppTheme.colorScheme.secondaryContainer,
-                                                contentColor = AppTheme.colorScheme.onSecondaryContainer,
-                                            ),
                                         ) { onShowShareOverlay ->
                                             if (!device.connected) {
                                                 device.lastSeenAt?.let { lastSeen ->
@@ -476,19 +470,11 @@ internal fun DevicesScreen(
                                                 TextButton(
                                                     modifier = Modifier.weight(1f),
                                                     text = stringResource(if (device.paused) Res.string.common_action_resume else Res.string.common_action_pause),
-                                                    colors = textButtonColors(
-                                                        color = AppTheme.colorScheme.surfaceContainerHigh,
-                                                        textColor = AppTheme.colorScheme.onSurfaceContainer,
-                                                    ),
                                                     onClick = { onPauseDevice(device.id) },
                                                 )
                                                 TextButton(
                                                     modifier = Modifier.weight(1f),
                                                     text = stringResource(Res.string.common_action_edit),
-                                                    colors = textButtonColors(
-                                                        color = AppTheme.colorScheme.surfaceContainerHigh,
-                                                        textColor = AppTheme.colorScheme.onSurfaceContainer,
-                                                    ),
                                                     onClick = { onEditDevice(device) },
                                                 )
                                             }
@@ -568,7 +554,6 @@ private fun NewDeviceCard(
 private fun DeviceCard(
     device: SyncthingDevice,
     deviceConnected: Boolean?,
-    cardColors: CardColors = CardDefaults.defaultColors(),
     defaultShowContentStatus: Boolean = false,
     cornerRadius: Dp = CardDefaults.CornerRadius,
     content: @Composable ( onShowShareOverlay: (() -> Unit) ) -> Unit,
@@ -580,7 +565,6 @@ private fun DeviceCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = cornerRadius,
-        colors = cardColors,
         holdDownState = holdDown,
     ) {
         Column(
@@ -638,8 +622,6 @@ private fun DeviceCard(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.padding(bottom = 12.dp),
                 ) {
-                    HorizontalDivider()
-
                     content {
                         showShareOverlay = true
                     }

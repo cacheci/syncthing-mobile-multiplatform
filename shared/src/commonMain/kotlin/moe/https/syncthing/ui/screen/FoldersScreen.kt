@@ -200,7 +200,6 @@ import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.CheckboxDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -216,7 +215,6 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
-import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.window.WindowBottomSheet
 import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.scripta.editor.CodeEditor
@@ -363,11 +361,6 @@ private fun FolderCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = cornerRadius,
-        colors = CardDefaults.defaultColors(
-            color = AppTheme.colorScheme.secondaryContainer,
-            contentColor = AppTheme.colorScheme.onSecondaryContainer,
-        ),
-        pressFeedbackType = PressFeedbackType.Sink,
         holdDownState = holdDown,
     ) {
         Column(
@@ -417,7 +410,6 @@ private fun FolderCard(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.padding(bottom = 12.dp)
                 ) {
-                    HorizontalDivider()
                     ValueRow(
                         stringResource(Res.string.folder_id),
                         folder.id
@@ -466,10 +458,6 @@ private fun FolderCard(
                             modifier = Modifier.weight(1f),
                             text = stringResource(if (folder.paused) Res.string.common_action_resume else Res.string.common_action_pause),
                             enabled = isLoading,
-                            colors = ButtonDefaults.textButtonColors(
-                                color = AppTheme.colorScheme.surfaceContainerHigh,
-                                textColor = AppTheme.colorScheme.onSurfaceContainer,
-                            ),
                             onClick = { onSetPaused(!folder.paused) },
                         )
                         TextButton(
@@ -477,10 +465,6 @@ private fun FolderCard(
                             text = stringResource(Res.string.folder_action_rescan),
                             enabled = isLoading && !isRescanning && !folder.paused &&
                                     folder.state != "scanning" && folder.state != "scan-wait",
-                            colors = ButtonDefaults.textButtonColors(
-                                color = AppTheme.colorScheme.surfaceContainerHigh,
-                                textColor = AppTheme.colorScheme.onSurfaceContainer,
-                            ),
                             onClick = onRescan,
                         )
                     }
@@ -488,10 +472,6 @@ private fun FolderCard(
                         modifier = Modifier.fillMaxWidth(),
                         text = stringResource(Res.string.common_action_edit),
                         enabled = isLoading,
-                        colors = ButtonDefaults.textButtonColors(
-                            color = AppTheme.colorScheme.surfaceContainerHigh,
-                            textColor = AppTheme.colorScheme.onSurfaceContainer,
-                        ),
                         onClick = { onEditFolder(folder) },
                     )
                 }

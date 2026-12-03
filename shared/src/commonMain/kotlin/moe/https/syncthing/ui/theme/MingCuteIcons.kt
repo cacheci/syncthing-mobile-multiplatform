@@ -10,8 +10,8 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 // Generated from MingCute (https://github.com/mingcute-design/mingcute-icons, Apache-2.0).
-// Line icons come from core-regular with a 1.6 stroke width; solid icons come from
-// core-filled. Source geometry is unchanged otherwise.
+// Line icons use a 1.6 stroke width and come from core-regular, except for Link3,
+// which follows the centerlines of the core-filled icon. Solid icons come from core-filled.
 internal object MingCuteIcons
 
 internal val MingCuteIcons.Add: ImageVector
@@ -314,31 +314,19 @@ internal val MingCuteIcons.Link3: ImageVector
             viewportHeight = 24f,
         ).apply {
             path(
-                fill = SolidColor(Color.Black),
-                stroke = null,
-                strokeLineCap = StrokeCap.Butt,
-                strokeLineJoin = StrokeJoin.Miter,
-                strokeLineMiter = 4f,
-                pathFillType = PathFillType.NonZero,
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.6f,
+                strokeLineCap = StrokeCap.Round,
             ) {
-                moveTo(10.626f, 8.673f)
-                arcToRelative(1.5f, 1.5f, 0f, false, true, .748f, 2.906f)
-                arcTo(2.501f, 2.501f, 0f, false, false, 12f, 16.5f)
-                horizontalLineToRelative(6f)
-                arcToRelative(2.5f, 2.5f, 0f, false, false, 1.249f, -4.666f)
-                arcToRelative(1.5f, 1.5f, 0f, false, true, 1.502f, -2.598f)
-                arcTo(5.5f, 5.5f, 0f, false, true, 18f, 19.5f)
-                horizontalLineToRelative(-6f)
-                arcToRelative(5.5f, 5.5f, 0f, false, true, -1.374f, -10.827f)
-                moveTo(12f, 4.5f)
-                arcToRelative(5.5f, 5.5f, 0f, false, true, 1.374f, 10.826f)
-                arcToRelative(1.5f, 1.5f, 0f, true, true, -.748f, -2.905f)
-                arcTo(2.501f, 2.501f, 0f, false, false, 12f, 7.5f)
+                moveTo(11f, 10.126f)
+                arcTo(4f, 4f, 0f, false, false, 12f, 18f)
+                horizontalLineTo(18f)
+                arcTo(4f, 4f, 0f, false, false, 20f, 10.536f)
+                moveTo(13f, 13.874f)
+                arcTo(4f, 4f, 0f, false, false, 12f, 6f)
                 horizontalLineTo(6f)
-                arcToRelative(2.5f, 2.5f, 0f, false, false, -1.249f, 4.666f)
-                arcToRelative(1.5f, 1.5f, 0f, false, true, -1.502f, 2.598f)
-                arcTo(5.5f, 5.5f, 0f, false, true, 6f, 4.5f)
-                close()
+                arcTo(4f, 4f, 0f, false, false, 4f, 13.464f)
             }
         }.build()
         return link3!!

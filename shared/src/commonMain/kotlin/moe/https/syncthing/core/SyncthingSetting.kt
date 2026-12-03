@@ -10,7 +10,6 @@ data class SettingConfiguration(
     val usageReportingVersion: Int,
     val guiListenAddress: String,
     val guiPort: Int,
-    val guiPortConflictBehavior: GuiPortConflictBehavior,
     val guiAuthenticationEnabled: Boolean,
     val guiUser: String,
     val guiPasswordConfigured: Boolean,
@@ -46,10 +45,6 @@ data class SettingConfiguration(
         DEFAULT("default"), LIGHT("light"), DARK("dark"), BLACK("black"),
     }
 
-    enum class GuiPortConflictBehavior {
-        FAIL, TRY_NEXT,
-    }
-
     @Serializable
     enum class RunningOnPoweredBy {
         CHARGED, BATTERY, BOTH,
@@ -59,7 +54,6 @@ data class SettingConfiguration(
         fun startupDefaults(
             guiListenAddress: String = "127.0.0.1",
             guiPort: Int = 8384,
-            guiPortConflictBehavior: GuiPortConflictBehavior = GuiPortConflictBehavior.FAIL,
             guiUseTls: Boolean = false,
         ): SettingConfiguration = SettingConfiguration(
             deviceName = "Syncthing",
@@ -69,7 +63,6 @@ data class SettingConfiguration(
             usageReportingVersion = 1,
             guiListenAddress = guiListenAddress,
             guiPort = guiPort,
-            guiPortConflictBehavior = guiPortConflictBehavior,
             guiAuthenticationEnabled = false,
             guiUser = "",
             guiPasswordConfigured = false,

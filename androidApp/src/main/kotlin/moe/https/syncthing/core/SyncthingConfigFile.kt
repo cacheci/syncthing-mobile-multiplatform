@@ -20,10 +20,7 @@ internal class SyncthingConfigFile(
     val exists: Boolean
         get() = file.isFile
 
-    fun read(
-        guiPortConflictBehavior: SettingConfiguration.GuiPortConflictBehavior,
-        localDeviceId: String?,
-    ): SettingConfiguration {
+    fun read(localDeviceId: String?): SettingConfiguration {
         val document = readDocument()
         val root = document.documentElement
             ?.takeIf { it.tagName == CONFIGURATION_TAG }
@@ -51,7 +48,6 @@ internal class SyncthingConfigFile(
             ),
             guiListenAddress = guiListenAddress,
             guiPort = guiPort,
-            guiPortConflictBehavior = guiPortConflictBehavior,
             guiAuthenticationEnabled = gui.childText(USER_TAG).isNotBlank() || guiPasswordConfigured,
             guiUser = gui.childText(USER_TAG),
             guiPasswordConfigured = guiPasswordConfigured,

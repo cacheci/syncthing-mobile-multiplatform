@@ -511,7 +511,6 @@ class AndroidBackupManager(
             "monet_enabled",
             "theme_mode",
             "app_language",
-            "gui_port_conflict_behavior",
         )
         val APP_SETTING_KEYS = setOf(
             "developer_mode",

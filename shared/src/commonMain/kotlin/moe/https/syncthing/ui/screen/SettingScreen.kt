@@ -217,7 +217,6 @@ import moe.https.syncthing.generated.resources.setting_page_webui
 import moe.https.syncthing.generated.resources.setting_password
 import moe.https.syncthing.generated.resources.setting_pause_duration_minutes
 import moe.https.syncthing.generated.resources.setting_port
-import moe.https.syncthing.generated.resources.setting_port_increment
 import moe.https.syncthing.generated.resources.setting_power_source
 import moe.https.syncthing.generated.resources.setting_protocol_stack
 import moe.https.syncthing.generated.resources.setting_public_storage_access
@@ -749,18 +748,6 @@ internal fun SettingWebuiScreen(
                 },
                 enabled = settingAvailable,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            )
-
-            WindowDropdownPreference(
-                title = stringResource(Res.string.setting_port_increment),
-                items = SettingConfiguration.GuiPortConflictBehavior.entries.map { it.localizedDisplayName() },
-                selectedIndex = uiState.formState.guiPortConflictBehavior.ordinal,
-                enabled = settingEditable,
-                onSelectedIndexChange = { index ->
-                    settingViewModel.onFormChange(
-                        guiPortConflictBehavior = SettingConfiguration.GuiPortConflictBehavior.entries[index],
-                    )
-                },
             )
 
             InfoSwitch(

@@ -309,7 +309,6 @@
     <string name="setting_minimum_free_disk_space">Minimum free disk space</string>
     <string name="setting_open_webui">Open WebUI</string>
     <string name="setting_port">Port</string>
-    <string name="setting_port_increment">Port increment</string>
     <string name="setting_authentication">Authentication</string>
     <string name="setting_authentication_summary">Sign in to the WebUI with a username and password.</string>
     <string name="setting_authentication_user">Username</string>
@@ -459,8 +458,6 @@
     <string name="setting_theme_light">Light</string>
     <string name="setting_theme_dark">Dark</string>
     <string name="setting_theme_black">OLED black</string>
-    <string name="setting_port_conflict_fail">Disabled</string>
-    <string name="setting_port_conflict_next">Increment</string>
     <string name="setting_power_ac">AC power</string>
     <string name="setting_power_battery">Battery</string>
     <string name="setting_power_both">Battery and AC power</string>
@@ -619,7 +616,6 @@
     <string name="core_error_tls_certificate_empty">The certificate file contains no valid certificates</string>
     <string name="core_error_tls_certificate_parse_failed">Could not parse the X.509 certificate</string>
     <string name="core_error_tls_private_key_invalid">The selected file is not a supported PEM private key</string>
-    <string name="core_error_gui_ports_unavailable">GUI port %1$s and the following %2$s ports are unavailable</string>
     <string name="core_error_rest_local_device_id_missing">The Syncthing REST status is missing the local device ID</string>
     <string name="core_error_folder_path_empty">The folder path is empty; refusing to delete local files</string>
     <string name="core_error_folder_path_unresolved">Could not resolve the folder path: %1$s</string>

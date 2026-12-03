@@ -631,10 +631,7 @@ internal class SyncthingRestClient(
         requestBody(path = path, method = "PUT", body = device.toString())
     }
 
-    fun setting(
-        guiPortConflictBehavior: SettingConfiguration.GuiPortConflictBehavior,
-        localDeviceId: String,
-    ): SettingConfiguration {
+    fun setting(localDeviceId: String): SettingConfiguration {
         val options = request("/rest/config/options")
         val gui = request("/rest/config/gui")
         val localDevice = request("/rest/config/devices/$localDeviceId")
@@ -656,7 +653,6 @@ internal class SyncthingRestClient(
             ),
             guiListenAddress = guiListenAddress,
             guiPort = guiPort,
-            guiPortConflictBehavior = guiPortConflictBehavior,
             guiAuthenticationEnabled = gui.optString("user").isNotBlank() || guiPasswordConfigured,
             guiUser = gui.optString("user"),
             guiPasswordConfigured = guiPasswordConfigured,

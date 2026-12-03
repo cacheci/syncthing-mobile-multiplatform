@@ -309,7 +309,6 @@
     <string name="setting_minimum_free_disk_space">最低磁盘剩余空间</string>
     <string name="setting_open_webui">打开 WebUI</string>
     <string name="setting_port">端口</string>
-    <string name="setting_port_increment">端口自增</string>
     <string name="setting_authentication">身份验证</string>
     <string name="setting_authentication_summary">使用用户名和密码登录 WebUI。</string>
     <string name="setting_authentication_user">身份验证用户</string>
@@ -459,8 +458,6 @@
     <string name="setting_theme_light">浅色</string>
     <string name="setting_theme_dark">深色</string>
     <string name="setting_theme_black">OLED 纯黑</string>
-    <string name="setting_port_conflict_fail">关闭</string>
-    <string name="setting_port_conflict_next">自增</string>
     <string name="setting_power_ac">交流电源</string>
     <string name="setting_power_battery">电池</string>
     <string name="setting_power_both">电池和交流电源</string>
@@ -619,7 +616,6 @@
     <string name="core_error_tls_certificate_empty">证书文件中没有有效证书</string>
     <string name="core_error_tls_certificate_parse_failed">无法解析 X.509 证书</string>
     <string name="core_error_tls_private_key_invalid">所选文件不是受支持的 PEM 私钥</string>
-    <string name="core_error_gui_ports_unavailable">GUI 端口 %1$s 及其后 %2$s 个端口均不可用</string>
     <string name="core_error_rest_local_device_id_missing">Syncthing REST 状态中缺少本机设备 ID</string>
     <string name="core_error_folder_path_empty">文件夹路径为空，拒绝删除本地文件</string>
     <string name="core_error_folder_path_unresolved">无法解析文件夹路径：%1$s</string>

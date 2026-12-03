@@ -51,16 +51,6 @@ internal fun SettingConfiguration.GuiTheme.localizedDisplayName(): String = stri
 )
 
 @Composable
-internal fun SettingConfiguration.GuiPortConflictBehavior.localizedDisplayName(): String =
-    stringResource(
-        if (this == SettingConfiguration.GuiPortConflictBehavior.FAIL) {
-            Res.string.setting_port_conflict_fail
-        } else {
-            Res.string.setting_port_conflict_next
-        },
-    )
-
-@Composable
 internal fun SettingConfiguration.RunningOnPoweredBy.localizedDisplayName(): String = stringResource(
     when (this) {
         SettingConfiguration.RunningOnPoweredBy.CHARGED -> Res.string.setting_power_ac

@@ -241,10 +241,6 @@ enum class CoreMessageKey(
         Res.string.core_error_tls_private_key_invalid,
         "The selected file is not a supported PEM private key",
     ),
-    GUI_PORTS_UNAVAILABLE(
-        Res.string.core_error_gui_ports_unavailable,
-        "GUI port %1\$s and the following %2\$s ports are unavailable",
-    ),
     REST_LOCAL_DEVICE_ID_MISSING(
         Res.string.core_error_rest_local_device_id_missing,
         "The Syncthing REST status is missing the local device ID",

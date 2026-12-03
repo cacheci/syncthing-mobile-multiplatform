@@ -529,7 +529,6 @@ class SettingViewModel(
         usageReportingEnabled: Boolean? = null,
         guiListenAddress: String? = null,
         guiPort: String? = null,
-        guiPortConflictBehavior: SettingConfiguration.GuiPortConflictBehavior? = null,
         guiAuthenticationEnabled: Boolean? = null,
         guiUser: String? = null,
         newGuiPassword: String? = null,
@@ -566,8 +565,6 @@ class SettingViewModel(
                     usageReportingEnabled = usageReportingEnabled ?: currentFormState.usageReportingEnabled,
                     guiListenAddress = guiListenAddress ?: currentFormState.guiListenAddress,
                     guiPort = guiPort ?: currentFormState.guiPort,
-                    guiPortConflictBehavior =
-                        guiPortConflictBehavior ?: currentFormState.guiPortConflictBehavior,
                     guiAuthenticationEnabled =
                         guiAuthenticationEnabled ?: currentFormState.guiAuthenticationEnabled,
                     guiUser = guiUser ?: currentFormState.guiUser,
@@ -951,7 +948,6 @@ internal fun SettingConfiguration.toFormState(): SettingFormState {
         usageReportingEnabled = usageReportingEnabled,
         guiListenAddress = guiListenAddress,
         guiPort = guiPort.editableStringUnless(defaults.guiPort),
-        guiPortConflictBehavior = guiPortConflictBehavior,
         guiAuthenticationEnabled = guiAuthenticationEnabled,
         guiUser = guiUser,
         newGuiPassword = "",
@@ -998,7 +994,6 @@ internal fun SettingFormState.toConfiguration(setting: SettingConfiguration): Se
         usageReportingEnabled = usageReportingEnabled,
         guiListenAddress = guiListenAddress,
         guiPort = guiPort.toIntOrNull() ?: defaults.guiPort,
-        guiPortConflictBehavior = guiPortConflictBehavior,
         guiAuthenticationEnabled = guiAuthenticationEnabled,
         guiUser = guiUser,
         newGuiPassword = if (guiAuthenticationEnabled) newGuiPassword else "",

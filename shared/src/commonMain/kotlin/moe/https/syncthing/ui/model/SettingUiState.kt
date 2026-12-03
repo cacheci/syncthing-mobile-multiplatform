@@ -33,8 +33,6 @@ data class SettingFormState(
     val usageReportingEnabled: Boolean = false,
     val guiListenAddress: String = "",
     val guiPort: String = "",
-    val guiPortConflictBehavior: SettingConfiguration.GuiPortConflictBehavior =
-        SettingConfiguration.GuiPortConflictBehavior.FAIL,
     val guiAuthenticationEnabled: Boolean = false,
     val guiUser: String = "",
     val newGuiPassword: String = "",

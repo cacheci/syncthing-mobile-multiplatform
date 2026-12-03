@@ -15,7 +15,6 @@ internal enum class SettingSaveField {
     USAGE_REPORTING,
     GUI_LISTEN_ADDRESS,
     GUI_PORT,
-    GUI_PORT_CONFLICT,
     AUTHENTICATION,
     GUI_THEME,
     GUI_TLS,
@@ -89,7 +88,6 @@ internal fun changedSettingFormFields(
     if (before.usageReportingEnabled != after.usageReportingEnabled) add(SettingSaveField.USAGE_REPORTING)
     if (before.guiListenAddress != after.guiListenAddress) add(SettingSaveField.GUI_LISTEN_ADDRESS)
     if (before.guiPort != after.guiPort) add(SettingSaveField.GUI_PORT)
-    if (before.guiPortConflictBehavior != after.guiPortConflictBehavior) add(SettingSaveField.GUI_PORT_CONFLICT)
     if (before.guiAuthenticationEnabled != after.guiAuthenticationEnabled || before.guiUser != after.guiUser || before.newGuiPassword != after.newGuiPassword) add(SettingSaveField.AUTHENTICATION)
     if (before.guiTheme != after.guiTheme) add(SettingSaveField.GUI_THEME)
     if (before.guiUseTls != after.guiUseTls) add(SettingSaveField.GUI_TLS)
@@ -122,7 +120,6 @@ internal fun mergeSettingForm(
     usageReportingEnabled = fields.select(SettingSaveField.USAGE_REPORTING, base.usageReportingEnabled, edits.usageReportingEnabled),
     guiListenAddress = fields.select(SettingSaveField.GUI_LISTEN_ADDRESS, base.guiListenAddress, edits.guiListenAddress),
     guiPort = fields.select(SettingSaveField.GUI_PORT, base.guiPort, edits.guiPort),
-    guiPortConflictBehavior = fields.select(SettingSaveField.GUI_PORT_CONFLICT, base.guiPortConflictBehavior, edits.guiPortConflictBehavior),
     guiAuthenticationEnabled = fields.select(SettingSaveField.AUTHENTICATION, base.guiAuthenticationEnabled, edits.guiAuthenticationEnabled),
     guiUser = fields.select(SettingSaveField.AUTHENTICATION, base.guiUser, edits.guiUser),
     newGuiPassword = fields.select(SettingSaveField.AUTHENTICATION, base.newGuiPassword, edits.newGuiPassword),
@@ -190,9 +187,6 @@ internal fun buildSettingConfiguration(
             SettingSaveField.GUI_LISTEN_ADDRESS, confirmed.guiListenAddress, candidate.guiListenAddress,
         ),
         guiPort = appliedFields.select(SettingSaveField.GUI_PORT, confirmed.guiPort, candidate.guiPort),
-        guiPortConflictBehavior = appliedFields.select(
-            SettingSaveField.GUI_PORT_CONFLICT, confirmed.guiPortConflictBehavior, candidate.guiPortConflictBehavior,
-        ),
         guiAuthenticationEnabled = appliedFields.select(
             SettingSaveField.AUTHENTICATION, confirmed.guiAuthenticationEnabled, candidate.guiAuthenticationEnabled,
         ),

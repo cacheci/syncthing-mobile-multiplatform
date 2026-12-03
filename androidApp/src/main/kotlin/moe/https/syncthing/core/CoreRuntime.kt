@@ -29,10 +29,8 @@ import java.io.FileReader
 import java.io.IOException
 import java.net.ConnectException
 import java.net.HttpURLConnection
-import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NoRouteToHostException
-import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
 import java.net.SocketTimeoutException
@@ -78,8 +76,9 @@ class CoreRuntime(
     private var managedGuiAuthenticationEnabled = loadGuiAuthenticationEnabled()
     @Volatile
     private var activeGuiHost = loadProtocolStack().guiListenAddress
+    // The running Core can still use its previous GUI port while a change awaits restart.
     @Volatile
-    private var activeGuiPort = initialGuiPort()
+    private var activeGuiPort = preferences.getInt(KEY_RUNNING_GUI_PORT, configuredGuiPort())
     @Volatile
     private var activeGuiUseTls = configuredGuiUseTls()
     @Volatile
@@ -477,12 +476,11 @@ class CoreRuntime(
     }
 
     private fun readSettingSnapshot(): SettingSnapshot {
-        val portConflictBehavior = loadGuiPortConflictBehavior()
         return when {
             restClient.ping() -> {
                 val localDeviceId = requireLocalDeviceId()
                 SettingSnapshot(
-                    configuration = restClient.setting(portConflictBehavior, localDeviceId),
+                    configuration = restClient.setting(localDeviceId),
                     accessMode = SettingAccessMode.REST,
                 )
             }
@@ -490,11 +488,11 @@ class CoreRuntime(
                 throw LocalizedIOException(CoreMessage(CoreMessageKey.SETTINGS_REST_NOT_READY))
             }
             configFile.exists -> SettingSnapshot(
-                configuration = configFile.read(portConflictBehavior, rememberedLocalDeviceId()),
+                configuration = configFile.read(rememberedLocalDeviceId()),
                 accessMode = SettingAccessMode.CONFIG_FILE,
             )
             else -> SettingSnapshot(
-                configuration = startupSetting(portConflictBehavior),
+                configuration = startupSetting(),
                 accessMode = SettingAccessMode.UNINITIALIZED,
             )
         }
@@ -559,7 +557,6 @@ class CoreRuntime(
             val previousGuiHost = activeGuiHost
             val previousGuiPort = activeGuiPort
             val previousGuiUseTls = activeGuiUseTls
-            val previousPortConflictBehavior = loadGuiPortConflictBehavior()
             val restReady = try {
                 withSettingNetworkErrors { restClient.pingChecked() }
             } catch (error: CancellationException) {
@@ -609,9 +606,7 @@ class CoreRuntime(
                 )
             }
             val result = savedResult.copy(
-                restartRequired = savedResult.restartRequired ||
-                    effectiveConfiguration.guiPortConflictBehavior != previousPortConflictBehavior ||
-                    guiTlsFiles.isNotEmpty(),
+                restartRequired = savedResult.restartRequired || guiTlsFiles.isNotEmpty(),
             )
             saveStartupSetting(effectiveConfiguration)
             var guiEndpointRestartRequired = false
@@ -635,7 +630,7 @@ class CoreRuntime(
                     }
                 }
                 if (endpointReady) {
-                    preferences.edit { putInt(KEY_ACTIVE_GUI_PORT, activeGuiPort) }
+                    preferences.edit { putInt(KEY_RUNNING_GUI_PORT, activeGuiPort) }
                 } else {
                     guiEndpointRestartRequired = true
                     activeGuiHost = previousGuiHost
@@ -979,26 +974,23 @@ class CoreRuntime(
         val logs = File(applicationContext.filesDir, "logs").apply { mkdirs() }
         val apiKey = preferences.getString(KEY_API_KEY, null)
             ?: throw LocalizedIOException(CoreMessage(CoreMessageKey.REST_API_KEY_MISSING))
-        val portConflictBehavior = loadGuiPortConflictBehavior()
-        val configuredGuiAddress = formatGuiAddress(
+        val guiAddress = formatGuiAddress(
             loadProtocolStack().guiListenAddress,
-            configuredGuiPort(portConflictBehavior),
+            configuredGuiPort(),
         )
         val configuredGuiUseTls = configuredGuiUseTls()
         ensureManagedGuiAuthentication(
             executable,
-            configuredGuiAddress,
+            guiAddress,
             configuredGuiUseTls,
             logs,
         )
-        val guiAddress = resolveLaunchGuiAddress(configuredGuiAddress, portConflictBehavior)
         activeGuiHost = parseGuiHost(guiAddress)
         activeGuiPort = parseGuiPort(guiAddress)
         activeGuiUseTls = configuredGuiUseTls
         activeGuiCertificate = null
-        preferences.edit { putInt(KEY_ACTIVE_GUI_PORT, activeGuiPort) }
 
-        val arguments = mutableListOf(
+        val arguments = listOf(
             executable.file.absolutePath,
             "serve",
             "--home=${home.absolutePath}",
@@ -1007,18 +999,17 @@ class CoreRuntime(
             "--no-browser",
             "--no-restart",
             "--no-upgrade",
+            "--no-port-probing",
             "--log-file=${File(logs, "syncthing.log").absolutePath}",
             "--log-max-size=1048576",
             "--log-max-old-files=1",
         )
-        if (portConflictBehavior == SettingConfiguration.GuiPortConflictBehavior.FAIL) {
-            arguments += "--no-port-probing"
-        }
-
-        return ProcessBuilder(arguments).apply {
+        val launchedProcess = ProcessBuilder(arguments).apply {
             environment()["HOME"] = applicationContext.filesDir.absolutePath
             environment()["STNOUPGRADE"] = "1"
         }.startRedirectingOutputCompat(File(logs, "launcher.log")).process
+        preferences.edit { putInt(KEY_RUNNING_GUI_PORT, activeGuiPort) }
+        return launchedProcess
     }
 
     private fun ensureManagedGuiAuthentication(
@@ -1307,6 +1298,7 @@ class CoreRuntime(
             remove(KEY_PID)
             remove(KEY_EXECUTABLE_PATH)
             remove(KEY_RUNNING_CORE_ID)
+            remove(KEY_RUNNING_GUI_PORT)
         }
     }
 
@@ -1345,7 +1337,7 @@ class CoreRuntime(
         }
         val enabled = if (configFile.exists) {
             runCatching {
-                configFile.read(loadGuiPortConflictBehavior(), rememberedLocalDeviceId())
+                configFile.read(rememberedLocalDeviceId())
                     .guiAuthenticationEnabled
             }.getOrDefault(true)
         } else {
@@ -1587,12 +1579,10 @@ class CoreRuntime(
         private const val KEY_PID = "pid"
         private const val KEY_EXECUTABLE_PATH = "executable_path"
         private const val KEY_RUNNING_CORE_ID = "running_core_id"
+        private const val KEY_RUNNING_GUI_PORT = "running_gui_port"
         private const val KEY_GUI_PORT = "gui_port"
-        private const val KEY_ACTIVE_GUI_PORT = "active_gui_port"
         private const val KEY_GUI_USE_TLS = "gui_use_tls"
-        private const val KEY_GUI_PORT_CONFLICT_BEHAVIOR = "gui_port_conflict_behavior"
         private const val KEY_LOCAL_DEVICE_ID = "local_device_id"
-        private const val GUI_PORT_PROBE_LIMIT = 100
         private const val API_READY_POLL_COUNT = 30
         private const val API_READY_POLL_INTERVAL_MILLIS = 500L
         private const val CONNECTION_RETRY_LOG_INTERVAL = 10
@@ -1726,53 +1716,15 @@ class CoreRuntime(
         return if (separatorIndex > 0) normalizedAddress.substring(0, separatorIndex) else "127.0.0.1"
     }
 
-    private fun resolveLaunchGuiAddress(
-        configuredAddress: String,
-        behavior: SettingConfiguration.GuiPortConflictBehavior,
-    ): String {
-        if (behavior == SettingConfiguration.GuiPortConflictBehavior.FAIL) return configuredAddress
-        val host = parseGuiHost(configuredAddress)
-        val configuredPort = parseGuiPort(configuredAddress)
-        val lastPort = minOf(65535, configuredPort + GUI_PORT_PROBE_LIMIT)
-        val selectedPort = (configuredPort..lastPort).firstOrNull { port ->
-            isPortAvailable(host, port)
-        } ?: throw LocalizedIOException(CoreMessage(CoreMessageKey.GUI_PORTS_UNAVAILABLE, configuredPort, GUI_PORT_PROBE_LIMIT))
-        if (selectedPort != configuredPort) {
-            logWarning("GUI port $configuredPort is in use; temporarily using port $selectedPort for this session")
-        }
-        return formatGuiAddress(host, selectedPort)
-    }
-
-    private fun isPortAvailable(host: String, port: Int): Boolean = runCatching {
-        val bindAddress = InetAddress.getByName(host)
-        ServerSocket().use { socket ->
-            socket.reuseAddress = true
-            socket.bind(InetSocketAddress(bindAddress, port))
-        }
-    }.isSuccess
-
-    private fun loadGuiPortConflictBehavior(): SettingConfiguration.GuiPortConflictBehavior =
-        preferences.getString(KEY_GUI_PORT_CONFLICT_BEHAVIOR, null)
-            ?.let { storedValue ->
-                SettingConfiguration.GuiPortConflictBehavior.entries
-                    .firstOrNull { it.name == storedValue }
-            }
-            ?: SettingConfiguration.GuiPortConflictBehavior.FAIL
-
-    private fun startupSetting(
-        portConflictBehavior: SettingConfiguration.GuiPortConflictBehavior,
-    ): SettingConfiguration = SettingConfiguration.startupDefaults(
+    private fun startupSetting(): SettingConfiguration = SettingConfiguration.startupDefaults(
         guiListenAddress = loadProtocolStack().guiListenAddress,
         guiPort = preferences.getInt(KEY_GUI_PORT, DEFAULT_GUI_PORT),
-        guiPortConflictBehavior = portConflictBehavior,
         guiUseTls = preferences.getBoolean(KEY_GUI_USE_TLS, false),
     )
 
-    private fun configuredGuiPort(
-        portConflictBehavior: SettingConfiguration.GuiPortConflictBehavior,
-    ): Int = if (configFile.exists) {
+    private fun configuredGuiPort(): Int = if (configFile.exists) {
         runCatching {
-            configFile.read(portConflictBehavior, rememberedLocalDeviceId()).guiPort
+            configFile.read(rememberedLocalDeviceId()).guiPort
         }.getOrElse {
             preferences.getInt(KEY_GUI_PORT, DEFAULT_GUI_PORT)
         }
@@ -1782,7 +1734,7 @@ class CoreRuntime(
 
     private fun configuredGuiUseTls(): Boolean = if (configFile.exists) {
         runCatching {
-            configFile.read(loadGuiPortConflictBehavior(), rememberedLocalDeviceId()).guiUseTls
+            configFile.read(rememberedLocalDeviceId()).guiUseTls
         }.getOrElse {
             preferences.getBoolean(KEY_GUI_USE_TLS, false)
         }
@@ -1803,25 +1755,16 @@ class CoreRuntime(
 
     private fun configuredDeviceName(): String = if (configFile.exists) {
         runCatching {
-            configFile.read(loadGuiPortConflictBehavior(), rememberedLocalDeviceId()).deviceName
+            configFile.read(rememberedLocalDeviceId()).deviceName
         }.getOrDefault("Syncthing")
     } else {
-        startupSetting(loadGuiPortConflictBehavior()).deviceName
-    }
-
-    private fun initialGuiPort(): Int {
-        val configuredPort = configuredGuiPort(loadGuiPortConflictBehavior())
-        return preferences.getInt(KEY_ACTIVE_GUI_PORT, configuredPort)
+        startupSetting().deviceName
     }
 
     private fun saveStartupSetting(configuration: SettingConfiguration) {
         preferences.edit {
             putInt(KEY_GUI_PORT, configuration.guiPort)
                 .putBoolean(KEY_GUI_USE_TLS, configuration.guiUseTls)
-                .putString(
-                    KEY_GUI_PORT_CONFLICT_BEHAVIOR,
-                    configuration.guiPortConflictBehavior.name,
-                )
         }
     }
 
@@ -1847,7 +1790,7 @@ class CoreRuntime(
 
     internal fun reconcileImportedConfiguration() {
         activeGuiHost = loadProtocolStack().guiListenAddress
-        activeGuiPort = initialGuiPort()
+        activeGuiPort = configuredGuiPort()
         activeGuiUseTls = configuredGuiUseTls()
         activeGuiCertificate = null
         configFile.ensureGuiAuthentication(
@@ -1857,7 +1800,10 @@ class CoreRuntime(
             guiAddress = formatGuiAddress(activeGuiHost, activeGuiPort),
             apiKey = loadOrCreateApiKey(),
         )
-        preferences.edit { remove(KEY_LOCAL_DEVICE_ID) }
+        preferences.edit {
+            remove(KEY_LOCAL_DEVICE_ID)
+            remove(KEY_RUNNING_GUI_PORT)
+        }
     }
 
     private fun resolveFolderDirectory(configuredPath: String): File {

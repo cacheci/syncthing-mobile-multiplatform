@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -284,10 +282,10 @@ import moe.https.syncthing.ui.component.CheckableInputValueRow
 import moe.https.syncthing.ui.component.CheckableRow
 import moe.https.syncthing.ui.component.DeleteBox
 import moe.https.syncthing.ui.component.InfoSwitch
-import moe.https.syncthing.ui.component.InfoSwitchCard
 import moe.https.syncthing.ui.component.InputValueRow
 import moe.https.syncthing.ui.component.InputValueRowNoLabel
 import moe.https.syncthing.ui.component.MessageCard
+import moe.https.syncthing.ui.component.SmallTitleCard
 import moe.https.syncthing.ui.component.SnackbarMessages
 import moe.https.syncthing.ui.component.TextWithOptionField
 import moe.https.syncthing.ui.component.TimePicker
@@ -328,7 +326,7 @@ import moe.https.syncthing.ui.util.UriProtocolStack
 import moe.https.syncthing.ui.util.isValidCronExpression
 import moe.https.syncthing.ui.util.localizedDisplayName
 import moe.https.syncthing.ui.util.localizedTitle
-import moe.https.syncthing.ui.util.withPageBottomSpacing
+import moe.https.syncthing.ui.util.withPageContentSpacing
 import moe.https.syncthing.viewmodel.DiscoveryServerPingState
 import moe.https.syncthing.viewmodel.SettingEditField
 import moe.https.syncthing.viewmodel.SettingEditValidation
@@ -384,7 +382,6 @@ internal fun SettingScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(uiPadding)
-            .padding(vertical = 12.dp)
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -541,6 +538,7 @@ internal fun SettingLanguageRegionPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal),
     ) {
@@ -580,7 +578,7 @@ internal fun SettingCommonScreen(
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        InfoSwitchCard(title = stringResource(Res.string.setting_general)) {
+        SmallTitleCard(title = stringResource(Res.string.setting_general)) {
             EditSettingItemWindowPopupArrow(
                 title = stringResource(Res.string.common_device_name),
                 valueLabel = stringResource(Res.string.common_required),
@@ -602,7 +600,7 @@ internal fun SettingCommonScreen(
             )
         }
 
-        InfoSwitchCard(stringResource(Res.string.setting_page_ignored)) {
+        SmallTitleCard(stringResource(Res.string.setting_page_ignored)) {
             ArrowPreference(
                 title = stringResource(Res.string.setting_page_ignored),
                 onClick = { onNavigateTo(AppSubPage.SETTINGS_IGNORED) }
@@ -631,7 +629,7 @@ internal fun SettingStorageScreen(
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal)
     ) {
-        InfoSwitchCard(title = stringResource(Res.string.setting_general)) {
+        SmallTitleCard(title = stringResource(Res.string.setting_general)) {
             ArrowPreference(
                 title = stringResource(Res.string.setting_minimum_free_disk_space),
                 summary = uiState.formState.minHomeDiskFree.ifBlank { "1" } + uiState.formState.minHomeDiskFreeUnit.displayName,
@@ -740,7 +738,7 @@ internal fun SettingWebuiScreen(
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        InfoSwitchCard(title = stringResource(Res.string.setting_general)) {
+        SmallTitleCard(title = stringResource(Res.string.setting_general)) {
             EditSettingItemWindowPopupArrow(
                 title = stringResource(Res.string.setting_port),
                 valueLabel = "8384",
@@ -806,7 +804,7 @@ internal fun SettingWebuiScreen(
             }
         }
 
-        InfoSwitchCard(stringResource(Res.string.setting_advanced)) {
+        SmallTitleCard(stringResource(Res.string.setting_advanced)) {
             Column {
                 InfoSwitch(
                     title = stringResource(Res.string.setting_use_https_webui),
@@ -856,7 +854,7 @@ internal fun SettingConnectionScreen(
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        InfoSwitchCard(title = stringResource(Res.string.common_connection)) {
+        SmallTitleCard(title = stringResource(Res.string.common_connection)) {
             ArrowPreference(
                 title = stringResource(Res.string.common_label_listen_addresses),
                 onClick = onEditingListenAddresses,
@@ -910,7 +908,7 @@ internal fun SettingConnectionScreen(
             )
         }
 
-        InfoSwitchCard(title = stringResource(Res.string.common_label_device_discovery)) {
+        SmallTitleCard(title = stringResource(Res.string.common_label_device_discovery)) {
             InfoSwitch(
                 title = stringResource(Res.string.setting_global_discovery),
                 summary = stringResource(Res.string.setting_global_discovery_summary),
@@ -992,7 +990,7 @@ internal fun SettingConnectionScreen(
             }
         }
 
-        InfoSwitchCard(title = stringResource(Res.string.setting_network)) {
+        SmallTitleCard(title = stringResource(Res.string.setting_network)) {
             OverlayDropdownPreference(
                 title = stringResource(Res.string.setting_protocol_stack),
                 summary = stringResource(Res.string.setting_connection_protocol_stack),
@@ -1175,7 +1173,7 @@ internal fun SettingEditListenScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(padding.withPageBottomSpacing())
+                    .padding(padding.withPageContentSpacing())
                     .padding(horizontal = pagePaddingHorizontal),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1328,7 +1326,7 @@ internal fun SettingEditDiscoveryScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(padding.withPageBottomSpacing())
+                    .padding(padding.withPageContentSpacing())
                     .padding(horizontal = pagePaddingHorizontal),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1524,7 +1522,7 @@ internal fun SettingStoragePermissionPage(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(padding.withPageBottomSpacing())
+                    .padding(padding.withPageContentSpacing())
                     .padding(horizontal = pagePaddingHorizontal),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1532,7 +1530,6 @@ internal fun SettingStoragePermissionPage(
                     MessageCard(
                         title = stringResource(Res.string.setting_public_storage_access),
                         message = stringResource(Res.string.setting_public_storage_access_message),
-                        modifier = Modifier.padding(vertical = 16.dp)
                     ) {
                         InfoSwitch(
                             title = stringResource(Res.string.setting_public_storage_access),
@@ -1544,7 +1541,7 @@ internal fun SettingStoragePermissionPage(
                 }
 
                 if (folderId != null && onFolderPathSelected != null) {
-                    InfoSwitchCard(
+                    SmallTitleCard(
                         title = stringResource(Res.string.setting_select_path)
                     ) {
                         RadioButtonPreference(
@@ -1585,6 +1582,7 @@ internal fun SettingCoreSelectScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal)
     ) {
@@ -1610,14 +1608,9 @@ internal fun SettingCoreSelectScreen(
         }
 
         if (!uiState.availableCores.isEmpty()) {
-            Card(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    itemsIndexed(
-                        items = uiState.availableCores,
-                        key = { _, option -> option.id },
-                    ) { _, option ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                uiState.availableCores.forEach { option ->
+                    key(option.id) {
                         val available = option.availability == CoreAvailability.AVAILABLE
                         val selected = option.id == uiState.selectedCoreId
                         CheckableInputValueRow(
@@ -1678,7 +1671,7 @@ internal fun SettingBackgroundRunningPage(
                 .barBackdropSource(barBackdrop)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
-                .padding(padding.withPageBottomSpacing())
+                .padding(padding.withPageContentSpacing())
                 .padding(horizontal = pagePaddingHorizontal),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -1690,7 +1683,6 @@ internal fun SettingBackgroundRunningPage(
                 onTabSelected = { index ->
                     selectedTabIndex = BackgroundRunningSystemType.entries[index]
                 },
-                modifier = Modifier.padding(vertical = pagePaddingHorizontal)
             )
 
             when (selectedTabIndex) {
@@ -1798,7 +1790,7 @@ internal fun SettingBackgroundRunningNetworkPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(padding)
+            .padding(padding.withPageContentSpacing())
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -1846,7 +1838,7 @@ internal fun SettingBackgroundRunningNetworkPage(
             Column (
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                InfoSwitchCard(title = stringResource(Res.string.setting_wlan)) {
+                SmallTitleCard(title = stringResource(Res.string.setting_wlan)) {
                     InfoSwitch(
                         title = stringResource(Res.string.setting_run_on_wlan),
                         checked = condition.runOnWifi,
@@ -1901,7 +1893,7 @@ internal fun SettingBackgroundRunningNetworkPage(
                     }
                 }
 
-                InfoSwitchCard(title = stringResource(Res.string.setting_mobile_data)) {
+                SmallTitleCard(title = stringResource(Res.string.setting_mobile_data)) {
                     InfoSwitch(
                         title = stringResource(Res.string.setting_run_on_mobile_data),
                         checked = condition.runOnMobileData,
@@ -1922,7 +1914,7 @@ internal fun SettingBackgroundRunningNetworkPage(
                     }
                 }
 
-                InfoSwitchCard(title = stringResource(Res.string.common_advanced)) {
+                SmallTitleCard(title = stringResource(Res.string.common_advanced)) {
                     InfoSwitch(
                         title = stringResource(Res.string.setting_run_without_network),
                         summary = stringResource(Res.string.setting_airplane_mode_network_summary),
@@ -1996,7 +1988,7 @@ internal fun SettingBackgroundRunningNetworkPage(
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = padding.calculateBottomPadding())
+                .padding(bottom = padding.calculateBottomPadding() + 12.dp)
                 .padding(horizontal = pagePaddingHorizontal),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -2155,7 +2147,7 @@ internal fun SettingBackgroundRunningDurationPage(
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Card ( Modifier.padding(bottom = 10.dp )) {
+        Card {
             InfoSwitch(
                 title = stringResource(Res.string.setting_run_on_schedule),
                 summary = stringResource(Res.string.setting_run_on_schedule_summary),
@@ -2424,7 +2416,7 @@ private fun CronTriggerEditor(
     onUpdate: (CronTrigger) -> Unit,
     onDelete: (Long) -> Unit,
 ) {
-    Column(modifier = Modifier.padding(top = 10.dp)) {
+    Column {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -2652,11 +2644,11 @@ internal fun SettingThemePage(
                 .fillMaxSize()
                 .barBackdropSource(barBackdrop)
                 .verticalScroll(rememberScrollState())
-                .padding(padding.withPageBottomSpacing())
+                .padding(padding.withPageContentSpacing())
                 .padding(horizontal = pagePaddingHorizontal),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            InfoSwitchCard(
+            SmallTitleCard(
                 title = stringResource(Res.string.setting_page_appearance),
             ) {
                 Column {
@@ -2685,7 +2677,7 @@ internal fun SettingThemePage(
             }
 
             if (blurSupported) {
-                InfoSwitchCard (
+                SmallTitleCard (
                     title = stringResource(Res.string.setting_top_bar_settings)
                 ) {
                     InfoSwitch(
@@ -2696,7 +2688,7 @@ internal fun SettingThemePage(
                 }
             }
 
-            InfoSwitchCard (
+            SmallTitleCard (
                 title = stringResource(Res.string.setting_bottom_bar_items)
             ) {
                 AppPage.entries.forEach { page ->
@@ -2718,7 +2710,7 @@ internal fun SettingThemePage(
                 }
             }
 
-            InfoSwitchCard (
+            SmallTitleCard (
                 title = stringResource(Res.string.setting_bottom_bar_settings),
             ) {
                 Column {
@@ -2766,7 +2758,7 @@ internal fun SettingThemePage(
                 }
             }
 
-            InfoSwitchCard (
+            SmallTitleCard (
                 title = stringResource(Res.string.setting_accessibility),
             ) {
                 InfoSwitch(
@@ -2813,7 +2805,7 @@ internal fun SettingBackupPage(
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        InfoSwitchCard(
+        SmallTitleCard(
             title = stringResource(Res.string.setting_export),
         ) {
             ArrowPreference(
@@ -2832,7 +2824,7 @@ internal fun SettingBackupPage(
                 ),
             )
         }
-        InfoSwitchCard(
+        SmallTitleCard(
             title = stringResource(Res.string.setting_import),
         ) {
             ArrowPreference(
@@ -3015,7 +3007,7 @@ internal fun SettingEditIgnoredItemPage(
                     .padding(bottom = padding.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (ignoredDevice.isNotEmpty()) InfoSwitchCard(stringResource(Res.string.device_blacklist)) {
+                if (ignoredDevice.isNotEmpty()) SmallTitleCard(stringResource(Res.string.device_blacklist)) {
                     Column {
                         ignoredDevice.forEachIndexed { index, device ->
                             Row(
@@ -3053,7 +3045,7 @@ internal fun SettingEditIgnoredItemPage(
                 }
                 if (ignoredFolder.isNotEmpty()) {
                     ignoredFolder.groupBy { it.deviceId }.forEach { folderGroup ->
-                        InfoSwitchCard(
+                        SmallTitleCard(
                             title = stringResource(
                                 Res.string.folder_blacklist,
                                 folderGroup.value[0].deviceName ?: folderGroup.value[0].deviceId
@@ -3105,8 +3097,9 @@ internal fun SettingEditIgnoredItemPage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = padding.calculateTopPadding())
-                .padding(horizontal = pagePaddingHorizontal, vertical = 16.dp),
+                .verticalScroll(scrollState)
+                .padding(padding)
+                .padding(horizontal = pagePaddingHorizontal),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             MessageCard(
@@ -3116,7 +3109,15 @@ internal fun SettingEditIgnoredItemPage(
             )
         }
     } else {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(padding)
+                .padding(horizontal = pagePaddingHorizontal),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
             Text(stringResource(Res.string.setting_blacklist_no_item))
         }
     }

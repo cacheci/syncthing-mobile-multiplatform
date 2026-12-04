@@ -69,6 +69,8 @@ internal fun RecentChangesScreen(
     ) {
         when {
             coreState != CoreState.RUNNING -> CoreNotReadyTakePlace(
+                modifier = modifier.padding(horizontal = pagePaddingHorizontal),
+                contentPadding = uiPadding,
                 title = stringResource(Res.string.common_core_not_running),
                 message = stringResource(Res.string.recent_changes_requires_core),
             )
@@ -76,6 +78,8 @@ internal fun RecentChangesScreen(
             uiState.isLoading && uiState.changes.isEmpty() -> {}
 
             uiState.errorMessage != null -> CoreNotReadyTakePlace(
+                modifier = modifier.padding(horizontal = pagePaddingHorizontal),
+                contentPadding = uiPadding,
                 title = stringResource(Res.string.common_read_failed),
                 message = uiState.errorMessage,
                 isError = true,
@@ -89,6 +93,8 @@ internal fun RecentChangesScreen(
 
             uiState.hasLoaded && uiState.changes.isEmpty() -> {
                 CoreNotReadyTakePlace(
+                    modifier = modifier.padding(horizontal = pagePaddingHorizontal),
+                    contentPadding = uiPadding,
                     title = stringResource(Res.string.recent_changes_empty_title),
                     message = stringResource(Res.string.recent_changes_empty_message),
                 )

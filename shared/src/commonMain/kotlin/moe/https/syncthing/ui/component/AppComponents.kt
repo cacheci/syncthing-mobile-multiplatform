@@ -32,12 +32,14 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -228,20 +230,19 @@ internal fun InputValueRow(
 }
 
 @Composable
-internal fun InfoSwitchCard(
+internal fun SmallTitleCard(
     title: String,
     modifier: Modifier = Modifier,
-    startTakenPadding: Dp = 10.dp,
     content: @Composable () -> Unit,
 ) {
-    Column {
+    Column(modifier = modifier) {
         SmallTitle(
             text = title,
             modifier = Modifier,
-            insideMargin = PaddingValues(horizontal = 28.dp - startTakenPadding, vertical = 8.dp)
+            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
         )
-        Card(modifier = modifier) {
-            Column(content = { content() })
+        Card {
+            content()
         }
     }
 }
@@ -317,6 +318,7 @@ internal fun InfoSwitch(
 @Composable
 internal fun CoreNotReadyTakePlace(
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues,
     title: String,
     message: String,
     isError: Boolean = false,
@@ -325,7 +327,8 @@ internal fun CoreNotReadyTakePlace(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(contentPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

@@ -174,11 +174,11 @@ import moe.https.syncthing.ui.component.CheckableValueRow
 import moe.https.syncthing.ui.component.CoreNotReadyTakePlace
 import moe.https.syncthing.ui.component.GroupedCard
 import moe.https.syncthing.ui.component.InfoSwitch
-import moe.https.syncthing.ui.component.InfoSwitchCard
 import moe.https.syncthing.ui.component.InputValueRow
 import moe.https.syncthing.ui.component.LongSummary
 import moe.https.syncthing.ui.component.MessageCard
 import moe.https.syncthing.ui.component.PendingCard
+import moe.https.syncthing.ui.component.SmallTitleCard
 import moe.https.syncthing.ui.component.ValueRow
 import moe.https.syncthing.ui.component.barBackdropSource
 import moe.https.syncthing.ui.model.FoldersUiState
@@ -190,7 +190,7 @@ import moe.https.syncthing.ui.theme.MingCuteIcons
 import moe.https.syncthing.ui.util.formatBytes
 import moe.https.syncthing.ui.util.localizedDisplayName
 import moe.https.syncthing.ui.util.toReadable
-import moe.https.syncthing.ui.util.withPageBottomSpacing
+import moe.https.syncthing.ui.util.withPageContentSpacing
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -251,6 +251,8 @@ internal fun FoldersScreen(
 
     when {
         coreState != CoreState.RUNNING -> CoreNotReadyTakePlace(
+            modifier = modifier.padding(horizontal = pagePaddingHorizontal),
+            contentPadding = uiPadding,
             title = stringResource(Res.string.common_core_not_running),
             message = stringResource(Res.string.folder_requires_core),
         )
@@ -258,6 +260,8 @@ internal fun FoldersScreen(
         uiState.isLoading && uiState.folders.isEmpty() && uiState.pendingFolders.isEmpty() -> {}
 
         uiState.loadError != null && !showLoadErrorAsSnackbar -> CoreNotReadyTakePlace(
+            modifier = modifier.padding(horizontal = pagePaddingHorizontal),
+            contentPadding = uiPadding,
             title = stringResource(Res.string.common_read_failed),
             message = uiState.loadError,
             isError = true,
@@ -266,8 +270,9 @@ internal fun FoldersScreen(
         uiState.loadError != null && !hasFolderContent -> Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = uiPadding.calculateTopPadding())
-                .padding(horizontal = pagePaddingHorizontal, vertical = 16.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(uiPadding)
+                .padding(horizontal = pagePaddingHorizontal),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             MessageCard(
@@ -278,6 +283,8 @@ internal fun FoldersScreen(
         }
 
         uiState.hasLoaded && uiState.folders.isEmpty() && uiState.pendingFolders.isEmpty() -> CoreNotReadyTakePlace(
+            modifier = modifier.padding(horizontal = pagePaddingHorizontal),
+            contentPadding = uiPadding,
             title = stringResource(Res.string.folder_empty_title),
             message = stringResource(Res.string.folder_empty_message),
         )
@@ -296,7 +303,7 @@ internal fun FoldersScreen(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(bottom = uiPadding.calculateBottomPadding())
-                        .padding(horizontal = pagePaddingHorizontal, vertical = 16.dp),
+                        .padding(horizontal = pagePaddingHorizontal),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     uiState.pendingFolders.forEach { folder ->
@@ -775,11 +782,11 @@ internal fun EditFolderScreen(
                 modifier = modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(padding.withPageBottomSpacing())
+                    .padding(padding.withPageContentSpacing())
                     .padding(horizontal = pagePaddingHorizontal),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                InfoSwitchCard(
+                SmallTitleCard(
                     title = stringResource(Res.string.common_label_folder),
                     content = {
                         InputValueRow(
@@ -830,7 +837,7 @@ internal fun EditFolderScreen(
                     }
                 )
 
-                InfoSwitchCard(
+                SmallTitleCard(
                     title = stringResource(Res.string.common_label_device),
                     content = {
                         if (remoteDevices.isEmpty()) {
@@ -868,7 +875,7 @@ internal fun EditFolderScreen(
                     }
                 )
 
-                InfoSwitchCard(stringResource(Res.string.folder_versioning)) {
+                SmallTitleCard(stringResource(Res.string.folder_versioning)) {
                     Column {
                         WindowDropdownPreference(
                             title = stringResource(Res.string.folder_file_versioning),
@@ -995,7 +1002,7 @@ internal fun EditFolderScreen(
                     }
                 }
 
-                InfoSwitchCard(
+                SmallTitleCard(
                     title = stringResource(Res.string.folder_ignore_patterns),
                     content = {
                         if (isEditingFolder) {
@@ -1038,7 +1045,7 @@ internal fun EditFolderScreen(
                     }
                 )
 
-                InfoSwitchCard(
+                SmallTitleCard(
                     title = stringResource(Res.string.folder_sync_control),
                     content = {
                         WindowDropdownPreference(

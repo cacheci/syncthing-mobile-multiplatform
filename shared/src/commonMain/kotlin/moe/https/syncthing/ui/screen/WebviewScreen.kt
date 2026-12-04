@@ -7,10 +7,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import moe.https.syncthing.core.CoreState
 import moe.https.syncthing.generated.resources.*
 import moe.https.syncthing.ui.component.CoreNotReadyTakePlace
+import moe.https.syncthing.ui.util.withPageContentSpacing
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 
@@ -28,6 +30,8 @@ internal fun WebviewScreen(
     ) -> Unit,
     modifier: Modifier = Modifier,
     uiPadding: PaddingValues,
+    pagePaddingHorizontal: Dp,
+    webViewBottomSpacing: Dp = 8.dp,
 ) {
     if (coreState == CoreState.RUNNING && webUiUrl != null) {
         LaunchedEffect(webUiUrl, topAppBarScrollBehavior) {
@@ -52,7 +56,7 @@ internal fun WebviewScreen(
                 .fillMaxSize()
                 .padding(
                     top = uiPadding.calculateTopPadding(),
-                    bottom = uiPadding.calculateBottomPadding() + 8.dp,
+                    bottom = uiPadding.calculateBottomPadding() + webViewBottomSpacing,
                 )
         )
         return
@@ -68,5 +72,10 @@ internal fun WebviewScreen(
         CoreState.RUNNING -> stringResource(Res.string.webui_address_unavailable) to stringResource(Res.string.webui_address_unavailable_message)
     }
 
-    CoreNotReadyTakePlace(title = title, message = message, modifier = modifier)
+    CoreNotReadyTakePlace(
+        title = title,
+        message = message,
+        modifier = modifier.padding(horizontal = pagePaddingHorizontal),
+        contentPadding = uiPadding.withPageContentSpacing(),
+    )
 }

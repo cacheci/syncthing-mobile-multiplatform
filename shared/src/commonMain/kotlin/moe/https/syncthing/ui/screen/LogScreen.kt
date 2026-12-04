@@ -3,9 +3,12 @@ package moe.https.syncthing.ui.screen
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -15,13 +18,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import moe.https.syncthing.core.CoreLogSource
 import moe.https.syncthing.ui.component.BlurredSmallTopAppBar
 import moe.https.syncthing.ui.component.barBackdropSource
 import moe.https.syncthing.ui.model.LogUiState
-import moe.https.syncthing.ui.util.withPageBottomSpacing
+import moe.https.syncthing.ui.util.withPageContentSpacing
 import moe.https.syncthing.generated.resources.*
 import moe.https.syncthing.ui.theme.AppTheme
 import moe.https.syncthing.ui.theme.ArrowLeft
@@ -43,6 +48,7 @@ internal fun LogScreen(
     uiState: LogUiState,
     onSourceSelected: (CoreLogSource) -> Unit,
     navigateBack: () -> Unit,
+    pagePaddingHorizontal: Dp,
     barBackdrop: LayerBackdrop?,
     modifier: Modifier = Modifier,
 ) {
@@ -69,19 +75,25 @@ internal fun LogScreen(
             SnackbarHost(state = snackbarHostState)
         },
     ) { padding ->
-        Box (
+        BoxWithConstraints(
             modifier = Modifier
+                .fillMaxSize()
                 .barBackdropSource(barBackdrop)
                 .nestedScroll(
                     scrollBehavior.nestedScrollConnection,
                 )
-                .padding(padding.withPageBottomSpacing())
+                .padding(padding),
         ) {
+            val compactHeight = maxHeight < 240.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val verticalScroll = Modifier.verticalScroll(verticalScrollState)
+            val pageScroll = if (compactHeight) verticalScroll else Modifier
+            val logScroll = if (compactHeight) Modifier else verticalScroll
             Column(
                 modifier = modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .then(pageScroll)
+                    .padding(PaddingValues(horizontal = pagePaddingHorizontal).withPageContentSpacing()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 val logSources = listOf(
                     CoreLogSource.SYNCTHING,
@@ -105,9 +117,9 @@ internal fun LogScreen(
                 )
 
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
+                    modifier = Modifier.fillMaxWidth().then(
+                        if (compactHeight) Modifier.heightIn(min = 96.dp) else Modifier.weight(1f),
+                    ),
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         when {
@@ -116,6 +128,7 @@ internal fun LogScreen(
                                 color = AppTheme.colorScheme.error,
                                 modifier = Modifier
                                     .align(Alignment.Center)
+                                    .then(logScroll)
                                     .padding(20.dp),
                             )
 
@@ -130,7 +143,7 @@ internal fun LogScreen(
                                     text = uiState.content,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .verticalScroll(verticalScrollState)
+                                        .then(logScroll)
                                         .horizontalScroll(horizontalScrollState)
                                         .padding(12.dp),
                                     style = AppTheme.textStyles.body2,

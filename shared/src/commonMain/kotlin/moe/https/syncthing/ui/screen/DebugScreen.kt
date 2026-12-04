@@ -1,8 +1,9 @@
 package moe.https.syncthing.ui.screen
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,12 +23,13 @@ import moe.https.syncthing.generated.resources.setting_developer_mode
 import moe.https.syncthing.generated.resources.setting_restart_may_be_required
 import moe.https.syncthing.ui.component.BlurredSmallTopAppBar
 import moe.https.syncthing.ui.component.InfoSwitch
-import moe.https.syncthing.ui.component.InfoSwitchCard
+import moe.https.syncthing.ui.component.SmallTitleCard
 import moe.https.syncthing.ui.component.barBackdropSource
 import moe.https.syncthing.ui.model.AppPage
 import moe.https.syncthing.ui.theme.AppTheme
 import moe.https.syncthing.ui.theme.ArrowLeft
 import moe.https.syncthing.ui.theme.MingCuteIcons
+import moe.https.syncthing.ui.util.withPageContentSpacing
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -44,7 +46,6 @@ import top.yukonga.scripta.editor.EditorLanguage
 import top.yukonga.scripta.editor.EditorSymbol
 import top.yukonga.scripta.editor.rememberSaveableCodeEditorController
 import moe.https.syncthing.localizedTitle as localizedSubPageTitle
-import moe.https.syncthing.ui.util.PageBottomSpacing
 import moe.https.syncthing.ui.util.localizedTitle as localizedPageTitle
 
 @Composable
@@ -78,20 +79,22 @@ internal fun DevSettingPage(
             SnackbarHost(state = snackbarHostState)
         },
     ) { padding ->
+        val pagePadding = padding.withPageContentSpacing()
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .barBackdropSource(barBackdrop)
                 .nestedScroll(
                     scrollBehavior.nestedScrollConnection,
-                )
-                .padding(horizontal = pagePaddingHorizontal),
+                ),
+            contentPadding = PaddingValues(
+                start = pagePaddingHorizontal,
+                top = pagePadding.calculateTopPadding(),
+                end = pagePaddingHorizontal,
+                bottom = pagePadding.calculateBottomPadding(),
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                Spacer(
-                    modifier = Modifier.padding(top = padding.calculateTopPadding())
-                )
-            }
             item {
                 Card {
                     InfoSwitch(
@@ -102,7 +105,10 @@ internal fun DevSettingPage(
                         onCheckedChange = { onModifyDeveloperMode() }
                     )
                 }
-                InfoSwitchCard(
+            }
+
+            item {
+                SmallTitleCard(
                     title = stringResource(Res.string.setting_developer_go_to_page)
                 ) {
                     Column {
@@ -146,14 +152,7 @@ internal fun DevSettingPage(
                     autoClosePairs = false,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 12.dp, bottom = 20.dp)
                         .height(320.dp)
-                )
-            }
-
-            item {
-                Spacer(
-                    modifier = Modifier.padding(top = padding.calculateBottomPadding() + PageBottomSpacing)
                 )
             }
         }

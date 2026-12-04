@@ -124,10 +124,10 @@ import moe.https.syncthing.ui.component.CoreNotReadyTakePlace
 import moe.https.syncthing.ui.component.DeviceShareOverlayDialog
 import moe.https.syncthing.ui.component.GroupedCard
 import moe.https.syncthing.ui.component.InfoSwitch
-import moe.https.syncthing.ui.component.InfoSwitchCard
 import moe.https.syncthing.ui.component.InputValueRow
 import moe.https.syncthing.ui.component.MessageCard
 import moe.https.syncthing.ui.component.PendingCard
+import moe.https.syncthing.ui.component.SmallTitleCard
 import moe.https.syncthing.ui.component.ValueRow
 import moe.https.syncthing.ui.component.barBackdropSource
 import moe.https.syncthing.ui.model.DevicesUiState
@@ -138,7 +138,7 @@ import moe.https.syncthing.ui.theme.MingCuteIcons
 import moe.https.syncthing.ui.theme.Scan
 import moe.https.syncthing.ui.util.countToColouredString
 import moe.https.syncthing.ui.util.toReadable
-import moe.https.syncthing.ui.util.withPageBottomSpacing
+import moe.https.syncthing.ui.util.withPageContentSpacing
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors
 import top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColorsPrimary
@@ -191,17 +191,23 @@ internal fun DevicesScreen(
 
     if (coreState != CoreState.RUNNING) {
         CoreNotReadyTakePlace(
+            modifier = modifier.padding(horizontal = pagePaddingHorizontal),
+            contentPadding = uiPadding,
             title = stringResource(Res.string.common_core_not_running),
             message = stringResource(Res.string.device_requires_core),
         )
     } else if (uiState.isLoading && uiState.devices.isEmpty() && uiState.pendingDevices.isEmpty()) {
         CoreNotReadyTakePlace(
+            modifier = modifier.padding(horizontal = pagePaddingHorizontal),
+            contentPadding = uiPadding,
             title = stringResource(Res.string.device_loading_title),
             message = stringResource(Res.string.device_loading_message),
         )
     } else if (uiState.loadError != null && !showLoadErrorAsSnackbar) {
         // The main page replaces its content when loading fails.
         CoreNotReadyTakePlace(
+            modifier = modifier.padding(horizontal = pagePaddingHorizontal),
+            contentPadding = uiPadding,
             title = stringResource(Res.string.common_read_failed),
             message = uiState.loadError,
             isError = true,
@@ -211,8 +217,9 @@ internal fun DevicesScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = uiPadding.calculateTopPadding())
-                .padding(horizontal = pagePaddingHorizontal, vertical = 16.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(uiPadding)
+                .padding(horizontal = pagePaddingHorizontal),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             MessageCard(
@@ -223,6 +230,8 @@ internal fun DevicesScreen(
         }
     } else if (uiState.hasLoaded && uiState.devices.isEmpty() && uiState.pendingDevices.isEmpty()) {
         CoreNotReadyTakePlace(
+            modifier = modifier.padding(horizontal = pagePaddingHorizontal),
+            contentPadding = uiPadding,
             title = stringResource(Res.string.device_empty_title),
             message = stringResource(Res.string.device_empty_message),
         )
@@ -240,7 +249,7 @@ internal fun DevicesScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = uiPadding.calculateBottomPadding())
-                    .padding(horizontal = pagePaddingHorizontal, vertical = 16.dp),
+                    .padding(horizontal = pagePaddingHorizontal),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 uiState.pendingDevices.forEach { device ->
@@ -775,10 +784,10 @@ internal fun EditDeviceScreen(
                 modifier = modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(padding.withPageBottomSpacing()),
+                    .padding(padding.withPageContentSpacing()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                InfoSwitchCard(
+                SmallTitleCard(
                     title = stringResource(Res.string.common_label_device),
                     content = {
                         InputValueRow(
@@ -817,7 +826,7 @@ internal fun EditDeviceScreen(
                     }
                 )
 
-                InfoSwitchCard(
+                SmallTitleCard(
                     title = stringResource(Res.string.device_permissions),
                     content = {
                         InfoSwitch(
@@ -844,7 +853,7 @@ internal fun EditDeviceScreen(
                     }
                 )
 
-                InfoSwitchCard(
+                SmallTitleCard(
                     title = stringResource(Res.string.common_connection),
                     content = {
                         InputValueRow(

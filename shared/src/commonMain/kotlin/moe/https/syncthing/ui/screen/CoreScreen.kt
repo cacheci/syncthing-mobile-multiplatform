@@ -102,7 +102,7 @@ internal fun CoreScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(uiPadding)
-            .padding(horizontal = pagePaddingHorizontal, vertical = 16.dp),
+            .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         CoreCard(

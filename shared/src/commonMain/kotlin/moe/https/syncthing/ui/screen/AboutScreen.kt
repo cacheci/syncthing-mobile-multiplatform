@@ -1,6 +1,7 @@
 package moe.https.syncthing.ui.screen
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,7 @@ import moe.https.syncthing.generated.resources.about_action_view_source
 import moe.https.syncthing.generated.resources.common_action_confirm
 import moe.https.syncthing.generated.resources.logo_only
 import moe.https.syncthing.ui.theme.AppTheme
+import moe.https.syncthing.ui.util.withPageContentSpacing
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -63,7 +65,8 @@ internal fun AboutScreen(
         modifier = modifier
             .fillMaxSize()
             .padding(padding),
-        contentPadding = PaddingValues(horizontal = pagePaddingHorizontal),
+        contentPadding = PaddingValues(horizontal = pagePaddingHorizontal).withPageContentSpacing(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Column(
@@ -89,7 +92,7 @@ internal fun AboutScreen(
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(modifier = Modifier.size(48.dp))
+                Spacer(modifier = Modifier.size(42.dp))
             }
         }
 
@@ -154,7 +157,8 @@ internal fun LicenceScreen(
         modifier = modifier
             .fillMaxSize()
             .padding(padding),
-        contentPadding = PaddingValues(horizontal = pagePaddingHorizontal),
+        contentPadding = PaddingValues(horizontal = pagePaddingHorizontal).withPageContentSpacing(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(
             items = displayedLibraries,
@@ -205,7 +209,7 @@ private fun AboutCard(
     onShowLicence: () -> Unit,
     extraContent: @Composable () -> Unit = {},
 ) {
-    Card ( modifier = Modifier.padding(vertical = 6.dp).fillMaxWidth() ) {
+    Card(modifier = Modifier.fillMaxWidth()) {
         Column (
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

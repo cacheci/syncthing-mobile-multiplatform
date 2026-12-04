@@ -159,7 +159,7 @@ import moe.https.syncthing.ui.theme.Play
 import moe.https.syncthing.ui.theme.Refresh
 import moe.https.syncthing.ui.theme.Settings
 import moe.https.syncthing.ui.util.localizedTitle
-import moe.https.syncthing.ui.util.withPageBottomSpacing
+import moe.https.syncthing.ui.util.withPageContentSpacing
 import moe.https.syncthing.viewmodel.BackupViewModel
 import moe.https.syncthing.viewmodel.CoreViewModel
 import moe.https.syncthing.viewmodel.DevicesViewModel
@@ -561,7 +561,7 @@ fun App(
             LayoutDirection.Rtl -> NavSwipeDirection.RightToLeft
         }
 
-        val pagePaddingHorizontal = 20.dp
+        val pagePaddingHorizontal = 12.dp
         val anyBarBlurEnabled = mainUiState.topBarBlurEnabled || mainUiState.bottomBarBlurEnabled
         val mainBarBackdrop = rememberBarBackdrop(
             enabled = anyBarBlurEnabled && currentPageMain != AppPage.WEBUI,
@@ -741,10 +741,11 @@ fun App(
                             },
                             label = "MainPageTransition",
                         ) { page ->
-                            val uiPadding = PaddingValues(
+                            val barPadding = PaddingValues(
                                 top = padding.calculateTopPadding(),
-                                bottom = padding.calculateBottomPadding()
+                                bottom = padding.calculateBottomPadding(),
                             )
+                            val uiPadding = barPadding.withPageContentSpacing()
 
                             when (page) {
                                 AppPage.DEVICES -> DevicesScreen(
@@ -828,7 +829,8 @@ fun App(
                                 )
 
                                 AppPage.WEBUI -> WebviewScreen(
-                                    uiPadding = uiPadding,
+                                    uiPadding = barPadding,
+                                    pagePaddingHorizontal = pagePaddingHorizontal,
                                     coreState = coreUiState.state,
                                     topAppBarScrollBehavior = mainScrollBehavior,
                                     webUiUrl = if (coreUiState.state == CoreState.RUNNING) {
@@ -885,6 +887,7 @@ fun App(
                             uiState = logUiState,
                             onSourceSelected = logViewModel::onSourceSelected,
                             navigateBack = navigateBack,
+                            pagePaddingHorizontal = pagePaddingHorizontal,
                             barBackdrop = plainBarBackdrop.takeIf { mainUiState.topBarBlurEnabled },
                         )
                     }
@@ -1161,9 +1164,7 @@ fun App(
                             },
                             containerColor = AppTheme.colorScheme.surface,
                         ) { padding ->
-                            // Sub pages have no bottom bar, so the Scaffold inset alone would let
-                            // their content end flush against the navigation bar.
-                            val subPagePadding = padding.withPageBottomSpacing()
+                            val subPagePadding = padding.withPageContentSpacing()
                             Box (
                                 modifier = Modifier
                                     .barBackdropSource(plainBarBackdrop)
@@ -1176,14 +1177,14 @@ fun App(
                                         AboutScreen(
                                             versionName = versionName,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
-                                            padding = subPagePadding,
+                                            padding = padding,
                                         )
                                     }
 
                                     AppSubPage.LICENCE -> {
                                         LicenceScreen(
                                             pagePaddingHorizontal = pagePaddingHorizontal,
-                                            padding = subPagePadding,
+                                            padding = padding,
                                         )
                                     }
 
@@ -1207,7 +1208,7 @@ fun App(
                                             onRequestWifiNameAccess = onRequestWifiNameAccess,
                                             onOpenLocationSettings = onOpenLocationSettings,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
-                                            padding = subPagePadding,
+                                            padding = padding,
                                         )
                                     }
 
@@ -1409,7 +1410,9 @@ fun App(
                                     )
 
                                     AppSubPage.MAIN_NONEXIST_NAVIGATOR_WEBUI ->  WebviewScreen(
-                                        uiPadding = subPagePadding,
+                                        uiPadding = padding,
+                                        pagePaddingHorizontal = pagePaddingHorizontal,
+                                        webViewBottomSpacing = 20.dp,
                                         coreState = coreUiState.state,
                                         topAppBarScrollBehavior = plainScrollBehavior,
                                         webUiUrl = if (coreUiState.state == CoreState.RUNNING) {

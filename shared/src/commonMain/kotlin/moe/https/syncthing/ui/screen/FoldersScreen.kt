@@ -324,7 +324,7 @@ internal fun FoldersScreen(
                             compareBy<Pair<String, List<SyncthingFolder>>> { it.first.isBlank() }
                                 .thenBy { it.first.lowercase() },
                         )
-                        .forEach { (group, folders) ->
+                        .forEach { [group, folders] ->
                             key("group:$group") {
                                 GroupedCard (group) {
                                     folders.forEach { folder ->
@@ -442,7 +442,7 @@ private fun FolderCard(
                         folder.lastScanAt?.toReadable()
                             ?: stringResource(Res.string.folder_never_scanned),
                     )
-                    if (!folder.sharedDeviceNames.isEmpty()) {
+                    if (folder.sharedDeviceNames.isNotEmpty()) {
                         ValueRow(
                             label = stringResource(Res.string.folder_shared_with),
                             value = folder.sharedDeviceNames.joinToString(", "),

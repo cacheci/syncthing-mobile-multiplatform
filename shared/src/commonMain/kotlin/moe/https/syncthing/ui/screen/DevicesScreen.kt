@@ -270,11 +270,11 @@ internal fun DevicesScreen(
                             defaultShowContentStatus = true,
                             deviceConnected = null,
                         ) { onShowShareOverlay ->
-                            val (discoveryText, discoveryColor) = countToColouredString(
+                            val [discoveryText, discoveryColor] = countToColouredString(
                                 succeeded = uiState.localInfo?.discoveryStatus?.count { it.error == null } ?: 0,
                                 total = uiState.localInfo?.discoveryStatus?.count() ?: 0,
                             )
-                            val (listenText, listenColor) = countToColouredString(
+                            val [listenText, listenColor] = countToColouredString(
                                 uiState.localInfo?.listenAddresses?.count { it.error == null } ?: 0,
                                 uiState.localInfo?.listenAddresses?.count() ?: 0,
                             )
@@ -412,7 +412,7 @@ internal fun DevicesScreen(
                         compareBy<Pair<String, List<SyncthingDevice>>> { it.first.isBlank() }
                             .thenBy { it.first.lowercase() },
                     )
-                    .forEach { (group, devices) ->
+                    .forEach { [group, devices] ->
                         key("group:$group") {
                             GroupedCard (group) {
                                 devices.forEach { device ->

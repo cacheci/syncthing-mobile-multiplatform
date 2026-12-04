@@ -10,7 +10,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import moe.https.syncthing.core.CoreState
-import moe.https.syncthing.generated.resources.*
+import moe.https.syncthing.generated.resources.Res
+import moe.https.syncthing.generated.resources.common_core_not_running
+import moe.https.syncthing.generated.resources.common_state_core_failed
+import moe.https.syncthing.generated.resources.common_state_core_not_installed
+import moe.https.syncthing.generated.resources.webui_address_unavailable
+import moe.https.syncthing.generated.resources.webui_address_unavailable_message
+import moe.https.syncthing.generated.resources.webui_core_failed_message
+import moe.https.syncthing.generated.resources.webui_core_installing_message
+import moe.https.syncthing.generated.resources.webui_core_installing_title
+import moe.https.syncthing.generated.resources.webui_core_not_installed_message
+import moe.https.syncthing.generated.resources.webui_core_starting_message
+import moe.https.syncthing.generated.resources.webui_core_starting_title
+import moe.https.syncthing.generated.resources.webui_core_stopped_message
+import moe.https.syncthing.generated.resources.webui_core_stopping_title
+import moe.https.syncthing.generated.resources.webui_unavailable_message
 import moe.https.syncthing.ui.component.CoreNotReadyTakePlace
 import moe.https.syncthing.ui.util.withPageContentSpacing
 import org.jetbrains.compose.resources.stringResource
@@ -62,7 +76,7 @@ internal fun WebviewScreen(
         return
     }
 
-    val (title, message) = when (coreState) {
+    val [title, message] = when (coreState) {
         CoreState.NOT_INSTALLED -> stringResource(Res.string.common_state_core_not_installed) to stringResource(Res.string.webui_core_not_installed_message)
         CoreState.STOPPED -> stringResource(Res.string.common_core_not_running) to stringResource(Res.string.webui_core_stopped_message)
         CoreState.INSTALLING -> stringResource(Res.string.webui_core_installing_title) to stringResource(Res.string.webui_core_installing_message)

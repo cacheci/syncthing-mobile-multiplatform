@@ -35,7 +35,6 @@ import moe.https.syncthing.generated.resources.common_action_confirm
 import moe.https.syncthing.generated.resources.logo_only
 import moe.https.syncthing.ui.theme.AppTheme
 import moe.https.syncthing.ui.util.withPageContentSpacing
-import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
@@ -47,7 +46,6 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
-@OptIn(ExperimentalResourceApi::class)
 internal fun AboutScreen(
     versionName: String,
     pagePaddingHorizontal: Dp,
@@ -130,7 +128,6 @@ internal fun AboutScreen(
 }
 
 @Composable
-@OptIn(ExperimentalResourceApi::class)
 internal fun LicenceScreen(
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,

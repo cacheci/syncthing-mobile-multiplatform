@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import moe.https.syncthing.AppSubPage
-import moe.https.syncthing.core.CoreState
 import moe.https.syncthing.core.displayBackgroundColor
 import moe.https.syncthing.core.displayColor
 import moe.https.syncthing.generated.resources.Res

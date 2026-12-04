@@ -1607,7 +1607,7 @@ internal fun SettingCoreSelectScreen(
             }
         }
 
-        if (!uiState.availableCores.isEmpty()) {
+        if (uiState.availableCores.isNotEmpty()) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 uiState.availableCores.forEach { option ->
                     key(option.id) {
@@ -2187,7 +2187,7 @@ internal fun SettingBackgroundRunningDurationPage(
                 }
 
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    if (!autoStartCondition.schedules.isEmpty()) {
+                    if (autoStartCondition.schedules.isNotEmpty()) {
                         Column(modifier = Modifier.fillMaxSize()) {
                             autoStartCondition.schedules.forEachIndexed { index, schedule ->
                                 key(schedule.id) {

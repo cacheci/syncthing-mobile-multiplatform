@@ -214,7 +214,7 @@ internal fun InputValueRow(
                 visualTransformation = visualTransformation,
                 enabled = allowEdit,
             )
-            if (!value.isNotEmpty()) {
+            if (value.isEmpty()) {
                 Text(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -473,7 +473,7 @@ internal fun CheckableInputValueRow(
                     visualTransformation = visualTransformation,
                     enabled = enabled || isEditing,
                 )
-                if (!value.isNotEmpty()) {
+                if (value.isEmpty()) {
                     Text(
                         modifier = Modifier.fillMaxWidth(),
                         text = valueLabel,
@@ -565,7 +565,7 @@ internal fun InputValueRowNoLabel(
                     visualTransformation = visualTransformation,
                     enabled = enabled || isEditing,
                 )
-                if (!value.isNotEmpty()) {
+                if (value.isEmpty()) {
                     Text(
                         modifier = Modifier.fillMaxWidth(),
                         text = valueLabel,

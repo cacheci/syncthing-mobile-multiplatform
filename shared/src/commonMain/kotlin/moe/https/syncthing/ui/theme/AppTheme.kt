@@ -7,7 +7,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.TextStyles
@@ -31,64 +30,46 @@ data class StatusColors(
     val downContainer: Color,
 )
 
-private val LightStatusColors = StatusColors(
-    ok = Color(0xFF2E7D32),
-    okContainer = Color(0xFFD5E5D5),
-    fail = Color(0xFFE94634),
-    failContainer = Color(0xFFFFDDD6),
-    pending = Color(0xFFB26A00),
-    pendingContainer = Color(0xFFF1E1D2),
-    disconnected = Color(0xFF7A48A3),
-    disconnectedContainer = Color(0xFFE3D9EE),
-    down = Color(0xFF666666),
-    downContainer = Color(0xFFDEDEDE),
-)
+private fun lightStatusColors(containerAlpha: Float): StatusColors {
+    val ok = Color(0xFF2E7D32)
+    val fail = Color(0xFFE94634)
+    val pending = Color(0xFFB26A00)
+    val disconnected = Color(0xFF7A48A3)
+    val down = Color(0xFF666666)
+    return StatusColors(
+        ok = ok,
+        okContainer = ok.copy(alpha = containerAlpha),
+        fail = fail,
+        failContainer = fail.copy(alpha = containerAlpha),
+        pending = pending,
+        pendingContainer = pending.copy(alpha = containerAlpha),
+        disconnected = disconnected,
+        disconnectedContainer = disconnected.copy(alpha = containerAlpha),
+        down = down,
+        downContainer = down.copy(alpha = containerAlpha),
+    )
+}
 
-private val HcLightStatusColors = StatusColors(
-    ok = Color(0xFF155218),
-    okContainer = Color(0xFFEDFFED),
-    fail = Color(0xFF63150E),
-    failContainer = Color(0xFFFFEEEA),
-    pending = Color(0xFF47300F),
-    pendingContainer = Color(0xFFFFF6E9),
-    disconnected = Color(0xFF270C3D),
-    disconnectedContainer = Color(0xFFF7EFFF),
-    down = Color(0xFF444444),
-    downContainer = Color(0xFFFFFFFF),
-)
+private val LightStatusColors = lightStatusColors(containerAlpha = 0.20f)
 
-private val DarkStatusColors = StatusColors(
-    ok = Color(0xFF2E7D32),
-    okContainer = Color(0xFF293528),
+private val DarkStatusColors = LightStatusColors.copy(
     fail = Color(0xFFFF3728),
-    failContainer = Color(0xFFD2E29),
-    pending = Color(0xFFB26A00),
-    pendingContainer = Color(0xFF3E3226),
-    disconnected = Color(0xFF7A48A3),
-    disconnectedContainer = Color(0xFF342C3C),
-    down = Color(0xFF666666),
-    downContainer = Color(0xFF303030),
 )
 
-private val HcDarkStatusColors = StatusColors(
+private val HcLightStatusColors = lightStatusColors(containerAlpha = 0.08f).copy(
+    ok = Color(0xFF155218),
+    fail = Color(0xFF63150E),
+    pending = Color(0xFF47300F),
+    disconnected = Color(0xFF270C3D),
+    down = Color(0xFF444444),
+)
+
+private val HcDarkStatusColors = HcLightStatusColors.copy(
     ok = Color(0xFF98EC9E),
-    okContainer = Color(0xFF293528),
     fail = Color(0xFFF3C6C2),
-    failContainer = Color(0xFFD2E29),
     pending = Color(0xFFFFE6B7),
-    pendingContainer = Color(0xFF3E3226),
     disconnected = Color(0xFFE4C0FF),
-    disconnectedContainer = Color(0xFF342C3C),
     down = Color(0xFFC7C7C7),
-    downContainer = Color(0xFF303030),
-)
-
-private fun StatusColors.blendContainers(primary: Color): StatusColors = copy(
-    okContainer = lerp(okContainer, primary, 0.1f),
-    failContainer = lerp(failContainer, primary, 0.1f),
-    pendingContainer = lerp(pendingContainer, primary, 0.1f),
-    disconnectedContainer = lerp(disconnectedContainer, primary, 0.1f),
-    downContainer = lerp(downContainer, primary, 0.1f),
 )
 
 private val LocalStatusColors = staticCompositionLocalOf { LightStatusColors }
@@ -141,12 +122,11 @@ fun AppTheme(
         controller = controller,
         textStyles = textStyles,
     ) {
-        var statusColors = if (MiuixTheme.accessibility.enhanceContrast) {
+        val statusColors = if (MiuixTheme.accessibility.enhanceContrast) {
             if (isDark) HcDarkStatusColors else HcLightStatusColors
         } else {
             if (isDark) DarkStatusColors else LightStatusColors
         }
-        if (MiuixTheme.isDynamicColor) statusColors = statusColors.blendContainers(MiuixTheme.colorScheme.primary)
         CompositionLocalProvider(
             LocalStatusColors provides statusColors,
             LocalColorfulPaletteColors provides CommonColorfulPaletteColors,

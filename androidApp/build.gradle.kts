@@ -1,6 +1,9 @@
+import com.android.build.api.artifact.ArtifactTransformationRequest
+import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.FilterConfiguration
 import com.android.build.api.variant.impl.VariantOutputImpl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.ByteArrayOutputStream
 import java.util.Properties
 
 /** 提交总数，用作 versionCode（等价于 `git rev-list --count HEAD`）。 */
@@ -12,6 +15,103 @@ fun Project.getGitVersionCode(): Int =
 abstract class BuildBuiltInSyncthingTask : Exec() {
     @get:OutputDirectory
     abstract val jniLibsDirectory: DirectoryProperty
+}
+
+// 当前使用的 AGP 9.5.3 签名 DSL 无法配置 APK Signature Scheme v3.2 混合签名。
+// AGP 打包后，由 Build Tools 37.0.0 的 apksigner 对每个发布 APK 签名。
+// API 36 及以下继续使用原发布签名者。API 37 起使用经典和 PQC 签名者，
+// 两者各自的签名沿袭均从原发布签名者开始。
+@UntrackedTask(because = "Release signing uses private credentials and must run for each requested build")
+abstract class SignHybridApks : DefaultTask() {
+    @get:InputDirectory
+    abstract val inputApks: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputApks: DirectoryProperty
+
+    @get:InputFile
+    abstract val apksigner: RegularFileProperty
+
+    @get:Optional
+    @get:InputFile
+    abstract val apksignerJava: RegularFileProperty
+
+    @get:Input
+    abstract val allowLegacySigningRollback: Property<Boolean>
+
+    @get:Internal
+    abstract val signingSettings: MapProperty<String, String>
+
+    @get:Internal
+    abstract val transformation: Property<ArtifactTransformationRequest<SignHybridApks>>
+
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @TaskAction
+    fun sign() {
+        val settings = signingSettings.get()
+        val passwords = mutableMapOf<String, String>()
+
+        fun signer(prefix: String): List<String> {
+            val path = "${prefix}KEYSTORE_PATH"
+            val pass = "${prefix}KEYSTORE_PASS"
+            val keyPass = "${prefix}KEY_PASSWORD"
+            val store = File(settings[path] ?: error("Missing $path for APK signing"))
+            require(store.isFile) { "Keystore configured by $path does not exist" }
+            passwords[pass] = settings[pass] ?: error("Missing $pass for APK signing")
+            passwords[keyPass] = settings[keyPass] ?: passwords.getValue(pass)
+            return buildList {
+                addAll(listOf("--ks", store.absolutePath, "--ks-pass", "env:$pass", "--key-pass", "env:$keyPass"))
+                settings["${prefix}KEY_ALIAS"]?.let { addAll(listOf("--ks-key-alias", it)) }
+            }
+        }
+
+        val release = signer("")
+        val classical = signer("HYBRID_CLASSICAL_")
+        val pqc = signer("HYBRID_PQC_")
+
+        fun apksigner(vararg arguments: String): String {
+            val output = ByteArrayOutputStream()
+            execOperations.javaexec {
+                apksignerJava.orNull?.asFile?.let { executable(it.absolutePath) }
+                classpath(this@SignHybridApks.apksigner)
+                mainClass.set("com.android.apksigner.ApkSignerTool")
+                args(arguments.toList())
+                environment(passwords)
+                standardOutput = output
+            }
+            return output.toString(Charsets.UTF_8)
+        }
+
+        fun lineage(role: String, signer: List<String>): String {
+            val path = temporaryDir.resolve("$role.lineage").absolutePath
+            apksigner("rotate", "--out", path, "--old-signer", *release.toTypedArray(),
+                "--set-installed-data", "true", "--set-permission", "true",
+                "--set-rollback", allowLegacySigningRollback.get().toString(),
+                "--new-signer", *signer.toTypedArray())
+            return path
+        }
+
+        val classicalLineage = lineage("classical", classical)
+        val pqcLineage = lineage("pqc", pqc)
+        val output = outputApks.get().asFile
+        output.mkdirs()
+        transformation.get().submit(this) { artifact ->
+            val signedApk = output.resolve(File(artifact.outputFile).name)
+            apksigner("sign", "--hybrid-min-sdk-version", "37", "--alignment-preserved", "true",
+                "--v4-signing-enabled", "false", "--debuggable-apk-permitted", "false", *release.toTypedArray(),
+                "--next-signer", *classical.toTypedArray(), "--hybrid-signer-role", "classical", "--signer-lineage", classicalLineage,
+                "--next-signer", *pqc.toTypedArray(), "--hybrid-signer-role", "pqc", "--signer-lineage", pqcLineage,
+                "--in", artifact.outputFile, "--out", signedApk.absolutePath)
+            apksigner("verify", "--max-sdk-version", "36", signedApk.absolutePath)
+            val verification = apksigner("verify", "--verbose", "--min-sdk-version", "37", signedApk.absolutePath)
+            check(verification.lineSequence().any { it == "Verified using v3.2 scheme (APK Signature Scheme v3.2): true" }) {
+                "APK did not verify with v3.2 on Android 17: ${signedApk.name}"
+            }
+            signedApk
+        }
+    }
 }
 
 plugins {
@@ -56,10 +156,47 @@ val localProperties = Properties().apply {
         rootProject.file("local.properties").reader(Charsets.UTF_8).use(::load)
     }
 }
-val keystorePath: String? = localProperties.getProperty("KEYSTORE_PATH") ?: System.getenv("KEYSTORE_PATH")
-val keystorePassword: String? = localProperties.getProperty("KEYSTORE_PASS") ?: System.getenv("KEYSTORE_PASS")
-val keyAliasName: String? = localProperties.getProperty("KEY_ALIAS") ?: System.getenv("KEY_ALIAS")
-val keyPasswordValue: String? = localProperties.getProperty("KEY_PASSWORD") ?: System.getenv("KEY_PASSWORD")
+val keystorePath: String? = localProperties.getProperty("KEYSTORE_PATH")
+val keystorePassword: String? = localProperties.getProperty("KEYSTORE_PASS")
+val keyAliasName: String? = localProperties.getProperty("KEY_ALIAS")
+val keyPasswordValue: String? = localProperties.getProperty("KEY_PASSWORD")
+
+val hybridClassicalKeystorePath: String? = localProperties.getProperty("HYBRID_CLASSICAL_KEYSTORE_PATH")
+val hybridClassicalKeystorePassword: String? = localProperties.getProperty("HYBRID_CLASSICAL_KEYSTORE_PASS")
+val hybridClassicalKeyAlias: String? = localProperties.getProperty("HYBRID_CLASSICAL_KEY_ALIAS")
+val hybridClassicalKeyPassword: String? = localProperties.getProperty("HYBRID_CLASSICAL_KEY_PASSWORD")
+
+val hybridPqcKeystorePath: String? = localProperties.getProperty("HYBRID_PQC_KEYSTORE_PATH")
+val hybridPqcKeystorePassword: String? = localProperties.getProperty("HYBRID_PQC_KEYSTORE_PASS")
+val hybridPqcKeyAlias: String? = localProperties.getProperty("HYBRID_PQC_KEY_ALIAS")
+val hybridPqcKeyPassword: String? = localProperties.getProperty("HYBRID_PQC_KEY_PASSWORD")
+
+val apksignerJavaExecutable = localProperties.getProperty("APKSIGNER_JAVA_HOME")?.let { javaHome ->
+    val javaBinary = if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) "java.exe" else "java"
+    file(javaHome).resolve("bin").resolve(javaBinary)
+}
+
+val hybridSigningSettings = buildMap {
+    val settings = mapOf(
+        "KEYSTORE_PATH" to keystorePath,
+        "KEYSTORE_PASS" to keystorePassword,
+        "KEY_ALIAS" to keyAliasName,
+        "KEY_PASSWORD" to keyPasswordValue,
+        "HYBRID_CLASSICAL_KEYSTORE_PATH" to hybridClassicalKeystorePath,
+        "HYBRID_CLASSICAL_KEYSTORE_PASS" to hybridClassicalKeystorePassword,
+        "HYBRID_CLASSICAL_KEY_ALIAS" to hybridClassicalKeyAlias,
+        "HYBRID_CLASSICAL_KEY_PASSWORD" to hybridClassicalKeyPassword,
+        "HYBRID_PQC_KEYSTORE_PATH" to hybridPqcKeystorePath,
+        "HYBRID_PQC_KEYSTORE_PASS" to hybridPqcKeystorePassword,
+        "HYBRID_PQC_KEY_ALIAS" to hybridPqcKeyAlias,
+        "HYBRID_PQC_KEY_PASSWORD" to hybridPqcKeyPassword,
+    )
+    for ((name, value) in settings) {
+        if (!value.isNullOrBlank()) {
+            put(name, if (name.endsWith("KEYSTORE_PATH")) file(value).absolutePath else value)
+        }
+    }
+}
 
 android {
     namespace = "moe.https.syncthing"
@@ -318,6 +455,19 @@ androidComponents {
             }
         }
         if (variant.buildType in setOf("release", "releaseStable", "releaseBeta")) {
+            // TODO: AGP 原生支持 v3.2 混合签名后，将签名者、签名沿袭和 API 37 生效门槛
+            // 迁入 AGP 的发布签名流程，确认所有 APK 输出均满足现有签名验证要求后移除此转换任务。
+            val signHybridApks = tasks.register<SignHybridApks>("sign${variant.name.replaceFirstChar { it.uppercaseChar() }}HybridApks") {
+                signingSettings.set(hybridSigningSettings)
+                allowLegacySigningRollback.set(variant.buildType == "releaseBeta")
+                apksigner.set(sdkComponents.sdkDirectory.map { it.file("build-tools/37.0.0/lib/apksigner.jar") })
+                apksignerJava.fileValue(apksignerJavaExecutable)
+            }
+            val transformationRequest = variant.artifacts.use(signHybridApks)
+                .wiredWithDirectories(SignHybridApks::inputApks, SignHybridApks::outputApks)
+                .toTransformMany(SingleArtifact.APK)
+            signHybridApks.configure { transformation.set(transformationRequest) }
+
             variant.outputs.forEach { output ->
                 val abi = output.filters
                     .firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }

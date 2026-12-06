@@ -160,7 +160,6 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
@@ -815,8 +814,8 @@ internal fun EditDeviceScreen(
                             endActions = {
                                 Text(
                                     if (group.isBlank()) stringResource(Res.string.common_ungrouped) else group.trim(),
-                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                    color = if (!isSubmitting) MiuixTheme.colorScheme.onSurfaceVariantSummary else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+                                    fontSize = AppTheme.textStyles.body2.fontSize,
+                                    color = if (!isSubmitting) AppTheme.colorScheme.onSurfaceVariantSummary else AppTheme.colorScheme.disabledOnSecondaryVariant,
                                 )
                             },
                             onClick = {

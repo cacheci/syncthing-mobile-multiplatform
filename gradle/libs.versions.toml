@@ -23,17 +23,17 @@ androidx-test-junit = "1.3.0"
 ndk = "28.2.13676358"
 go = "1.27.1"
 #noinspection UnusedVersionCatalogEntry
-syncthing-version = "2.1.7"
+syncthing-version = "2.2.0"
 #noinspection UnusedVersionCatalogEntry
-syncthing-commit = "d6d0181f7d466381c4b39ec8fd944c364f939b32"
+syncthing-commit = "4c7658921531133bfcb7f73679bf4263555d5332"
 #noinspection UnusedVersionCatalogEntry
-syncthing-previous-version = "2.1.6"
+syncthing-previous-version = "2.1.7"
 #noinspection UnusedVersionCatalogEntry
-syncthing-previous-commit = "4461a1ce354d3990660966ad70176e00246adb61"
+syncthing-previous-commit = "d6d0181f7d466381c4b39ec8fd944c364f939b32"
 #noinspection UnusedVersionCatalogEntry
-syncthing-rc-version = "2.1.7-rc.4"
+syncthing-rc-version = "2.2.0-rc.1"
 #noinspection UnusedVersionCatalogEntry
-syncthing-rc-commit = "d6d0181f7d466381c4b39ec8fd944c364f939b32"
+syncthing-rc-commit = "604b5e166b54a78d5d33e0d8c6aa118880a5614e"
 
 [libraries]
 editor = { module = "scripta:editor" }

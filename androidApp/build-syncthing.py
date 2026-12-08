@@ -286,7 +286,7 @@ def build(project_dir: Path, source_dir: Path, output_dir: Path, channel: str = 
     syncthing_version = read_catalog_version(catalog, f"{catalog_prefix}-version")
     syncthing_commit = read_catalog_version(catalog, f"{catalog_prefix}-commit")
     ndk_version = read_catalog_version(catalog, "ndk")
-    expected_go_version = read_catalog_version(catalog, "go")
+    expected_go_version = read_catalog_version(catalog, "golang-toolchain")
     log(
         f"Build configuration: Syncthing v{syncthing_version}, "
         f"Go {expected_go_version}, NDK {ndk_version}, "

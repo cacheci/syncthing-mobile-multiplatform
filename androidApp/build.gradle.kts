@@ -2,6 +2,7 @@ import com.android.build.api.artifact.ArtifactTransformationRequest
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.FilterConfiguration
 import com.android.build.api.variant.impl.VariantOutputImpl
+import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.ByteArrayOutputStream
 import java.util.Properties
@@ -137,6 +138,12 @@ aboutLibraries {
         mergePlatformArtifacts = true
     }
 }
+
+val golangToolchain = extensions.getByType<VersionCatalogsExtension>()
+    .named("libs")
+    .findVersion("golang-toolchain")
+    .orElseThrow { GradleException("Missing golang-toolchain in the libs version catalog") }
+    .requiredVersion
 
 val syncthingVersion = libs.versions.syncthing.version.get()
 val syncthingCommit = libs.versions.syncthing.commit.get()
@@ -366,7 +373,7 @@ val buildBuiltInSyncthing = tasks.register<BuildBuiltInSyncthingTask>("buildBuil
     inputs.property("syncthingVersion", syncthingVersion)
     inputs.property("syncthingCommit", syncthingCommit)
     inputs.property("ndkVersion", libs.versions.ndk)
-    inputs.property("goVersion", libs.versions.go)
+    inputs.property("goVersion", golangToolchain)
     inputs.property("minSdk", 25)
     inputs.property("androidAbis", androidAbis)
     workingDir(rootProject.layout.projectDirectory)
@@ -391,7 +398,7 @@ val buildBuiltInSyncthingPreviousStable = tasks.register<BuildBuiltInSyncthingTa
     inputs.property("syncthingVersion", syncthingPreviousVersion)
     inputs.property("syncthingCommit", syncthingPreviousCommit)
     inputs.property("ndkVersion", libs.versions.ndk)
-    inputs.property("goVersion", libs.versions.go)
+    inputs.property("goVersion", golangToolchain)
     inputs.property("minSdk", 25)
     inputs.property("androidAbis", androidAbis)
     workingDir(rootProject.layout.projectDirectory)
@@ -417,7 +424,7 @@ val buildBuiltInSyncthingRc = tasks.register<BuildBuiltInSyncthingTask>("buildBu
     inputs.property("syncthingVersion", syncthingRcVersion)
     inputs.property("syncthingCommit", syncthingRcCommit)
     inputs.property("ndkVersion", libs.versions.ndk)
-    inputs.property("goVersion", libs.versions.go)
+    inputs.property("goVersion", golangToolchain)
     inputs.property("minSdk", 25)
     inputs.property("androidAbis", androidAbis)
     workingDir(rootProject.layout.projectDirectory)

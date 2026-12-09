@@ -225,7 +225,7 @@ private fun CoreCard (
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = uiState.state.displayName(),
+                    text = uiState.state.displayName(uiState.intermittentPaused),
                     fontWeight = FontWeight.Medium,
                     style = AppTheme.textStyles.title3,
                 )

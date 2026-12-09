@@ -18,9 +18,12 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 @Composable
-internal fun CoreState.displayName(): String = when (this) {
+internal fun CoreState.displayName(intermittentPaused: Boolean): String = when (this) {
     CoreState.NOT_INSTALLED -> stringResource(Res.string.common_not_installed)
-    CoreState.STOPPED -> stringResource(Res.string.common_state_core_stopped)
+    CoreState.STOPPED -> stringResource(
+        if (intermittentPaused) Res.string.common_state_core_intermittent_paused
+        else Res.string.common_state_core_stopped,
+    )
     CoreState.INSTALLING -> stringResource(Res.string.common_state_core_importing)
     CoreState.STARTING -> stringResource(Res.string.common_state_core_starting)
     CoreState.RUNNING -> stringResource(Res.string.common_state_core_running)

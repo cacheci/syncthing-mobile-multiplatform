@@ -72,6 +72,7 @@
     <string name="setting_page_ignored">黑名单项目</string>
     <string name="common_state_core_not_installed">核心未安装</string>
     <string name="common_state_core_stopped">已停止</string>
+    <string name="common_state_core_intermittent_paused">已暂停</string>
     <string name="common_state_core_importing">正在导入</string>
     <string name="common_state_core_starting">正在启动</string>
     <string name="common_state_core_running">运行中</string>

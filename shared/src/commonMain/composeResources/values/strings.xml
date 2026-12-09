@@ -72,6 +72,7 @@
     <string name="setting_page_ignored">Blacklist items</string>
     <string name="common_state_core_not_installed">Core not installed</string>
     <string name="common_state_core_stopped">Stopped</string>
+    <string name="common_state_core_intermittent_paused">Paused</string>
     <string name="common_state_core_importing">Importing</string>
     <string name="common_state_core_starting">Starting</string>
     <string name="common_state_core_running">Running</string>

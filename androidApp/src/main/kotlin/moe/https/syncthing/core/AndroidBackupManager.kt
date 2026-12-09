@@ -508,6 +508,7 @@ class AndroidBackupManager(
         val ADDITIONAL_APP_SETTING_KEYS = setOf(
             "top_bar_blur",
             "bottom_bar_blur",
+            AppSettingPrivateStorage.KEY_SHOW_BOTTOM_BAR_LABELS,
             AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
             AppSettingPrivateStorage.KEY_ACCESSIBILITY_ENHANCE_CONTRAST,
             AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_STATE_INDICATORS,

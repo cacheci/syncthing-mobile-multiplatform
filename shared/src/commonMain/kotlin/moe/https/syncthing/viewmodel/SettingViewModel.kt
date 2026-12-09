@@ -643,8 +643,7 @@ class SettingViewModel(
         val listen = mergeListenSetting(confirmedListenSetting, request.listen, fields)
         val listenStack = if (SettingSaveField.LISTEN_STACK in fields) request.listenStack else confirmedActualListenStack
         val discovery = if (SettingSaveField.DISCOVERY_SERVERS in fields) request.discovery else confirmedDiscoveryAddresses
-        val directListenChanged = state.accessMode != SettingAccessMode.UNINITIALIZED &&
-            fields.any { it in directListenFields } &&
+        val directListenChanged = fields.any { it in directListenFields } &&
             (listen.copy(relays = emptyList()) != confirmedListenSetting.copy(relays = emptyList()) ||
                 listenStack != confirmedActualListenStack)
         if (directListenChanged && listen.relays.any { it.enabled && it.uri == "default" }) {
@@ -680,11 +679,7 @@ class SettingViewModel(
                 SettingSaveResult(restartRequired = false, accessMode = requireNotNull(state.accessMode))
             }
             val confirmed = configuration.copy(
-                guiPasswordConfigured = if (result.accessMode == SettingAccessMode.UNINITIALIZED) {
-                    configuration.guiPasswordConfigured
-                } else {
-                    configuration.guiPasswordConfigured || configuration.guiAuthenticationEnabled
-                },
+                guiPasswordConfigured = configuration.guiPasswordConfigured || configuration.guiAuthenticationEnabled,
                 newGuiPassword = "",
             )
             confirmRequestPreferences(request, listen, listenStack, discovery)

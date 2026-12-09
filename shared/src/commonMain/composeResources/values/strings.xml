@@ -128,8 +128,6 @@
     <string name="setting_mode_running_caption">The core is running. Changes take effect after you save the settings.</string>
     <string name="setting_mode_offline_title">Offline configuration mode</string>
     <string name="setting_mode_offline_caption">The core is not running. Changes take effect the next time it starts.</string>
-    <string name="setting_mode_uninitialized_title">Not initialized</string>
-    <string name="setting_mode_uninitialized_caption">Some settings are unavailable. Start the core once to initialize them.</string>
     <string name="device_requires_core">Start the core to read device connection status.</string>
     <string name="device_loading_title">Loading devices</string>
     <string name="device_loading_message">Fetching the device list…</string>

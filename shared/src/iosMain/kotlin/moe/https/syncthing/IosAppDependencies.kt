@@ -17,11 +17,9 @@ import moe.https.syncthing.core.NewFolderConfiguration
 import moe.https.syncthing.core.PendingMessage
 import moe.https.syncthing.core.PendingMessages
 import moe.https.syncthing.core.RecentChangesController
-import moe.https.syncthing.core.SettingAccessMode
 import moe.https.syncthing.core.SettingConfiguration
 import moe.https.syncthing.core.SettingController
 import moe.https.syncthing.core.SettingSaveResult
-import moe.https.syncthing.core.SettingSnapshot
 import moe.https.syncthing.core.SyncthingPendingDevice
 import moe.https.syncthing.core.SyncthingPendingFolder
 
@@ -113,10 +111,7 @@ internal class IosUnavailablePlatformServices(
 
     override suspend fun unignoreFolder(id: String, deviceId: String): Nothing = unavailable()
 
-    override suspend fun loadSetting(): SettingSnapshot = SettingSnapshot(
-        configuration = SettingConfiguration.startupDefaults(),
-        accessMode = SettingAccessMode.UNINITIALIZED,
-    )
+    override suspend fun loadSetting(): Nothing = unavailable()
 
     override suspend fun pingDiscoveryServer(address: String): Nothing = unavailable()
 

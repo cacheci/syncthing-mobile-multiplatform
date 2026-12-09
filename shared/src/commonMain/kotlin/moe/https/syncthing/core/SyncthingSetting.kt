@@ -96,7 +96,6 @@ enum class GuiTlsFile(val fileName: String) {
 enum class SettingAccessMode {
     REST,
     CONFIG_FILE,
-    UNINITIALIZED,
 }
 
 data class SettingSnapshot(

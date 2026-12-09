@@ -128,8 +128,6 @@
     <string name="setting_mode_running_caption">核心正在运行，更改将在点击保存设置后生效。</string>
     <string name="setting_mode_offline_title">离线配置模式</string>
     <string name="setting_mode_offline_caption">核心未运行，更改将在下次启动时生效。</string>
-    <string name="setting_mode_uninitialized_title">尚未初始化</string>
-    <string name="setting_mode_uninitialized_caption">部分设置不可用，请启动一次核心以初始化。</string>
     <string name="device_requires_core">启动后才能读取设备连接状态。</string>
     <string name="device_loading_title">正在读取设备</string>
     <string name="device_loading_message">正在获取设备列表…</string>

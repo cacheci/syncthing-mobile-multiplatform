@@ -57,7 +57,6 @@ import moe.https.syncthing.core.BackupImportFormat
 import moe.https.syncthing.core.CoreAvailability
 import moe.https.syncthing.core.GuiTlsFile
 import moe.https.syncthing.core.PendingMessages
-import moe.https.syncthing.core.SettingAccessMode
 import moe.https.syncthing.core.SettingConfiguration
 import moe.https.syncthing.core.defaultFolderPath
 import moe.https.syncthing.generated.resources.Res
@@ -185,8 +184,6 @@ import moe.https.syncthing.generated.resources.setting_lock_background_process
 import moe.https.syncthing.generated.resources.setting_maximum_connections
 import moe.https.syncthing.generated.resources.setting_minimum_free_disk_space
 import moe.https.syncthing.generated.resources.setting_mobile_data
-import moe.https.syncthing.generated.resources.setting_mode_uninitialized_caption
-import moe.https.syncthing.generated.resources.setting_mode_uninitialized_title
 import moe.https.syncthing.generated.resources.setting_monet_enabled
 import moe.https.syncthing.generated.resources.setting_nat_traversal
 import moe.https.syncthing.generated.resources.setting_nat_traversal_summary
@@ -412,11 +409,6 @@ internal fun SettingScreen(
                 message = stringResource(Res.string.setting_not_loaded_message),
             )
 
-            uiState.accessMode == SettingAccessMode.UNINITIALIZED -> MessageCard(
-                title = stringResource(Res.string.setting_mode_uninitialized_title),
-                message = stringResource(Res.string.setting_mode_uninitialized_caption),
-            )
-
             uiState.restartRequired -> MessageCard(
                 title = stringResource(Res.string.setting_restart_required_title),
                 message = stringResource(Res.string.setting_saved_restart_required),
@@ -571,7 +563,7 @@ internal fun SettingCommonScreen(
     padding: PaddingValues,
 ) {
     val fullSettingEnabled = uiState.settingRaw != null && uiState.accessMode != null &&
-        !uiState.isSaving && uiState.accessMode != SettingAccessMode.UNINITIALIZED
+        !uiState.isSaving
 
     Column(
         modifier = Modifier
@@ -621,7 +613,7 @@ internal fun SettingStorageScreen(
     padding: PaddingValues,
 ) {
     val fullSettingEnabled = uiState.settingRaw != null && uiState.accessMode != null &&
-        !uiState.isSaving && uiState.accessMode != SettingAccessMode.UNINITIALIZED
+        !uiState.isSaving
 
     var showEditFreeSpaceOverlay by rememberSaveable { mutableStateOf(false) }
 
@@ -706,7 +698,7 @@ internal fun SettingWebuiScreen(
 ) {
     val settingAvailable = uiState.settingRaw != null && uiState.accessMode != null
     val settingEditable = settingAvailable && !uiState.isSaving
-    val fullSettingEnabled = settingEditable && uiState.accessMode != SettingAccessMode.UNINITIALIZED
+    val fullSettingEnabled = settingEditable
 
     val setting = uiState.settingRaw ?: SettingConfiguration.startupDefaults(
         guiListenAddress = settingViewModel.addressProtocolStack.guiListenAddress,
@@ -847,7 +839,7 @@ internal fun SettingConnectionScreen(
 ) {
     val settingAvailable = uiState.settingRaw != null && uiState.accessMode != null
     val settingEditable = settingAvailable && !uiState.isSaving
-    val fullSettingEnabled = settingEditable && uiState.accessMode != SettingAccessMode.UNINITIALIZED
+    val fullSettingEnabled = settingEditable
 
     Column(
         modifier = Modifier

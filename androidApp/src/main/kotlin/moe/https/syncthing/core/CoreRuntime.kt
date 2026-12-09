@@ -473,7 +473,7 @@ class CoreRuntime(
     }
 
     override suspend fun loadSetting(): SettingSnapshot = withContext(Dispatchers.IO) {
-        readSettingSnapshot().let { snapshot ->
+        processMutex.withLock { readSettingSnapshot() }.let { snapshot ->
             snapshot.copy(configuration = snapshot.configuration.copy(
                 guiListenAddress = loadProtocolStack().guiListenAddress,
                 guiAuthenticationEnabled = managedGuiAuthenticationEnabled,
@@ -496,14 +496,13 @@ class CoreRuntime(
             process?.isAliveCompat() == true || currentPid() != null -> {
                 throw LocalizedIOException(CoreMessage(CoreMessageKey.SETTINGS_REST_NOT_READY))
             }
-            configFile.exists -> SettingSnapshot(
-                configuration = configFile.read(rememberedLocalDeviceId()),
-                accessMode = SettingAccessMode.CONFIG_FILE,
-            )
-            else -> SettingSnapshot(
-                configuration = startupSetting(),
-                accessMode = SettingAccessMode.UNINITIALIZED,
-            )
+            else -> {
+                ensureInitialConfiguration()
+                SettingSnapshot(
+                    configuration = configFile.read(rememberedLocalDeviceId()),
+                    accessMode = SettingAccessMode.CONFIG_FILE,
+                )
+            }
         }
     }
 
@@ -589,7 +588,8 @@ class CoreRuntime(
                 process?.isAliveCompat() == true || currentPid() != null -> {
                     throw LocalizedIOException(CoreMessage(CoreMessageKey.SETTINGS_CONFIG_CORE_RUNNING))
                 }
-                configFile.exists -> {
+                else -> {
+                    ensureInitialConfiguration()
                     configFile.write(effectiveConfiguration, rememberedLocalDeviceId())
                     if (updateAuthentication) {
                         configFile.ensureGuiAuthentication(
@@ -603,10 +603,6 @@ class CoreRuntime(
                         accessMode = SettingAccessMode.CONFIG_FILE,
                     )
                 }
-                else -> SettingSaveResult(
-                    restartRequired = true,
-                    accessMode = SettingAccessMode.UNINITIALIZED,
-                )
             }
             if (updateAuthentication) {
                 saveGuiAuthentication(
@@ -736,7 +732,15 @@ class CoreRuntime(
             )
             return@withContext
         }
-        mutableSnapshot.value = idleSnapshot()
+        processMutex.withLock {
+            if (process?.isAliveCompat() != true && currentPid() == null && !restClient.ping()) {
+                if (coreRegistry.selectedOption().availability == CoreAvailability.AVAILABLE) {
+                    runCatching { ensureInitialConfiguration() }
+                        .onFailure { logWarning("Failed to initialize the Syncthing configuration", it) }
+                }
+                mutableSnapshot.value = idleSnapshot()
+            }
+        }
     }
 
     suspend fun importCore(uri: Uri) = withContext(Dispatchers.IO) {
@@ -988,12 +992,14 @@ class CoreRuntime(
             configuredGuiPort(),
         )
         val configuredGuiUseTls = configuredGuiUseTls()
-        ensureManagedGuiAuthentication(
-            executable,
-            guiAddress,
-            configuredGuiUseTls,
-            logs,
+        ensureInitialConfiguration(executable)
+        configFile.ensureGuiAuthentication(
+            enabled = managedGuiAuthenticationEnabled,
+            username = managedGuiCredentials.username,
+            password = managedGuiCredentials.password,
+            guiAddress = guiAddress,
         )
+        configFile.ensureGuiUseTls(configuredGuiUseTls)
         activeGuiHost = parseGuiHost(guiAddress)
         activeGuiPort = parseGuiPort(guiAddress)
         activeGuiUseTls = configuredGuiUseTls
@@ -1021,45 +1027,39 @@ class CoreRuntime(
         return launchedProcess
     }
 
-    private fun ensureManagedGuiAuthentication(
-        executable: CoreExecutable,
-        configuredGuiAddress: String,
-        guiUseTls: Boolean,
-        logs: File,
-    ) {
-        if (!configFile.exists) {
-            val arguments = listOf(
-                executable.file.absolutePath,
-                "generate",
-                "--home=${homeDirectory.absolutePath}",
-                "--gui-user=${managedGuiCredentials.username}",
-                "--gui-password=-",
-                "--no-port-probing",
-            )
-            val redirectedProcess = ProcessBuilder(arguments).apply {
-                environment()["HOME"] = applicationContext.filesDir.absolutePath
-            }.startRedirectingOutputCompat(File(logs, "generate.log"))
-            val generateProcess = redirectedProcess.process
-            generateProcess.outputStream.bufferedWriter().use { writer ->
-                writer.write(managedGuiCredentials.password)
-                writer.newLine()
-            }
-            if (!generateProcess.waitForCompat(GENERATE_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-                generateProcess.destroyForciblyCompat()
-                throw LocalizedIOException(CoreMessage(CoreMessageKey.CORE_GENERATE_TIMEOUT))
-            }
-            redirectedProcess.awaitOutput()
-            val exitCode = generateProcess.exitValue()
-            if (exitCode != 0 || !configFile.exists) {
-                throw LocalizedIOException(CoreMessage(CoreMessageKey.CORE_GENERATE_FAILED, exitCode))
-            }
-            configFile.writeDeviceName(initialDeviceName())
+    // Call with processMutex held so settings and startup cannot both create the configuration.
+    private fun ensureInitialConfiguration(executable: CoreExecutable? = null) {
+        if (configFile.exists) return
+        val core = executable ?: coreRegistry.resolveSelected()
+        homeDirectory.mkdirs()
+        val logs = File(applicationContext.filesDir, "logs").apply { mkdirs() }
+        val guiAddress = formatGuiAddress(loadProtocolStack().guiListenAddress, configuredGuiPort())
+        val guiUseTls = configuredGuiUseTls()
+        val redirectedProcess = ProcessBuilder(
+            core.file.absolutePath,
+            "generate",
+            "--home=${homeDirectory.absolutePath}",
+            "--no-port-probing",
+        ).apply {
+            environment()["HOME"] = applicationContext.filesDir.absolutePath
+        }.startRedirectingOutputCompat(File(logs, "generate.log"))
+        val generation = redirectedProcess.process
+        if (!generation.waitForCompat(GENERATE_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+            generation.destroyForciblyCompat()
+            throw LocalizedIOException(CoreMessage(CoreMessageKey.CORE_GENERATE_TIMEOUT))
         }
+        redirectedProcess.awaitOutput()
+        val exitCode = generation.exitValue()
+        if (exitCode != 0 || !configFile.exists) {
+            throw LocalizedIOException(CoreMessage(CoreMessageKey.CORE_GENERATE_FAILED, exitCode))
+        }
+        configFile.writeDeviceName(initialDeviceName())
         configFile.ensureGuiAuthentication(
             enabled = managedGuiAuthenticationEnabled,
             username = managedGuiCredentials.username,
             password = managedGuiCredentials.password,
-            guiAddress = configuredGuiAddress,
+            guiAddress = guiAddress,
+            apiKey = loadOrCreateApiKey(),
         )
         configFile.ensureGuiUseTls(guiUseTls)
     }
@@ -1599,8 +1599,8 @@ class CoreRuntime(
         private const val STATUS_FAILURE_LOG_INTERVAL = 15
         private const val DISCOVERY_PING_TIMEOUT_MILLIS = 1_000
         private const val NANOSECONDS_PER_MILLISECOND = 1_000_000L
-        private const val STOP_TIMEOUT_SECONDS = 5L
         private const val GENERATE_TIMEOUT_SECONDS = 15L
+        private const val STOP_TIMEOUT_SECONDS = 5L
         private const val FORCE_TIMEOUT_SECONDS = 2L
         private const val STOP_POLL_COUNT = 10
         private const val STOP_POLL_INTERVAL_MILLIS = 500L
@@ -1725,12 +1725,6 @@ class CoreRuntime(
         return if (separatorIndex > 0) normalizedAddress.substring(0, separatorIndex) else "127.0.0.1"
     }
 
-    private fun startupSetting(): SettingConfiguration = SettingConfiguration.startupDefaults(
-        guiListenAddress = loadProtocolStack().guiListenAddress,
-        guiPort = preferences.getInt(KEY_GUI_PORT, DEFAULT_GUI_PORT),
-        guiUseTls = preferences.getBoolean(KEY_GUI_USE_TLS, false),
-    )
-
     private fun configuredGuiPort(): Int = if (configFile.exists) {
         runCatching {
             configFile.read(rememberedLocalDeviceId()).guiPort
@@ -1767,7 +1761,7 @@ class CoreRuntime(
             configFile.read(rememberedLocalDeviceId()).deviceName
         }.getOrDefault("Syncthing")
     } else {
-        startupSetting().deviceName
+        initialDeviceName()
     }
 
     private fun saveStartupSetting(configuration: SettingConfiguration) {

@@ -417,6 +417,9 @@
     <string name="setting_default_page">默认页面</string>
     <string name="setting_default_page_summary">启动 App 时打开的底栏页面</string>
     <string name="setting_floating_bottom_bar">悬浮底栏</string>
+    <string name="setting_bottom_bar_style">底栏样式</string>
+    <string name="setting_bottom_bar_style_icon">图标</string>
+    <string name="setting_bottom_bar_style_icon_and_text">图标与文字</string>
     <string name="setting_bottom_bar_blur">底栏模糊</string>
     <string name="setting_accessibility">无障碍</string>
     <string name="setting_accessibility_show_borders">显示边框</string>

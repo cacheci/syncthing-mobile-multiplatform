@@ -417,6 +417,9 @@
     <string name="setting_default_page">Default page</string>
     <string name="setting_default_page_summary">Page shown when the app starts</string>
     <string name="setting_floating_bottom_bar">Floating bottom bar</string>
+    <string name="setting_bottom_bar_style">Bottom bar style</string>
+    <string name="setting_bottom_bar_style_icon">Icons</string>
+    <string name="setting_bottom_bar_style_icon_and_text">Icons and text</string>
     <string name="setting_bottom_bar_blur">Bottom bar blur</string>
     <string name="setting_accessibility">Accessibility</string>
     <string name="setting_accessibility_show_borders">Show borders</string>

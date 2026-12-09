@@ -240,6 +240,9 @@ import moe.https.syncthing.generated.resources.setting_select_end_time
 import moe.https.syncthing.generated.resources.setting_select_path
 import moe.https.syncthing.generated.resources.setting_select_start_time
 import moe.https.syncthing.generated.resources.setting_set_backup_password
+import moe.https.syncthing.generated.resources.setting_bottom_bar_style
+import moe.https.syncthing.generated.resources.setting_bottom_bar_style_icon
+import moe.https.syncthing.generated.resources.setting_bottom_bar_style_icon_and_text
 import moe.https.syncthing.generated.resources.setting_start_triggers
 import moe.https.syncthing.generated.resources.setting_stop_triggers
 import moe.https.syncthing.generated.resources.setting_syncthing_core
@@ -2607,6 +2610,7 @@ internal fun SettingThemePage(
     onDefaultPageChange: (AppPage) -> Unit,
     onFloatingBottomBarChange: (Boolean) -> Unit,
     onTopBarBlurChange: (Boolean) -> Unit,
+    onShowBottomBarLabelsChange: (Boolean) -> Unit,
     onBottomBarBlurChange: (Boolean) -> Unit,
     onMonetEnabledChange: (Boolean) -> Unit,
     onThemeModeChange: (AppThemeMode) -> Unit,
@@ -2730,6 +2734,15 @@ internal fun SettingThemePage(
                         checked = uiState.floatingBottomBar,
                         onCheckedChange = onFloatingBottomBarChange,
                     )
+                    OverlayDropdownPreference(
+                        title = stringResource(Res.string.setting_bottom_bar_style),
+                        items = listOf(
+                            stringResource(Res.string.setting_bottom_bar_style_icon),
+                            stringResource(Res.string.setting_bottom_bar_style_icon_and_text),
+                        ),
+                        selectedIndex = if (uiState.showBottomBarLabels) 1 else 0,
+                        onSelectedIndexChange = { onShowBottomBarLabelsChange(it == 1) },
+                    )
                     if (blurSupported) {
                         InfoSwitch(
                             title = stringResource(Res.string.setting_bottom_bar_blur),
@@ -2746,6 +2759,7 @@ internal fun SettingThemePage(
                         AppNavigationBar(
                             navbarColor = AppTheme.colorScheme.background,
                             entries = AppPage.entries,
+                            showLabels = uiState.showBottomBarLabels,
                             visiblePages = visibleBottomBarPages,
                             currentPage = uiState.defaultBottomBarPage,
                             floating = uiState.floatingBottomBar,

@@ -13,6 +13,7 @@ data class MainUiState(
     val monetEnabled: Boolean = false,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
+    val showBottomBarLabels: Boolean = true,
 ) {
     val canSelectMoreBottomBarPages: Boolean
         get() = bottomBarPages.size < maxBottomBarPages
@@ -70,9 +71,9 @@ enum class AppLanguage {
 }
 
 enum class AppPage {
+    CORE,
     DEVICES,
     FOLDERS,
-    CORE,
     WEBUI,
     RECENT_CHANGES,
     SETTINGS,

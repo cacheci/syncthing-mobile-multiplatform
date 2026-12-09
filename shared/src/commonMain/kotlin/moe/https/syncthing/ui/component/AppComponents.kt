@@ -100,8 +100,11 @@ import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBar as MiuixFloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
@@ -1050,6 +1053,7 @@ internal fun CheckableRow(
 @Composable
 internal fun AppNavigationBar(
     entries: EnumEntries<AppPage>,
+    showLabels: Boolean,
     visiblePages: Set<AppPage>,
     currentPage: AppPage,
     showDivider: Boolean,
@@ -1068,6 +1072,7 @@ internal fun AppNavigationBar(
                 color = if (backdrop != null) Color.Transparent else navbarColor,
                 defaultWindowInsetsPadding = defaultWindowInsetsPadding,
                 showDivider = showDivider,
+                mode = if (showLabels) NavigationBarDisplayMode.IconAndText else NavigationBarDisplayMode.IconOnly,
             ) {
                 entries
                     .filter(visiblePages::contains)
@@ -1079,6 +1084,26 @@ internal fun AppNavigationBar(
                             label = page.localizedTitle(),
                         )
                     }
+            }
+        } else if (!showLabels) {
+            MiuixFloatingNavigationBar(
+                modifier = modifier.barBackdropBlur(
+                    backdrop = backdrop,
+                    shape = RoundedCornerShape(FloatingToolbarDefaults.CornerRadius),
+                    tint = navbarColor,
+                ),
+                color = if (backdrop != null) Color.Transparent else navbarColor,
+                showDivider = showDivider,
+                defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+            ) {
+                entries.filter(visiblePages::contains).forEach { page ->
+                    FloatingNavigationBarItem(
+                        selected = currentPage == page,
+                        onClick = { onNavigationBarItemClick(page) },
+                        icon = page.icon,
+                        label = page.localizedTitle(),
+                    )
+                }
             }
         } else {
             FloatingNavigationBar(

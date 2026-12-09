@@ -33,6 +33,7 @@ interface AppSettingPrivateStorage {
         const val KEY_BOTTOM_BAR_DEFAULT_PAGE = "bottom_bar_default_page"
         const val KEY_FLOATING_BOTTOM_BAR = "floating_bottom_bar"
         const val KEY_TOP_BAR_BLUR = "top_bar_blur"
+        const val KEY_SHOW_BOTTOM_BAR_LABELS = "show_bottom_bar_labels"
         const val KEY_BOTTOM_BAR_BLUR = "bottom_bar_blur"
         const val KEY_ACCESSIBILITY_SHOW_BORDERS = "accessibility_show_borders"
         const val KEY_ACCESSIBILITY_ENHANCE_CONTRAST = "accessibility_enhance_contrast"

@@ -90,6 +90,13 @@ class MainViewModel(
         mutableUiState.value = currentState.copy(topBarBlurEnabled = enabled)
     }
 
+    fun onShowBottomBarLabelsChanged(enabled: Boolean) {
+        val currentState = mutableUiState.value
+        if (currentState.showBottomBarLabels == enabled) return
+        appSettingsStorage.putBoolean(AppSettingPrivateStorage.KEY_SHOW_BOTTOM_BAR_LABELS, enabled)
+        mutableUiState.value = currentState.copy(showBottomBarLabels = enabled)
+    }
+
     fun onBottomBarBlurChanged(enabled: Boolean) {
         val currentState = mutableUiState.value
         if (currentState.bottomBarBlurEnabled == enabled) return
@@ -236,6 +243,10 @@ class MainViewModel(
             ),
             topBarBlurEnabled = appSettingsStorage.getBoolean(
                 AppSettingPrivateStorage.KEY_TOP_BAR_BLUR,
+                true,
+            ),
+            showBottomBarLabels = appSettingsStorage.getBoolean(
+                AppSettingPrivateStorage.KEY_SHOW_BOTTOM_BAR_LABELS,
                 true,
             ),
             bottomBarBlurEnabled = appSettingsStorage.getBoolean(

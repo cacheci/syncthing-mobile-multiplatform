@@ -706,6 +706,7 @@ fun App(
                     bottomBar = {
                         AppNavigationBar(
                             entries = AppPage.entries,
+                            showLabels = mainUiState.showBottomBarLabels,
                             visiblePages = visibleBottomBarPages,
                             currentPage = currentPageMain,
                             onNavigationBarItemClick = ::requestSwitchToPageMain,
@@ -1008,6 +1009,7 @@ fun App(
                             onDefaultPageChange = mainViewModel::onDefaultBottomBarPageSelected,
                             onFloatingBottomBarChange = mainViewModel::onFloatingBottomBarChanged,
                             onTopBarBlurChange = mainViewModel::onTopBarBlurChanged,
+                            onShowBottomBarLabelsChange = mainViewModel::onShowBottomBarLabelsChanged,
                             onBottomBarBlurChange = mainViewModel::onBottomBarBlurChanged,
                             onMonetEnabledChange = mainViewModel::onMonetEnabledChanged,
                             onThemeModeChange = mainViewModel::onThemeModeChanged,

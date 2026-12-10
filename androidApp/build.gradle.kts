@@ -329,6 +329,7 @@ dependencies {
     implementation(libs.bcrypt)
     implementation(libs.zxing.android.embedded)
     implementation(libs.zip4j)
+    implementation(libs.nanohttpd)
     debugImplementation(libs.ui.tooling)
     testImplementation(kotlin("test-junit", libs.versions.kotlin.get()))
     androidTestImplementation(libs.androidx.test.core)

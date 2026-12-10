@@ -263,18 +263,9 @@ class MainActivity : ComponentActivity() {
                 onBatteryOptimizationRequest = ::batteryOptimizationExemption,
                 onOpenAppDetailsSettings = ::openAppDetailsSettings,
                 scannedDeviceId = scannedDeviceId,
-                webUiUrlProvider = applicationState.coreRuntime::guiUrl,
+                webUiUrlProvider = applicationState.coreRuntime::webUiEndpoint,
                 webView = { url, reloadToken, onScroll, modifier ->
-                    val credentials = applicationState.coreRuntime.guiCredentials()
-                    AndroidSystemWebView(
-                        url = url,
-                        username = credentials?.first.orEmpty(),
-                        password = credentials?.second.orEmpty(),
-                        isTrustedCertificate = applicationState.coreRuntime::isGuiCertificateTrusted,
-                        reloadToken = reloadToken,
-                        onScroll = onScroll,
-                        modifier = modifier,
-                    )
+                    CoreWebUi(applicationState.coreRuntime, url, reloadToken, onScroll, modifier)
                 },
             )
         }

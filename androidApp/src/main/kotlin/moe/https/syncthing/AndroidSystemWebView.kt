@@ -50,6 +50,7 @@ internal fun AndroidSystemWebView(
     reloadToken: Int,
     onScroll: (deltaY: Float, isAtTop: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    initialHeaders: Map<String, String> = emptyMap(),
 ) {
     key(url) {
         var webView by remember { mutableStateOf<WebView?>(null) }
@@ -221,7 +222,7 @@ internal fun AndroidSystemWebView(
                             }
                         }
                     }
-                    loadUrl(url)
+                    loadUrl(url, initialHeaders)
                 }
                 retryButton.setOnClickListener {
                     errorPanel.visibility = View.GONE
@@ -254,7 +255,6 @@ internal fun AndroidSystemWebView(
             },
             update = {
                 when {
-                    webView?.url != url -> webView?.loadUrl(url)
                     appliedReloadToken[0] != reloadToken -> webView?.reload()
                 }
                 appliedReloadToken[0] = reloadToken

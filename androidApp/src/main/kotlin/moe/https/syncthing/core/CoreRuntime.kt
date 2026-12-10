@@ -69,24 +69,32 @@ class CoreRuntime(
     private val preferences = applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
     private val processMutex = Mutex()
     private val homeDirectory = File(applicationContext.filesDir, SYNCTHING_HOME_DIRECTORY)
+    private val guiSocket = File(applicationContext.filesDir, "gui.sock")
     private val configFile = SyncthingConfigFile(File(homeDirectory, CONFIG_FILE_NAME))
     @Volatile
     private var managedGuiCredentials = loadOrCreateGuiCredentials()
     @Volatile
     private var managedGuiAuthenticationEnabled = loadGuiAuthenticationEnabled()
     @Volatile
-    private var activeGuiHost = loadProtocolStack().guiListenAddress
+    private var activeGuiUnixSocket = preferences.getBoolean(
+        KEY_RUNNING_GUI_UNIX_SOCKET,
+        !preferences.contains(KEY_RUNNING_GUI_PORT) && loadGuiUnixSocket(),
+    )
+    @Volatile
+    private var activeGuiHost = preferences.getString(KEY_RUNNING_GUI_HOST, null)
+        ?: loadProtocolStack().guiListenAddress
     // The running Core can still use its previous GUI port while a change awaits restart.
     @Volatile
     private var activeGuiPort = preferences.getInt(KEY_RUNNING_GUI_PORT, configuredGuiPort())
     @Volatile
-    private var activeGuiUseTls = configuredGuiUseTls()
+    private var activeGuiUseTls = preferences.getBoolean(KEY_RUNNING_GUI_TLS, configuredGuiUseTls())
     @Volatile
     private var activeGuiCertificate: ByteArray? = null
     private val restClient = SyncthingRestClient(
         apiKey = loadOrCreateApiKey(),
         baseUrl = { formatGuiBaseUrl(activeGuiHost, activeGuiPort, activeGuiUseTls) },
         openConnection = ::openGuiConnection,
+        unixSocketPath = { guiSocket.absolutePath.takeIf { activeGuiUnixSocket } },
         onHttpError = { error ->
             logError(
                 "REST request failed: ${error.message}",
@@ -190,7 +198,18 @@ class CoreRuntime(
         }
     }
 
-    fun guiUrl(): String = formatGuiBaseUrl(activeGuiHost, activeGuiPort, activeGuiUseTls)
+    fun guiUrl(): String? = if (activeGuiUnixSocket) null else formatGuiBaseUrl(activeGuiHost, activeGuiPort, activeGuiUseTls)
+
+    fun webUiEndpoint(): String = guiUrl() ?: "unix://${guiSocket.absolutePath}"
+
+    internal fun createWebUiProxy(): UnixWebUiProxy =
+        UnixWebUiProxy(guiSocket.absolutePath, ::webUiLoginPath)
+
+    internal fun webUiLoginPath(): String {
+        if (!managedGuiAuthenticationEnabled) return "/"
+        val token = restClient.webLoginToken() ?: return "/"
+        return "/?token=${android.net.Uri.encode(token)}"
+    }
 
     fun isGuiCertificateTrusted(encodedCertificate: ByteArray): Boolean = runCatching {
         MessageDigest.isEqual(activeGuiCertificateBytes(), encodedCertificate)
@@ -614,39 +633,12 @@ class CoreRuntime(
                 restartRequired = savedResult.restartRequired || guiTlsFiles.isNotEmpty(),
             )
             saveStartupSetting(effectiveConfiguration)
-            var guiEndpointRestartRequired = false
-            if (
-                result.accessMode == SettingAccessMode.REST &&
-                (
+            val guiEndpointRestartRequired = result.accessMode == SettingAccessMode.REST &&
+                !activeGuiUnixSocket && (
                     effectiveConfiguration.guiListenAddress != previousGuiHost ||
                         effectiveConfiguration.guiPort != previousGuiPort ||
                         effectiveConfiguration.guiUseTls != previousGuiUseTls
-                )
-            ) {
-                activeGuiHost = effectiveConfiguration.guiListenAddress
-                activeGuiPort = effectiveConfiguration.guiPort
-                activeGuiUseTls = effectiveConfiguration.guiUseTls
-                // The GUI listener reloads asynchronously after its configuration is accepted.
-                var endpointReady = restClient.ping()
-                repeat(2) {
-                    if (!endpointReady) {
-                        delay(100.milliseconds)
-                        endpointReady = restClient.ping()
-                    }
-                }
-                if (endpointReady) {
-                    preferences.edit { putInt(KEY_RUNNING_GUI_PORT, activeGuiPort) }
-                } else {
-                    guiEndpointRestartRequired = true
-                    activeGuiHost = previousGuiHost
-                    activeGuiPort = previousGuiPort
-                    activeGuiUseTls = previousGuiUseTls
-                }
-            } else {
-                activeGuiHost = previousGuiHost
-                activeGuiPort = previousGuiPort
-                activeGuiUseTls = previousGuiUseTls
-            }
+                    )
             replaceGuiTlsFiles(guiTlsFiles)
             mutableSnapshot.update { it.copy(deviceName = effectiveConfiguration.deviceName) }
             result.copy(restartRequired = result.restartRequired || guiEndpointRestartRequired)
@@ -1000,16 +992,22 @@ class CoreRuntime(
             guiAddress = guiAddress,
         )
         configFile.ensureGuiUseTls(configuredGuiUseTls)
+        activeGuiUnixSocket = loadGuiUnixSocket()
         activeGuiHost = parseGuiHost(guiAddress)
         activeGuiPort = parseGuiPort(guiAddress)
         activeGuiUseTls = configuredGuiUseTls
         activeGuiCertificate = null
 
+        val guiEndpoint = if (activeGuiUnixSocket) {
+            "unix://${guiSocket.absolutePath}"
+        } else {
+            formatGuiBaseUrl(activeGuiHost, activeGuiPort, activeGuiUseTls)
+        }
         val arguments = listOf(
             executable.file.absolutePath,
             "serve",
             "--home=${home.absolutePath}",
-            "--gui-address=$guiAddress",
+            "--gui-address=$guiEndpoint",
             "--gui-apikey=$apiKey",
             "--no-browser",
             "--no-restart",
@@ -1023,7 +1021,12 @@ class CoreRuntime(
             environment()["HOME"] = applicationContext.filesDir.absolutePath
             environment()["STNOUPGRADE"] = "1"
         }.startRedirectingOutputCompat(File(logs, "launcher.log")).process
-        preferences.edit { putInt(KEY_RUNNING_GUI_PORT, activeGuiPort) }
+        preferences.edit {
+            putInt(KEY_RUNNING_GUI_PORT, activeGuiPort)
+            putBoolean(KEY_RUNNING_GUI_UNIX_SOCKET, activeGuiUnixSocket)
+            putString(KEY_RUNNING_GUI_HOST, activeGuiHost)
+            putBoolean(KEY_RUNNING_GUI_TLS, activeGuiUseTls)
+        }
         return launchedProcess
     }
 
@@ -1085,7 +1088,9 @@ class CoreRuntime(
             val error = result.exceptionOrNull() ?: LocalizedIOException(CoreMessage(CoreMessageKey.REST_CONNECTION_UNKNOWN))
             lastError = error
             val signature = connectionErrorSignature(error)
-            if (attempt == 1 || attempt % CONNECTION_RETRY_LOG_INTERVAL == 0 || signature != lastSignature) {
+            if (attempt == 1 && activeGuiUnixSocket && error is IOException && error.message == "Connection refused") {
+                logInfo("Waiting for the Core to open its Unix socket")
+            } else if (attempt == 1 || attempt % CONNECTION_RETRY_LOG_INTERVAL == 0 || signature != lastSignature) {
                 logConnectionFailure(
                     context = "REST API is not ready (attempt $attempt/$API_READY_POLL_COUNT)",
                     error = error,
@@ -1308,6 +1313,9 @@ class CoreRuntime(
             remove(KEY_EXECUTABLE_PATH)
             remove(KEY_RUNNING_CORE_ID)
             remove(KEY_RUNNING_GUI_PORT)
+            remove(KEY_RUNNING_GUI_UNIX_SOCKET)
+            remove(KEY_RUNNING_GUI_HOST)
+            remove(KEY_RUNNING_GUI_TLS)
         }
     }
 
@@ -1588,6 +1596,9 @@ class CoreRuntime(
         private const val KEY_PID = "pid"
         private const val KEY_EXECUTABLE_PATH = "executable_path"
         private const val KEY_RUNNING_CORE_ID = "running_core_id"
+        private const val KEY_RUNNING_GUI_HOST = "running_gui_host"
+        private const val KEY_RUNNING_GUI_TLS = "running_gui_tls"
+        private const val KEY_RUNNING_GUI_UNIX_SOCKET = "running_gui_unix_socket"
         private const val KEY_RUNNING_GUI_PORT = "running_gui_port"
         private const val KEY_GUI_PORT = "gui_port"
         private const val KEY_GUI_USE_TLS = "gui_use_tls"
@@ -1771,6 +1782,9 @@ class CoreRuntime(
         }
     }
 
+    private fun loadGuiUnixSocket(): Boolean =
+        appSettingsStorage.getBoolean(AppSettingPrivateStorage.KEY_GUI_UNIX_SOCKET, true)
+
     private fun loadProtocolStack(): SettingProtocolStack =
         appSettingsStorage.getString(AppSettingPrivateStorage.KEY_PROTOCOL_STACK)
             ?.let { storedValue ->
@@ -1806,6 +1820,9 @@ class CoreRuntime(
         preferences.edit {
             remove(KEY_LOCAL_DEVICE_ID)
             remove(KEY_RUNNING_GUI_PORT)
+            remove(KEY_RUNNING_GUI_UNIX_SOCKET)
+            remove(KEY_RUNNING_GUI_HOST)
+            remove(KEY_RUNNING_GUI_TLS)
         }
     }
 
@@ -1890,10 +1907,7 @@ class CoreRuntime(
         })
     }
 
-    private fun restApiAddress(): String {
-        val scheme = if (activeGuiUseTls) "https" else "http"
-        return "$scheme://localhost:$activeGuiPort"
-    }
+    private fun restApiAddress(): String = guiUrl() ?: "unix://${guiSocket.absolutePath}"
 }
 
 private fun Process.exitCodeOrNull(): Int? =

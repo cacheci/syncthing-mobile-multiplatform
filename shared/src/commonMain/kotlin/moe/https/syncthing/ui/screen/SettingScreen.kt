@@ -116,6 +116,9 @@ import moe.https.syncthing.generated.resources.setting_blacklist_no_item
 import moe.https.syncthing.generated.resources.setting_bottom_bar_blur
 import moe.https.syncthing.generated.resources.setting_bottom_bar_items
 import moe.https.syncthing.generated.resources.setting_bottom_bar_settings
+import moe.https.syncthing.generated.resources.setting_bottom_bar_style
+import moe.https.syncthing.generated.resources.setting_bottom_bar_style_icon
+import moe.https.syncthing.generated.resources.setting_bottom_bar_style_icon_and_text
 import moe.https.syncthing.generated.resources.setting_cidr_one_per_line
 import moe.https.syncthing.generated.resources.setting_connection_protocol_stack
 import moe.https.syncthing.generated.resources.setting_core_selection
@@ -149,6 +152,9 @@ import moe.https.syncthing.generated.resources.setting_global_discovery
 import moe.https.syncthing.generated.resources.setting_global_discovery_servers
 import moe.https.syncthing.generated.resources.setting_global_discovery_summary
 import moe.https.syncthing.generated.resources.setting_grant_location_permission
+import moe.https.syncthing.generated.resources.setting_gui_connection_mode
+import moe.https.syncthing.generated.resources.setting_gui_connection_mode_http
+import moe.https.syncthing.generated.resources.setting_gui_connection_mode_unix
 import moe.https.syncthing.generated.resources.setting_ignore_battery_optimization
 import moe.https.syncthing.generated.resources.setting_import
 import moe.https.syncthing.generated.resources.setting_import_backup
@@ -237,9 +243,6 @@ import moe.https.syncthing.generated.resources.setting_select_end_time
 import moe.https.syncthing.generated.resources.setting_select_path
 import moe.https.syncthing.generated.resources.setting_select_start_time
 import moe.https.syncthing.generated.resources.setting_set_backup_password
-import moe.https.syncthing.generated.resources.setting_bottom_bar_style
-import moe.https.syncthing.generated.resources.setting_bottom_bar_style_icon
-import moe.https.syncthing.generated.resources.setting_bottom_bar_style_icon_and_text
 import moe.https.syncthing.generated.resources.setting_start_triggers
 import moe.https.syncthing.generated.resources.setting_stop_triggers
 import moe.https.syncthing.generated.resources.setting_syncthing_core
@@ -698,7 +701,6 @@ internal fun SettingWebuiScreen(
 ) {
     val settingAvailable = uiState.settingRaw != null && uiState.accessMode != null
     val settingEditable = settingAvailable && !uiState.isSaving
-    val fullSettingEnabled = settingEditable
 
     val setting = uiState.settingRaw ?: SettingConfiguration.startupDefaults(
         guiListenAddress = settingViewModel.addressProtocolStack.guiListenAddress,
@@ -734,25 +736,37 @@ internal fun SettingWebuiScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         SmallTitleCard(title = stringResource(Res.string.setting_general)) {
-            EditSettingItemWindowPopupArrow(
-                title = stringResource(Res.string.setting_port),
-                valueLabel = "8384",
-                originalValue = uiState.formState.guiPort,
-                validation = { value ->
-                    validateSettingEdit(uiState, SettingEditField.GUI_PORT, value)
-                },
-                onSubmit = { value ->
-                    settingViewModel.submitSettingEdit(SettingEditField.GUI_PORT, value)
-                },
-                enabled = settingAvailable,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            OverlayDropdownPreference(
+                title = stringResource(Res.string.setting_gui_connection_mode),
+                items = listOf(
+                    stringResource(Res.string.setting_gui_connection_mode_unix),
+                    stringResource(Res.string.setting_gui_connection_mode_http),
+                ),
+                selectedIndex = if (uiState.guiUnixSocket) 0 else 1,
+                enabled = !uiState.isSaving,
+                onSelectedIndexChange = { index -> settingViewModel.setGuiUnixSocket(index == 0) },
             )
+            AnimatedVisibility(visible = !uiState.guiUnixSocket) {
+                EditSettingItemWindowPopupArrow(
+                    title = stringResource(Res.string.setting_port),
+                    valueLabel = "8384",
+                    originalValue = uiState.formState.guiPort,
+                    validation = { value ->
+                        validateSettingEdit(uiState, SettingEditField.GUI_PORT, value)
+                    },
+                    onSubmit = { value ->
+                        settingViewModel.submitSettingEdit(SettingEditField.GUI_PORT, value)
+                    },
+                    enabled = settingEditable && !uiState.guiUnixSocket,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                )
+            }
 
             InfoSwitch(
                 title = stringResource(Res.string.setting_authentication),
                 summary = stringResource(Res.string.setting_authentication_summary),
                 checked = uiState.formState.guiAuthenticationEnabled,
-                enabled = fullSettingEnabled,
+                enabled = settingEditable,
                 onCheckedChange = {
                     settingViewModel.onFormChange(guiAuthenticationEnabled = it)
                 },
@@ -778,7 +792,7 @@ internal fun SettingWebuiScreen(
                         onSubmit = { value ->
                             settingViewModel.submitSettingEdit(SettingEditField.GUI_USER, value)
                         },
-                        enabled = fullSettingEnabled,
+                        enabled = settingEditable,
                     )
                     EditSettingItemWindowPopupArrow(
                         title = stringResource(Res.string.setting_authentication_password),
@@ -793,34 +807,36 @@ internal fun SettingWebuiScreen(
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         visualTransformation = PasswordVisualTransformation(),
-                        enabled = fullSettingEnabled,
+                        enabled = settingEditable,
                     )
                 }
             }
         }
 
-        SmallTitleCard(stringResource(Res.string.setting_advanced)) {
-            Column {
-                InfoSwitch(
-                    title = stringResource(Res.string.setting_use_https_webui),
-                    checked = uiState.formState.guiUseTls,
-                    enabled = settingEditable,
-                    onCheckedChange = { settingViewModel.onFormChange(guiUseTls = it) },
-                )
-                AnimatedVisibility(
-                    visible = uiState.formState.guiUseTls,
-                ) {
-                    Column {
-                        ArrowPreference(
-                            title = stringResource(Res.string.setting_import_https_certificate),
-                            enabled = settingEditable,
-                            onClick = openCertificatePicker,
-                        )
-                        ArrowPreference(
-                            title = stringResource(Res.string.setting_import_https_private_key),
-                            enabled = settingEditable,
-                            onClick = openPrivateKeyPicker,
-                        )
+        AnimatedVisibility(visible = !uiState.guiUnixSocket) {
+            SmallTitleCard(stringResource(Res.string.setting_advanced)) {
+                Column {
+                    InfoSwitch(
+                        title = stringResource(Res.string.setting_use_https_webui),
+                        checked = uiState.formState.guiUseTls,
+                        enabled = settingEditable,
+                        onCheckedChange = { settingViewModel.onFormChange(guiUseTls = it) },
+                    )
+                    AnimatedVisibility(
+                        visible = uiState.formState.guiUseTls,
+                    ) {
+                        Column {
+                            ArrowPreference(
+                                title = stringResource(Res.string.setting_import_https_certificate),
+                                enabled = settingEditable,
+                                onClick = openCertificatePicker,
+                            )
+                            ArrowPreference(
+                                title = stringResource(Res.string.setting_import_https_private_key),
+                                enabled = settingEditable,
+                                onClick = openPrivateKeyPicker,
+                            )
+                        }
                     }
                 }
             }

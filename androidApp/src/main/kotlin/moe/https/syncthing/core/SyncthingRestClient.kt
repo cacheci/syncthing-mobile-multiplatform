@@ -15,8 +15,16 @@ internal class SyncthingRestClient(
     private val openConnection: (URL) -> HttpURLConnection = {
         it.openConnection() as HttpURLConnection
     },
+    private val unixSocketPath: () -> String? = { null },
     private val onHttpError: (SyncthingRestException) -> Unit = {},
 ) {
+    fun webLoginToken(): String? = try {
+        request("/rest/auth/logintoken", "POST").getString("token")
+    } catch (error: SyncthingRestException) {
+        if (error.responseCode != 404) throw error
+        null
+    }
+
     fun ping(): Boolean = runCatching {
         pingChecked()
     }.getOrDefault(false)
@@ -882,6 +890,30 @@ internal class SyncthingRestClient(
         body: String? = null,
         readTimeoutMillis: Int = TIMEOUT_MILLIS,
     ): String {
+        unixSocketPath()?.let { socketPath ->
+            UnixGuiHttp.execute(
+                socketPath = socketPath,
+                method = method,
+                path = path,
+                headers = buildMap {
+                    put("Host", "localhost")
+                    put("Accept", "application/json")
+                    put("X-API-Key", apiKey)
+                    if (body != null) put("Content-Type", "application/json")
+                },
+                contentLength = body?.toByteArray(Charsets.UTF_8)?.size?.toLong() ?: 0L,
+                timeoutMillis = readTimeoutMillis,
+                writeBody = { output -> body?.let { output.write(it.toByteArray(Charsets.UTF_8)) } },
+            ).use { response ->
+                val responseBody = response.body.bufferedReader(Charsets.UTF_8).readText()
+                if (response.code !in 200..299) {
+                    val detail = responseBody.trim().replace(apiKey, REDACTED_VALUE)
+                        .take(MAX_ERROR_BODY_LENGTH).takeIf(String::isNotBlank)
+                    throw httpError(method, path, response.code, response.message, detail)
+                }
+                return responseBody
+            }
+        }
         val connection = openConnection(URL("${baseUrl()}$path"))
         return try {
             connection.requestMethod = method
@@ -914,20 +946,22 @@ internal class SyncthingRestClient(
                     ?.replace(apiKey, REDACTED_VALUE)
                     ?.take(MAX_ERROR_BODY_LENGTH)
                     ?.takeIf(String::isNotBlank)
-                val error = SyncthingRestException(
-                    method = method,
-                    path = path,
-                    responseCode = responseCode,
-                    responseMessage = connection.responseMessage,
-                    responseBody = responseBody,
-                )
-                runCatching { onHttpError(error) }
-                throw error
+                throw httpError(method, path, responseCode, connection.responseMessage, responseBody)
             }
             connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun httpError(
+        method: String,
+        path: String,
+        code: Int,
+        message: String?,
+        detail: String?,
+    ): SyncthingRestException = SyncthingRestException(method, path, code, message, detail).also { error ->
+        runCatching { onHttpError(error) }
     }
 
     data class RestStatus(

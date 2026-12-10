@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import moe.https.syncthing.core.buildListenAddresses
+import moe.https.syncthing.core.isRelayOrDefaultAddress
 import moe.https.syncthing.core.GuiTlsFile
 import moe.https.syncthing.core.PendingMessage
 import moe.https.syncthing.core.PendingMessages
@@ -35,7 +37,6 @@ import moe.https.syncthing.core.localizedUserMessageOrNull
 import moe.https.syncthing.core.retrySettingSave
 import moe.https.syncthing.generated.resources.Res
 import moe.https.syncthing.generated.resources.common_unknown
-import moe.https.syncthing.generated.resources.setting_error_default_listen_edit
 import moe.https.syncthing.generated.resources.setting_error_discovery_address_required
 import moe.https.syncthing.generated.resources.setting_error_restart_core
 import moe.https.syncthing.storage.AppSettingPrivateStorage
@@ -67,7 +68,7 @@ class SettingViewModel(
     private val appSettingsStorage: AppSettingPrivateStorage,
     private val onAutoStartSettingsChanged: () -> Unit = {},
 ) : ViewModel() {
-    private val mutableUiState = MutableStateFlow(SettingUiState())
+    private val mutableUiState = MutableStateFlow(SettingUiState(guiUnixSocket = loadGuiUnixSocket()))
     val uiState: StateFlow<SettingUiState> = mutableUiState.asStateFlow()
     private val operationMutex = Mutex()
     private val saveRequests = Channel<SettingSaveRequest>(Channel.UNLIMITED)
@@ -221,6 +222,22 @@ class SettingViewModel(
                 SettingSaveField.LISTEN_STACK,
             ),
         )
+    }
+
+    private fun loadGuiUnixSocket(): Boolean =
+        appSettingsStorage.getBoolean(AppSettingPrivateStorage.KEY_GUI_UNIX_SOCKET, true)
+
+    fun setGuiUnixSocket(enabled: Boolean) {
+        if (mutableUiState.value.guiUnixSocket == enabled) return
+        appSettingsStorage.putBoolean(AppSettingPrivateStorage.KEY_GUI_UNIX_SOCKET, enabled)
+        mutableUiState.update {
+            val running = it.accessMode == SettingAccessMode.REST
+            it.copy(
+                guiUnixSocket = enabled,
+                restartRequired = it.restartRequired || running,
+                showRestartPrompt = it.showRestartPrompt || running,
+            )
+        }
     }
 
     fun onRestartPromptDismissed() {
@@ -646,17 +663,12 @@ class SettingViewModel(
         val directListenChanged = fields.any { it in directListenFields } &&
             (listen.copy(relays = emptyList()) != confirmedListenSetting.copy(relays = emptyList()) ||
                 listenStack != confirmedActualListenStack)
-        if (directListenChanged && listen.relays.any { it.enabled && it.uri == "default" }) {
-            finishRequest(request)
-            showError(Res.string.setting_error_default_listen_edit)
-            return
-        }
         var form = mergeSettingForm(previous.toFormState(), request.form, fields)
         if (fields.any { it in directListenFields || it == SettingSaveField.RELAY_SERVERS }) {
             form = form.copy(listenAddresses = buildListenAddresses(
                 previous.listenAddresses,
                 getListenAddressStringFromUnsaved(listen, listenStack).toValues(),
-                listen.relays,
+                listen.relays.filter { it.enabled }.map { it.uri },
                 directListenChanged,
             ).joinToString(", "))
         }
@@ -759,6 +771,7 @@ class SettingViewModel(
         mutableUiState.update {
             it.copy(
                 settingRaw = snapshot.configuration,
+                guiUnixSocket = loadGuiUnixSocket(),
                 accessMode = snapshot.accessMode,
                 isLoading = false,
                 hasLoaded = true,
@@ -867,10 +880,6 @@ class SettingViewModel(
     }
 }
 
-internal fun isRelayOrDefaultAddress(address: String): Boolean =
-    address == "default" || address.startsWith("relay://") ||
-        address.startsWith("dynamic+http://") || address.startsWith("dynamic+https://")
-
 internal fun mergeCoreServerAddresses(
     coreAddresses: List<String>,
     disabledAddresses: List<ListenAddressListItem>,
@@ -879,27 +888,6 @@ internal fun mergeCoreServerAddresses(
         disabledAddresses.filter { disabled ->
             !disabled.enabled && disabled.uri !in coreAddresses
         }
-
-internal fun buildListenAddresses(
-    coreAddresses: List<String>,
-    generatedAddresses: List<String>,
-    relayAddresses: List<ListenAddressListItem>,
-    directListenChanged: Boolean,
-): List<String> {
-    val enabledRelays = relayAddresses.filter { it.enabled }.map { it.uri }
-    if (!directListenChanged && enabledRelays == coreAddresses.filter(::isRelayOrDefaultAddress)) {
-        return coreAddresses
-    }
-    val coreDirectAddresses = coreAddresses.filterNot(::isRelayOrDefaultAddress)
-    val generatedDirectAddresses = generatedAddresses.filterNot(::isRelayOrDefaultAddress)
-    val directAddresses = when {
-        "default" in coreAddresses && "default" !in enabledRelays ->
-            (generatedDirectAddresses + coreDirectAddresses).distinct()
-        directListenChanged -> generatedDirectAddresses
-        else -> coreDirectAddresses
-    }
-    return directAddresses + enabledRelays
-}
 
 private fun ListenAddressSetting.trim(): ListenAddressSetting =
     copy(

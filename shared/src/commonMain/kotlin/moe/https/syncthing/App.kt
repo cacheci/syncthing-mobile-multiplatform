@@ -217,7 +217,7 @@ fun App(
     onBatteryOptimizationRequest: () -> Unit,
     onOpenAppDetailsSettings: () -> Unit,
     scannedDeviceId: String,
-    webUiUrlProvider: () -> String,
+    webUiUrlProvider: () -> String?,
     webView: @Composable (
         url: String,
         reloadToken: Int,
@@ -564,7 +564,7 @@ fun App(
         val pagePaddingHorizontal = 12.dp
         val anyBarBlurEnabled = mainUiState.topBarBlurEnabled || mainUiState.bottomBarBlurEnabled
         val mainBarBackdrop = rememberBarBackdrop(
-            enabled = anyBarBlurEnabled && currentPageMain != AppPage.WEBUI,
+            enabled = anyBarBlurEnabled,
         )
 
         PredictiveBackHandler(
@@ -725,10 +725,13 @@ fun App(
                 ) { padding ->
                     Box(
                         modifier = Modifier
-                            .barBackdropSource(mainBarBackdrop)
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                             .nestedScroll(mainScrollBehavior.nestedScrollConnection),
                     ) {
+                        // Keep the hardware WebView outside the recorded backdrop, including while it exits.
+                        if (currentPageMain == AppPage.WEBUI && mainBarBackdrop != null) {
+                            Box(Modifier.matchParentSize().barBackdropSource(mainBarBackdrop))
+                        }
                         AnimatedContent(
                             targetState = currentPageMain,
                             transitionSpec = {
@@ -748,109 +751,116 @@ fun App(
                             )
                             val uiPadding = barPadding.withPageContentSpacing()
 
-                            when (page) {
-                                AppPage.DEVICES -> DevicesScreen(
-                                    uiPadding = uiPadding,
-                                    pagePaddingHorizontal = pagePaddingHorizontal,
-                                    snackbarHostState = snackbarHostState,
-                                    showLoadErrorAsSnackbar = false,
-                                    uiState = devicesUiState,
-                                    coreState = coreUiState.state,
-                                    topAppBarScrollBehavior = mainScrollBehavior,
-                                    onRefresh = devicesViewModel::refresh,
-                                    onAddPendingDevice = { device ->
-                                        editingDevice = null
-                                        pendingDeviceToAdd = device
-                                        navigateTo(AppSubPage.DEVICE_ADD)
-                                    },
-                                    onDismissPendingDevice = devicesViewModel::dismissPendingDevice,
-                                    onIgnorePendingDevice = devicesViewModel::ignorePendingDevice,
-                                    onPauseDevice = devicesViewModel::pauseDevice,
-                                    onEditDevice = { device ->
-                                        editingDevice = device
-                                        pendingDeviceToAdd = null
-                                        navigateTo(AppSubPage.DEVICE_ADD)
-                                    },
-                                )
+                            Box(
+                                modifier = Modifier.barBackdropSource(
+                                    mainBarBackdrop.takeIf { page == currentPageMain && page != AppPage.WEBUI },
+                                ),
+                                propagateMinConstraints = true,
+                            ) {
+                                when (page) {
+                                    AppPage.DEVICES -> DevicesScreen(
+                                        uiPadding = uiPadding,
+                                        pagePaddingHorizontal = pagePaddingHorizontal,
+                                        snackbarHostState = snackbarHostState,
+                                        showLoadErrorAsSnackbar = false,
+                                        uiState = devicesUiState,
+                                        coreState = coreUiState.state,
+                                        topAppBarScrollBehavior = mainScrollBehavior,
+                                        onRefresh = devicesViewModel::refresh,
+                                        onAddPendingDevice = { device ->
+                                            editingDevice = null
+                                            pendingDeviceToAdd = device
+                                            navigateTo(AppSubPage.DEVICE_ADD)
+                                        },
+                                        onDismissPendingDevice = devicesViewModel::dismissPendingDevice,
+                                        onIgnorePendingDevice = devicesViewModel::ignorePendingDevice,
+                                        onPauseDevice = devicesViewModel::pauseDevice,
+                                        onEditDevice = { device ->
+                                            editingDevice = device
+                                            pendingDeviceToAdd = null
+                                            navigateTo(AppSubPage.DEVICE_ADD)
+                                        },
+                                    )
 
-                                AppPage.FOLDERS -> FoldersScreen(
-                                    uiPadding = uiPadding,
-                                    pagePaddingHorizontal = pagePaddingHorizontal,
-                                    uiState = foldersUiState,
-                                    coreState = coreUiState.state,
-                                    topAppBarScrollBehavior = mainScrollBehavior,
-                                    onRefresh = foldersViewModel::refresh,
-                                    onAddPendingFolder = { folder ->
-                                        editingFolder = null
-                                        pendingFolderToAdd = folder
-                                        selectedFolderPath = null
-                                        folderPathChooserFolderId = null
-                                        devicesViewModel.refresh()
-                                        navigateTo(AppSubPage.FOLDER_ADD)
-                                    },
-                                    onDismissPendingFolder = foldersViewModel::dismissPendingFolder,
-                                    onIgnorePendingFolder = foldersViewModel::ignorePendingFolder,
-                                    onSetFolderPaused = foldersViewModel::setFolderPaused,
-                                    onRescanFolder = foldersViewModel::rescanFolder,
-                                    snackbarHostState = snackbarHostState,
-                                    showLoadErrorAsSnackbar = false,
-                                    onEditFolder = { folder ->
-                                        editingFolder = folder
-                                        pendingFolderToAdd = null
-                                        selectedFolderPath = folder.path
-                                        folderPathChooserFolderId = null
-                                        devicesViewModel.refresh()
-                                        navigateTo(AppSubPage.FOLDER_ADD)
-                                    },
-                                )
+                                    AppPage.FOLDERS -> FoldersScreen(
+                                        uiPadding = uiPadding,
+                                        pagePaddingHorizontal = pagePaddingHorizontal,
+                                        uiState = foldersUiState,
+                                        coreState = coreUiState.state,
+                                        topAppBarScrollBehavior = mainScrollBehavior,
+                                        onRefresh = foldersViewModel::refresh,
+                                        onAddPendingFolder = { folder ->
+                                            editingFolder = null
+                                            pendingFolderToAdd = folder
+                                            selectedFolderPath = null
+                                            folderPathChooserFolderId = null
+                                            devicesViewModel.refresh()
+                                            navigateTo(AppSubPage.FOLDER_ADD)
+                                        },
+                                        onDismissPendingFolder = foldersViewModel::dismissPendingFolder,
+                                        onIgnorePendingFolder = foldersViewModel::ignorePendingFolder,
+                                        onSetFolderPaused = foldersViewModel::setFolderPaused,
+                                        onRescanFolder = foldersViewModel::rescanFolder,
+                                        snackbarHostState = snackbarHostState,
+                                        showLoadErrorAsSnackbar = false,
+                                        onEditFolder = { folder ->
+                                            editingFolder = folder
+                                            pendingFolderToAdd = null
+                                            selectedFolderPath = folder.path
+                                            folderPathChooserFolderId = null
+                                            devicesViewModel.refresh()
+                                            navigateTo(AppSubPage.FOLDER_ADD)
+                                        },
+                                    )
 
-                                AppPage.SETTINGS -> SettingScreen(
-                                    uiPadding = uiPadding,
-                                    pagePaddingHorizontal = pagePaddingHorizontal,
-                                    uiState = settingUiState,
-                                    developerModeEnabled = developerModeEnabled,
-                                    onNavigateTo = ::navigateTo,
-                                )
+                                    AppPage.SETTINGS -> SettingScreen(
+                                        uiPadding = uiPadding,
+                                        pagePaddingHorizontal = pagePaddingHorizontal,
+                                        uiState = settingUiState,
+                                        developerModeEnabled = developerModeEnabled,
+                                        onNavigateTo = ::navigateTo,
+                                    )
 
-                                AppPage.CORE -> CoreScreen(
-                                    uiPadding = uiPadding,
-                                    pagePaddingHorizontal = pagePaddingHorizontal,
-                                    uiState = coreUiState,
-                                    onStartAction = if (coreUiState.isStarted) {
-                                        coreViewModel::onStopClicked
-                                    } else {
-                                        coreViewModel::onStartClicked
-                                    },
-                                    visiblePages = visibleBottomBarPages,
-                                    snackbarHostState = snackbarHostState,
-                                    developerModeEnabled = developerModeEnabled,
-                                    onModifyDeveloperMode = onModifyDeveloperMode,
-                                    onNavigateTo = ::navigateTo,
-                                    onSwitchTo = ::requestSwitchToPageMain,
-                                )
+                                    AppPage.CORE -> CoreScreen(
+                                        uiPadding = uiPadding,
+                                        pagePaddingHorizontal = pagePaddingHorizontal,
+                                        uiState = coreUiState,
+                                        onStartAction = if (coreUiState.isStarted) {
+                                            coreViewModel::onStopClicked
+                                        } else {
+                                            coreViewModel::onStartClicked
+                                        },
+                                        visiblePages = visibleBottomBarPages,
+                                        snackbarHostState = snackbarHostState,
+                                        developerModeEnabled = developerModeEnabled,
+                                        onModifyDeveloperMode = onModifyDeveloperMode,
+                                        onNavigateTo = ::navigateTo,
+                                        onSwitchTo = ::requestSwitchToPageMain,
+                                    )
 
-                                AppPage.WEBUI -> WebviewScreen(
-                                    uiPadding = barPadding,
-                                    pagePaddingHorizontal = pagePaddingHorizontal,
-                                    coreState = coreUiState.state,
-                                    topAppBarScrollBehavior = mainScrollBehavior,
-                                    webUiUrl = if (coreUiState.state == CoreState.RUNNING) {
-                                        webUiUrlProvider()
-                                    } else {
-                                        null
-                                    },
-                                    reloadToken = webUiReloadToken,
-                                    webView = webView,
-                                )
+                                    AppPage.WEBUI -> WebviewScreen(
+                                        uiPadding = barPadding,
+                                        pagePaddingHorizontal = pagePaddingHorizontal,
+                                        coreState = coreUiState.state,
+                                        topAppBarScrollBehavior = mainScrollBehavior,
+                                        webUiUrl = if (coreUiState.state == CoreState.RUNNING) {
+                                            webUiUrlProvider()
+                                        } else {
+                                            null
+                                        },
+                                        reloadToken = webUiReloadToken,
+                                        webView = webView,
+                                    )
 
-                                AppPage.RECENT_CHANGES -> RecentChangesScreen(
-                                    uiPadding = uiPadding,
-                                    pagePaddingHorizontal = pagePaddingHorizontal,
-                                    uiState = recentChangesUiState,
-                                    coreState = coreUiState.state,
-                                    topAppBarScrollBehavior = mainScrollBehavior,
-                                    onRefresh = recentChangesViewModel::refresh,
-                                )
+                                    AppPage.RECENT_CHANGES -> RecentChangesScreen(
+                                        uiPadding = uiPadding,
+                                        pagePaddingHorizontal = pagePaddingHorizontal,
+                                        uiState = recentChangesUiState,
+                                        coreState = coreUiState.state,
+                                        topAppBarScrollBehavior = mainScrollBehavior,
+                                        onRefresh = recentChangesViewModel::refresh,
+                                    )
+                                }
                             }
                         }
                     }
@@ -859,12 +869,8 @@ fun App(
 
             entry<AppRoute.Plain>(swipeDismiss = swipeBackDirection) { route ->
                 val currentPagePlain = route.page
-                // The WebUI page hosts a real Android view; recording the page content into a backdrop
-                // layer makes it blink on Android, so the blur is skipped for that page, exactly like
-                // the main bar backdrop above.
-                val plainBarBackdrop = rememberBarBackdrop(
-                    enabled = anyBarBlurEnabled && currentPagePlain != AppSubPage.MAIN_NONEXIST_NAVIGATOR_WEBUI,
-                )
+                val isWebUiPage = currentPagePlain == AppSubPage.MAIN_NONEXIST_NAVIGATOR_WEBUI
+                val plainBarBackdrop = rememberBarBackdrop(enabled = anyBarBlurEnabled)
                 val navigateBack = {
                     if (currentPagePlain == AppSubPage.DEVICE_ADD) {
                         editingDevice = null
@@ -1169,11 +1175,14 @@ fun App(
                             val subPagePadding = padding.withPageContentSpacing()
                             Box (
                                 modifier = Modifier
-                                    .barBackdropSource(plainBarBackdrop)
+                                    .barBackdropSource(plainBarBackdrop.takeUnless { isWebUiPage })
                                     .nestedScroll(
                                         plainScrollBehavior.nestedScrollConnection,
                                     )
                             ) {
+                                if (isWebUiPage && plainBarBackdrop != null) {
+                                    Box(Modifier.matchParentSize().barBackdropSource(plainBarBackdrop))
+                                }
                                 when (currentPagePlain) {
                                     AppSubPage.ABOUT -> {
                                         AboutScreen(

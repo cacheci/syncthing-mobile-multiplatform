@@ -307,6 +307,9 @@
     <string name="setting_disk_and_storage">Disk &amp; storage</string>
     <string name="setting_minimum_free_disk_space">Minimum free disk space</string>
     <string name="setting_open_webui">Open WebUI</string>
+    <string name="setting_gui_connection_mode">Connection mode</string>
+    <string name="setting_gui_connection_mode_unix">Unix Socket</string>
+    <string name="setting_gui_connection_mode_http">TCP</string>
     <string name="setting_port">Port</string>
     <string name="setting_authentication">Authentication</string>
     <string name="setting_authentication_summary">Sign in to the WebUI with a username and password.</string>
@@ -489,7 +492,6 @@
     <string name="device_error_device_limits_nonnegative">Connection count and rate limits must be non-negative integers</string>
     <string name="setting_error_discovery_address_required">Discovery address cannot be empty</string>
     <string name="setting_error_settings_not_loaded">Settings have not been loaded</string>
-    <string name="setting_error_default_listen_edit">Uncheck the default Relay entry before changing direct listening settings.</string>
     <string name="setting_error_webui_port_integer">WebUI port must be an integer</string>
     <string name="setting_error_webui_port_range">WebUI port must be between 1 and 65535</string>
     <string name="setting_error_device_name_required">Device name cannot be empty</string>

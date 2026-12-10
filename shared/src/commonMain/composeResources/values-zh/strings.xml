@@ -307,6 +307,9 @@
     <string name="setting_disk_and_storage">磁盘与存储</string>
     <string name="setting_minimum_free_disk_space">最低磁盘剩余空间</string>
     <string name="setting_open_webui">打开 WebUI</string>
+    <string name="setting_gui_connection_mode">连接模式</string>
+    <string name="setting_gui_connection_mode_unix">Unix Socket</string>
+    <string name="setting_gui_connection_mode_http">TCP</string>
     <string name="setting_port">端口</string>
     <string name="setting_authentication">身份验证</string>
     <string name="setting_authentication_summary">使用用户名和密码登录 WebUI。</string>
@@ -489,7 +492,6 @@
     <string name="device_error_device_limits_nonnegative">连接数和速率限制必须是非负整数</string>
     <string name="setting_error_discovery_address_required">Discovery 地址不能为空</string>
     <string name="setting_error_settings_not_loaded">设置尚未加载</string>
-    <string name="setting_error_default_listen_edit">更改直连监听设置前，请先取消勾选 default Relay 项。</string>
     <string name="setting_error_webui_port_integer">WebUI 端口必须是整数</string>
     <string name="setting_error_webui_port_range">WebUI 端口必须在 1 到 65535 之间</string>
     <string name="setting_error_device_name_required">设备名不能为空</string>

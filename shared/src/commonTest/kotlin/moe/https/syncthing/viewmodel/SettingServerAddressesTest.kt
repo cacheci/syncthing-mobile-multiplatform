@@ -2,6 +2,8 @@ package moe.https.syncthing.viewmodel
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import moe.https.syncthing.core.buildListenAddresses
+import moe.https.syncthing.core.isRelayOrDefaultAddress
 import moe.https.syncthing.ui.util.ListenAddressListItem
 
 class SettingServerAddressesTest {
@@ -38,11 +40,24 @@ class SettingServerAddressesTest {
             buildListenAddresses(
                 coreAddresses = listOf("default"),
                 generatedAddresses = listOf("tcp4://0.0.0.0:22000"),
-                relayAddresses = listOf(
-                    ListenAddressListItem(true, "default"),
-                    ListenAddressListItem(true, "relay://custom.example:22067"),
+                enabledRelayAddresses = listOf(
+                    "default",
+                    "relay://custom.example:22067",
                 ),
                 directListenChanged = false,
+            ),
+        )
+    }
+
+    @Test
+    fun editingDirectListenersReplacesDefaultAndKeepsItsRelay() {
+        assertEquals(
+            listOf("quic6://[::]:22000", "dynamic+https://relays.syncthing.net/endpoint"),
+            buildListenAddresses(
+                coreAddresses = listOf("default", "tcp://192.0.2.1:22000"),
+                generatedAddresses = listOf("quic6://[::]:22000", "default"),
+                enabledRelayAddresses = listOf("default"),
+                directListenChanged = true,
             ),
         )
     }
@@ -54,7 +69,7 @@ class SettingServerAddressesTest {
             buildListenAddresses(
                 coreAddresses = listOf("default", "tcp://192.0.2.1:22000"),
                 generatedAddresses = listOf("tcp4://0.0.0.0:22000"),
-                relayAddresses = listOf(ListenAddressListItem(false, "default")),
+                enabledRelayAddresses = emptyList(),
                 directListenChanged = false,
             ),
         )
@@ -67,7 +82,7 @@ class SettingServerAddressesTest {
             buildListenAddresses(
                 coreAddresses = listOf("tcp://192.0.2.1:22000", "relay://old.example:22067"),
                 generatedAddresses = listOf("tcp4://0.0.0.0:22000"),
-                relayAddresses = listOf(ListenAddressListItem(true, "relay://new.example:22067")),
+                enabledRelayAddresses = listOf("relay://new.example:22067"),
                 directListenChanged = false,
             ),
         )
@@ -85,9 +100,9 @@ class SettingServerAddressesTest {
             buildListenAddresses(
                 coreAddresses = coreAddresses,
                 generatedAddresses = listOf("tcp4://0.0.0.0:22000"),
-                relayAddresses = listOf(
-                    ListenAddressListItem(true, "relay://one.example:22067"),
-                    ListenAddressListItem(true, "dynamic+http://pool.example"),
+                enabledRelayAddresses = listOf(
+                    "relay://one.example:22067",
+                    "dynamic+http://pool.example",
                 ),
                 directListenChanged = false,
             ),

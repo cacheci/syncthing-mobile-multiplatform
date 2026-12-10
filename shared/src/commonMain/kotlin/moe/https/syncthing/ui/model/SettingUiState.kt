@@ -24,6 +24,7 @@ data class SettingUiState(
     val hasLoadedIgnoredItems: Boolean = false,
     val ignoredItemsErrorMessage: String? = null,
     val loadError: String? = null,
+    val guiUnixSocket: Boolean = true,
 )
 
 data class SettingFormState(

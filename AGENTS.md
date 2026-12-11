@@ -40,6 +40,15 @@
 - 新页面优先复用现有组件、状态模型和导航方式，并保持同类页面的事件命名与状态暴露
   方式一致。
 
+## 命名规范
+
+- **文件与类型对齐**：单主类文件应与主类/接口同名（`PascalCase`，如 `AppSettingsStorage.kt`、`AndroidBackupController.kt`）；平台实现以平台或存储机制作为前缀（如 `AndroidCoreController`、`SharedPreferencesAppSettingsStorage`、`NSUserDefaultsAppSettingsStorage`）。
+- **具名领域标识**：接口、参数、字段避免过于宽泛的 `id`、`source`、`controller`、`storage`、`runtime`，优先使用具名语义（如 `coreId`、`deviceId`、`folderId`、`sourceDeviceId`、`coreController`、`appSettingsStorage`、`coreRuntime`、`webUiEndpoint`）。
+- **ViewModel 与页面回调**：
+  - ViewModel 业务命令优先使用清晰的动宾短语（如 `startCore`、`refreshDevices`、`deleteFolder`、`updateAutoStartMode`、`requestBackupExport`）；外部选择器或系统结果回调使用 `onXxxSelected` / `onXxxChanged`（如 `onCoreImportSourceSelected`）。
+  - Composable 页面接收不可变 `*UiState` 与最小参数集的回调 lambda，不直接传入 `ViewModel` 实例；避免为透传默认参数引入无关字段，能直接传函数引用时避免多余的 `{ action() }` 包装。
+- **状态与事件**：页面持续状态统一暴露为 `uiState: StateFlow<*UiState>`（私有可变流为 `mutableUiState`）；一次性消息或副作用使用 `PendingMessages`、`SharedFlow` 或 `Channel`，不与持久状态混用。
+
 ## Kotlin 与 Compose 约定
 
 - 遵循 Kotlin 官方代码风格及仓库现有命名、格式和文件组织方式。
@@ -59,13 +68,28 @@
 - 不修改 `gradle/libs.versions.toml` 中的 Syncthing 版本或提交，除非同时核对并明确更新
   `third_party/syncthing` 子模块指针。
 
+## 测试规范
+
+- **单测只保留绝对必要**：优先覆盖高风险纯逻辑、配置合并与数据安全事务（如监听/发现地址合并、自动启动条件规范化与 Cron 解析、备份导入事务与失败回滚）；不为凑覆盖率编写琐碎或与实现细节强耦合的测试。
+- **断言不耦合本地化文案**：异常与提示类测试应断言结构化状态、异常类型、诊断信息（`CoreMessage.diagnostic()`）或异常链（`cause` / `suppressedExceptions`），避免断言具体中文/英文界面文案。
+- **测试源集与验证命令**：
+  - 共享业务逻辑单测放入 `shared/src/commonTest`（`shared/build.gradle.kts` 已启用 `withHostTest {}`），运行 `./gradlew :shared:testAndroidHostTest`。
+  - Android 专属 JVM 单测放入 `androidApp/src/test`，运行 `./gradlew :androidApp:testDebugUnitTest`。
+  - Android 冒烟测试放入 `androidApp/src/androidTest`，**总数严格控制在 5 个以内**，仅验证应用初始化、主界面启动、核心存储读写与关键入口可用性等低抖动路径，不依赖外网或外部设备；至少通过 `./gradlew :androidApp:compileDebugAndroidTestKotlin` 验证编译，真机运行使用 `connectedDebugAndroidTest`。
+
+## Commit 规范
+
+- 使用 Conventional Commits 格式，英文小写祈使句：`<type>[(<scope>)]: <short summary>`，标题简明扼要、末尾不加句号。
+- 常用 `type`：`feat`、`fix`、`refactor`、`ui`、`core`、`test`、`style`、`docs`、`chore`、`deps`、`wkfl`。
+- `.github/workflows/alpha-preview.yml` 生成 Release Notes 时会自动忽略 `chore`、`wkfl`、`deps` 前缀的提交；面向用户的变更不要使用这三类前缀，纯构建/依赖/工作流维护应正确归类。
+- 更新依赖使用: `build(deps): bump <lib> from *** to ***`，修复依赖使用 `deps(<lib>): xxx`。
+- 保持单次提交职责单一（重构、功能、测试整理尽量拆分提交）；重命名文件时确认同时暂存新旧路径以保留 Git rename 记录。
+
 ## 验证
 
 - 修改后先检查精确 diff，确认没有格式化或改动无关文件。
 - 根据影响范围选择最小验证任务；不要用完整 Release 构建代替局部验证。
 - 未经请求或确认，不要在修改完成后直接编译、安装或运行应用。
-- 新增或修改可测试的共享业务逻辑时，在 `shared/src/commonTest` 添加聚焦测试；平台逻辑放入
-  对应平台测试源集。
 - 如果缺少适用测试、环境依赖不齐或验证未执行，交付时如实说明，不声称已经通过。
 
 ## 交付要求

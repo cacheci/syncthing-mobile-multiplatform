@@ -30,6 +30,7 @@ kotlin {
         minSdk = 25
 
         androidResources.enable = true
+        withHostTest {}
 
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_21)

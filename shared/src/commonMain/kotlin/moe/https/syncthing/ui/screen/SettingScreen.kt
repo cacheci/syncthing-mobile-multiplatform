@@ -855,7 +855,6 @@ internal fun SettingConnectionScreen(
     updateGlobalDiscoveryEnabled: (Boolean) -> Unit,
     updateAnnounceLanAddresses: (Boolean) -> Unit,
     updateLocalDiscoveryEnabled: (Boolean) -> Unit,
-    updateAddressProtocolStack: (SettingProtocolStack) -> Unit,
     updateNatEnabled: (Boolean) -> Unit,
     updateRelaysEnabled: (Boolean) -> Unit,
     pagePaddingHorizontal: Dp,
@@ -1010,17 +1009,6 @@ internal fun SettingConnectionScreen(
         }
 
         SmallTitleCard(title = stringResource(Res.string.setting_network)) {
-            OverlayDropdownPreference(
-                title = stringResource(Res.string.setting_protocol_stack),
-                summary = stringResource(Res.string.setting_connection_protocol_stack),
-                items = SettingProtocolStack.entries.map { it.localizedDisplayName() },
-                selectedIndex = uiState.addressProtocolStack.ordinal,
-                enabled = settingEditable,
-                onSelectedIndexChange = { index ->
-                    updateAddressProtocolStack(SettingProtocolStack.entries[index])
-                },
-                onExpandedChange = {},
-            )
             InfoSwitch(
                 title = stringResource(Res.string.setting_nat_traversal),
                 summary = stringResource(Res.string.setting_nat_traversal_summary),
@@ -1147,10 +1135,9 @@ internal fun SettingEditListenScreen(
     val scrollBehavior = MiuixScrollBehavior()
 
     val settingEnabled = uiState.settingRaw != null && !uiState.isLoading && !uiState.isSaving
-    val isSettingProtocolStackCustom = uiState.addressProtocolStack == SettingProtocolStack.CUSTOM
 
     var currentRelay by remember { mutableStateOf(uiState.listenAddressSetting.relays.toList()) }
-    var currentProtocolStack by remember { mutableStateOf(uiState.actualListenStack.ordinal) }
+    var currentProtocolStack by remember(uiState.actualListenStack) { mutableStateOf(uiState.actualListenStack.ordinal) }
     var currentTCP by remember { mutableStateOf(uiState.listenAddressSetting.tcp) }
     var currentQUIC by remember { mutableStateOf(uiState.listenAddressSetting.quic) }
 
@@ -1210,7 +1197,7 @@ internal fun SettingEditListenScreen(
                         summary = stringResource(Res.string.setting_listen_protocol_stack),
                         items = UriProtocolStack.entries.map { it.localizedDisplayName() },
                         selectedIndex = currentProtocolStack,
-                        enabled = settingEnabled && isSettingProtocolStackCustom,
+                        enabled = settingEnabled,
                         onSelectedIndexChange = { index ->
                             currentProtocolStack = index
                         },

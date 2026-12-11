@@ -82,7 +82,7 @@ class CoreRuntime(
     )
     @Volatile
     private var activeGuiHost = preferences.getString(KEY_RUNNING_GUI_HOST, null)
-        ?: loadProtocolStack().guiListenAddress
+        ?: "localhost"
     // The running Core can still use its previous GUI port while a change awaits restart.
     @Volatile
     private var activeGuiPort = preferences.getInt(KEY_RUNNING_GUI_PORT, configuredGuiPort())
@@ -494,7 +494,7 @@ class CoreRuntime(
     override suspend fun loadSetting(): SettingSnapshot = withContext(Dispatchers.IO) {
         processMutex.withLock { readSettingSnapshot() }.let { snapshot ->
             snapshot.copy(configuration = snapshot.configuration.copy(
-                guiListenAddress = loadProtocolStack().guiListenAddress,
+                guiListenAddress = "localhost",
                 guiAuthenticationEnabled = managedGuiAuthenticationEnabled,
                 guiUser = managedGuiCredentials.username,
                 guiPasswordConfigured = true,
@@ -980,7 +980,7 @@ class CoreRuntime(
         val apiKey = preferences.getString(KEY_API_KEY, null)
             ?: throw LocalizedIOException(CoreMessage(CoreMessageKey.REST_API_KEY_MISSING))
         val guiAddress = formatGuiAddress(
-            loadProtocolStack().guiListenAddress,
+            "localhost",
             configuredGuiPort(),
         )
         val configuredGuiUseTls = configuredGuiUseTls()
@@ -1036,7 +1036,7 @@ class CoreRuntime(
         val core = executable ?: coreRegistry.resolveSelected()
         homeDirectory.mkdirs()
         val logs = File(applicationContext.filesDir, "logs").apply { mkdirs() }
-        val guiAddress = formatGuiAddress(loadProtocolStack().guiListenAddress, configuredGuiPort())
+        val guiAddress = formatGuiAddress("localhost", configuredGuiPort())
         val guiUseTls = configuredGuiUseTls()
         val redirectedProcess = ProcessBuilder(
             core.file.absolutePath,
@@ -1785,13 +1785,6 @@ class CoreRuntime(
     private fun loadGuiUnixSocket(): Boolean =
         appSettingsStorage.getBoolean(AppSettingsStorage.KEY_GUI_UNIX_SOCKET, true)
 
-    private fun loadProtocolStack(): SettingProtocolStack =
-        appSettingsStorage.getString(AppSettingsStorage.KEY_PROTOCOL_STACK)
-            ?.let { storedValue ->
-                SettingProtocolStack.entries.firstOrNull { it.name == storedValue }
-            }
-            ?: SettingProtocolStack.DUAL
-
     private fun rememberedLocalDeviceId(): String? =
         preferences.getString(KEY_LOCAL_DEVICE_ID, null)?.takeIf(String::isNotBlank)
 
@@ -1806,7 +1799,7 @@ class CoreRuntime(
         ?: throw LocalizedIOException(CoreMessage(CoreMessageKey.REST_LOCAL_DEVICE_ID_MISSING))
 
     internal fun reconcileImportedConfiguration() {
-        activeGuiHost = loadProtocolStack().guiListenAddress
+        activeGuiHost = "localhost"
         activeGuiPort = configuredGuiPort()
         activeGuiUseTls = configuredGuiUseTls()
         activeGuiCertificate = null

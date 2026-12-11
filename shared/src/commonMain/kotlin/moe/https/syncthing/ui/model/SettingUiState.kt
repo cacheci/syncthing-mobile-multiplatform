@@ -47,7 +47,6 @@ data class SettingUiState(
         relays = emptyList(),
     ),
     val discoveryAddresses: List<ListenAddressListItem> = emptyList(),
-    val addressProtocolStack: SettingProtocolStack = SettingProtocolStack.DUAL,
     val actualListenStack: UriProtocolStack = UriProtocolStack.DUAL,
     val discoveryServerPingStates: Map<String, DiscoveryServerPingState> = emptyMap(),
 )

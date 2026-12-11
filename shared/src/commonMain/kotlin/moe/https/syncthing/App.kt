@@ -1432,7 +1432,6 @@ fun App(
                                             updateLocalDiscoveryEnabled = {
                                                 settingViewModel.updateSettingForm(localDiscoveryEnabled = it)
                                             },
-                                            updateAddressProtocolStack = settingViewModel::updateAddressProtocolStack,
                                             updateNatEnabled = {
                                                 settingViewModel.updateSettingForm(natEnabled = it)
                                             },

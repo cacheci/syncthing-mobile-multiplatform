@@ -66,11 +66,7 @@ class SettingViewModel(
     private var disabledRelayAddresses = savedListenSetting.relays.filterNot { it.enabled }
     private var disabledDiscoveryAddresses = loadSavedDiscoverySetting().filterNot { it.enabled }
     private val initialListenSetting = savedListenSetting.copy(relays = emptyList())
-    private val initialProtocolStack = loadAddressProtocolStack()
-    private val initialActualListenStack = resolveActualListenStack(
-        protocolStack = initialProtocolStack,
-        customListenStack = initialListenSetting.stackPrefer,
-    )
+    private val initialActualListenStack = initialListenSetting.stackPrefer
     private val mutableUiState = MutableStateFlow(
         SettingUiState(
             guiUnixSocket = loadGuiUnixSocket(),
@@ -78,7 +74,6 @@ class SettingViewModel(
             autoStartCondition = loadAutoStartCondition(appSettingsStorage),
             listenAddressSetting = initialListenSetting,
             discoveryAddresses = emptyList(),
-            addressProtocolStack = initialProtocolStack,
             actualListenStack = initialActualListenStack,
         ),
     )
@@ -109,7 +104,6 @@ class SettingViewModel(
     private var confirmedListenSetting = initialListenSetting
     private var confirmedDiscoveryAddresses = emptyList<ListenAddressListItem>()
     private var confirmedActualListenStack = initialActualListenStack
-    private var confirmedProtocolStack = initialProtocolStack
     private var desiredGuiTheme: SettingConfiguration.GuiTheme? = null
 
     init {
@@ -151,7 +145,6 @@ class SettingViewModel(
             listen = mergeListenSetting(confirmedListenSetting, state.listenAddressSetting, saveFields)
                 .let { it.copy(relays = it.relays.toList()) },
             listenStack = if (SettingSaveField.LISTEN_STACK in saveFields) state.actualListenStack else confirmedActualListenStack,
-            protocolStack = if (SettingSaveField.PROTOCOL_STACK in saveFields) state.addressProtocolStack else confirmedProtocolStack,
             discovery = if (SettingSaveField.DISCOVERY_SERVERS in saveFields) state.discoveryAddresses.toList() else emptyList(),
             guiTlsFiles = guiTlsFiles.mapValues { (_, content) -> content.copyOf() },
         )
@@ -170,9 +163,7 @@ class SettingViewModel(
             if (before.stackPrefer != listenAddressSetting.stackPrefer) add(SettingSaveField.LISTEN_STACK)
             if (before.relays != listenAddressSetting.relays) add(SettingSaveField.RELAY_SERVERS)
         }
-        val nextListenStack = if (SettingSaveField.LISTEN_STACK in fields &&
-            currentState.addressProtocolStack == SettingProtocolStack.CUSTOM
-        ) {
+        val nextListenStack = if (SettingSaveField.LISTEN_STACK in fields) {
             listenAddressSetting.stackPrefer
         } else {
             currentState.actualListenStack
@@ -193,26 +184,6 @@ class SettingViewModel(
         requestSave(setOf(SettingSaveField.DISCOVERY_SERVERS))
     }
 
-    fun updateAddressProtocolStack(stack: SettingProtocolStack) {
-        val currentState = mutableUiState.value
-        if (!canEditSetting() || stack == currentState.addressProtocolStack) return
-        val nextListenStack = resolveActualListenStack(stack, currentState.listenAddressSetting.stackPrefer)
-        mutableUiState.update {
-            it.copy(
-                addressProtocolStack = stack,
-                actualListenStack = nextListenStack,
-                formState = it.formState.copy(guiListenAddress = stack.guiListenAddress),
-            )
-        }
-        requestSave(
-            setOf(
-                SettingSaveField.GUI_LISTEN_ADDRESS,
-                SettingSaveField.PROTOCOL_STACK,
-                SettingSaveField.LISTEN_STACK,
-            ),
-        )
-    }
-
     private fun loadGuiUnixSocket(): Boolean =
         appSettingsStorage.getBoolean(AppSettingsStorage.KEY_GUI_UNIX_SOCKET, true)
 
@@ -222,23 +193,6 @@ class SettingViewModel(
                 AutoStartModeType.entries.firstOrNull { it.name == storedValue }
             }
             ?: AutoStartModeType.DISABLED
-
-    private fun loadAddressProtocolStack(): SettingProtocolStack =
-        appSettingsStorage.getString(AppSettingsStorage.KEY_PROTOCOL_STACK)
-            ?.let { storedValue ->
-                SettingProtocolStack.entries.firstOrNull { it.name == storedValue }
-            }
-            ?: SettingProtocolStack.DUAL
-
-    private fun resolveActualListenStack(
-        protocolStack: SettingProtocolStack,
-        customListenStack: UriProtocolStack,
-    ): UriProtocolStack = when (protocolStack) {
-        SettingProtocolStack.CUSTOM -> customListenStack
-        SettingProtocolStack.IPV4 -> UriProtocolStack.IPV4
-        SettingProtocolStack.IPV6 -> UriProtocolStack.IPV6
-        SettingProtocolStack.DUAL -> UriProtocolStack.DUAL
-    }
 
     fun setGuiUnixSocket(enabled: Boolean) {
         if (mutableUiState.value.guiUnixSocket == enabled) return
@@ -817,10 +771,6 @@ class SettingViewModel(
                 Json.encodeToString(disabledDiscoveryAddresses.trim()),
             )
         }
-        if (SettingSaveField.PROTOCOL_STACK in fields) {
-            confirmedProtocolStack = request.protocolStack
-            appSettingsStorage.putString(AppSettingsStorage.KEY_PROTOCOL_STACK, confirmedProtocolStack.name)
-        }
     }
 
     private fun applyConfirmedSnapshot(snapshot: SettingSnapshot) {
@@ -855,11 +805,6 @@ class SettingViewModel(
             } else {
                 state.discoveryAddresses
             }
-            val nextProtocolStack = if (SettingSaveField.PROTOCOL_STACK !in fields) {
-                confirmedProtocolStack
-            } else {
-                state.addressProtocolStack
-            }
             val nextListenStack = if (SettingSaveField.LISTEN_STACK !in fields) {
                 confirmedActualListenStack
             } else {
@@ -870,7 +815,6 @@ class SettingViewModel(
                 formState = form,
                 listenAddressSetting = nextListen,
                 discoveryAddresses = nextDiscovery,
-                addressProtocolStack = nextProtocolStack,
                 actualListenStack = nextListenStack,
             )
         }

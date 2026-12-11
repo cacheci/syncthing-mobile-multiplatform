@@ -39,7 +39,6 @@ internal enum class SettingSaveField {
     LISTEN_STACK,
     RELAY_SERVERS,
     DISCOVERY_SERVERS,
-    PROTOCOL_STACK,
     TLS_CERTIFICATE,
     TLS_PRIVATE_KEY,
 }
@@ -50,7 +49,6 @@ internal data class SettingSaveRequest(
     val form: SettingFormState,
     val listen: ListenAddressSetting,
     val listenStack: UriProtocolStack,
-    val protocolStack: SettingProtocolStack,
     val discovery: List<ListenAddressListItem>,
     val guiTlsFiles: Map<GuiTlsFile, ByteArray> = emptyMap(),
 )

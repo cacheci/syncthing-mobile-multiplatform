@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +24,10 @@ internal fun CoreWebUi(
     coreRuntime: CoreRuntime,
     webUiEndpoint: String,
     reloadToken: Int,
-    onScroll: (deltaY: Float, isAtTop: Boolean) -> Unit,
+    topInset: Dp,
+    bottomInset: Dp,
+    initialScrollY: Dp,
+    onScrollYChanged: (Int) -> Unit,
     modifier: Modifier,
 ) {
     var session by remember(webUiEndpoint, reloadToken) { mutableStateOf<WebUiSession?>(null) }
@@ -60,7 +64,10 @@ internal fun CoreWebUi(
             password = active.credentials?.second.orEmpty(),
             isGuiCertificateTrusted = coreRuntime::isGuiCertificateTrusted,
             reloadToken = reloadToken,
-            onScroll = onScroll,
+            topInset = topInset,
+            bottomInset = bottomInset,
+            initialScrollY = initialScrollY,
+            onScrollYChanged = onScrollYChanged,
             modifier = modifier,
             initialHeaders = active.headers,
         )

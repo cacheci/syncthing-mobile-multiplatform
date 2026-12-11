@@ -246,8 +246,17 @@ class MainActivity : ComponentActivity() {
                 openAppDetailsSettings = ::openAppDetailsSettings,
                 scannedDeviceId = scannedDeviceId,
                 provideWebUiEndpoint = applicationState.coreRuntime::provideWebUiEndpoint,
-                renderCoreWebUi = { webUiEndpoint, reloadToken, onScroll, modifier ->
-                    CoreWebUi(applicationState.coreRuntime, webUiEndpoint, reloadToken, onScroll, modifier)
+                renderCoreWebUi = { webUiEndpoint, reloadToken, topInset, bottomInset, initialScrollY, onScrollYChanged, modifier ->
+                    CoreWebUi(
+                        coreRuntime = applicationState.coreRuntime,
+                        webUiEndpoint = webUiEndpoint,
+                        reloadToken = reloadToken,
+                        topInset = topInset,
+                        bottomInset = bottomInset,
+                        initialScrollY = initialScrollY,
+                        onScrollYChanged = onScrollYChanged,
+                        modifier = modifier,
+                    )
                 },
             )
         }

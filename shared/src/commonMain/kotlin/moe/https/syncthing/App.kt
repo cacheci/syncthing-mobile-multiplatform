@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -219,7 +220,10 @@ fun App(
     renderCoreWebUi: @Composable (
         webUiEndpoint: String,
         reloadToken: Int,
-        onScroll: (deltaY: Float, isAtTop: Boolean) -> Unit,
+        topInset: Dp,
+        bottomInset: Dp,
+        initialScrollY: Dp,
+        onScrollYChanged: (Int) -> Unit,
         modifier: Modifier,
     ) -> Unit,
 ) {
@@ -1471,7 +1475,6 @@ fun App(
                                     AppSubPage.MAIN_NONEXIST_NAVIGATOR_WEBUI ->  WebviewScreen(
                                         uiPadding = padding,
                                         pagePaddingHorizontal = pagePaddingHorizontal,
-                                        webViewBottomSpacing = 20.dp,
                                         coreState = coreUiState.state,
                                         topAppBarScrollBehavior = plainScrollBehavior,
                                         webUiEndpoint = if (coreUiState.state == CoreState.RUNNING) {

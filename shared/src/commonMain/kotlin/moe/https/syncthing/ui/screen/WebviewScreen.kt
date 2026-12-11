@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import moe.https.syncthing.core.CoreState
@@ -39,39 +39,49 @@ internal fun WebviewScreen(
     renderCoreWebUi: @Composable (
         webUiEndpoint: String,
         reloadToken: Int,
-        onScroll: (deltaY: Float, isAtTop: Boolean) -> Unit,
+        topInset: Dp,
+        bottomInset: Dp,
+        initialScrollY: Dp,
+        onScrollYChanged: (Int) -> Unit,
         modifier: Modifier,
     ) -> Unit,
     modifier: Modifier = Modifier,
     uiPadding: PaddingValues,
     pagePaddingHorizontal: Dp,
-    webViewBottomSpacing: Dp = 8.dp,
 ) {
     if (coreState == CoreState.RUNNING && webUiEndpoint != null) {
-        LaunchedEffect(webUiEndpoint, topAppBarScrollBehavior) {
-            topAppBarScrollBehavior.state.heightOffset = 0f
-            topAppBarScrollBehavior.state.contentOffset = 0f
+        val density = LocalDensity.current
+        // Keep the top inset fixed to the expanded TopAppBar height so scrolling never resizes or shifts the WebView.
+        val expandedTopPadding = with(density) {
+            val currentTopPx = uiPadding.calculateTopPadding().toPx()
+            val heightOffsetPx = topAppBarScrollBehavior.state.heightOffset
+            (currentTopPx - heightOffsetPx).coerceAtLeast(currentTopPx).toDp()
         }
-        val onScroll = remember(topAppBarScrollBehavior) {
-            { deltaY: Float, isAtTop: Boolean ->
+        val initialScrollY = remember(webUiEndpoint, reloadToken, topAppBarScrollBehavior) {
+            with(density) {
+                (-topAppBarScrollBehavior.state.heightOffset).coerceAtLeast(0f).toDp()
+            }
+        }
+        val onScrollYChanged = remember(topAppBarScrollBehavior) {
+            { scrollY: Int ->
                 val state = topAppBarScrollBehavior.state
-                if (isAtTop) {
-                    state.heightOffset = 0f
-                    state.contentOffset = 0f
+                val limit = state.heightOffsetLimit
+                state.heightOffset = if (limit < 0f) {
+                    (-scrollY.toFloat()).coerceIn(limit, 0f)
                 } else {
-                    state.heightOffset -= deltaY
-                    state.contentOffset -= deltaY
+                    0f
                 }
+                state.contentOffset = -scrollY.toFloat()
             }
         }
         renderCoreWebUi(
-            webUiEndpoint, reloadToken, onScroll,
-            modifier
-                .fillMaxSize()
-                .padding(
-                    top = uiPadding.calculateTopPadding(),
-                    bottom = uiPadding.calculateBottomPadding() + webViewBottomSpacing,
-                )
+            webUiEndpoint,
+            reloadToken,
+            expandedTopPadding,
+            uiPadding.calculateBottomPadding() + 16.dp,
+            initialScrollY,
+            onScrollYChanged,
+            modifier.fillMaxSize(),
         )
         return
     }

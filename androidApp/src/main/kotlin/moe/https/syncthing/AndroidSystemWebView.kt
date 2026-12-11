@@ -1,6 +1,7 @@
 package moe.https.syncthing
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -35,10 +36,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.core.net.toUri
+import kotlin.math.roundToInt
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -48,7 +51,10 @@ internal fun AndroidSystemWebView(
     password: String,
     isGuiCertificateTrusted: (ByteArray) -> Boolean,
     reloadToken: Int,
-    onScroll: (deltaY: Float, isAtTop: Boolean) -> Unit,
+    topInset: Dp,
+    bottomInset: Dp,
+    initialScrollY: Dp,
+    onScrollYChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
     initialHeaders: Map<String, String> = emptyMap(),
 ) {
@@ -56,7 +62,14 @@ internal fun AndroidSystemWebView(
         var webView by remember { mutableStateOf<WebView?>(null) }
         var canGoBack by remember { mutableStateOf(false) }
         val appliedReloadToken = remember { intArrayOf(reloadToken) }
-        val currentOnScroll by rememberUpdatedState(onScroll)
+        val topInsetDp = topInset.value.roundToInt().coerceAtLeast(0)
+        val bottomInsetDp = bottomInset.value.roundToInt().coerceAtLeast(0)
+        val initialScrollDp = initialScrollY.value.roundToInt().coerceAtLeast(0)
+        val appliedInsetsDp = remember { intArrayOf(-1, -1) }
+        val currentTopInsetDp by rememberUpdatedState(topInsetDp)
+        val currentBottomInsetDp by rememberUpdatedState(bottomInsetDp)
+        val currentInitialScrollDp by rememberUpdatedState(initialScrollDp)
+        val currentOnScrollYChanged by rememberUpdatedState(onScrollYChanged)
         val currentIsGuiCertificateTrusted by rememberUpdatedState(isGuiCertificateTrusted)
         val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
@@ -117,6 +130,7 @@ internal fun AndroidSystemWebView(
                 }
                 val systemWebView = WebView(context).apply {
                     setBackgroundColor(Color.TRANSPARENT)
+                    overScrollMode = View.OVER_SCROLL_NEVER
                     settings.apply {
                         javaScriptEnabled = true
                         domStorageEnabled = true
@@ -127,11 +141,8 @@ internal fun AndroidSystemWebView(
                         setSupportMultipleWindows(false)
                     }
                     CookieManager.getInstance().setAcceptCookie(true)
-                    setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-                        currentOnScroll(
-                            (scrollY - oldScrollY).toFloat(),
-                            scrollY == 0,
-                        )
+                    setOnScrollChangeListener { _, _, scrollY, _, _ ->
+                        currentOnScrollYChanged(scrollY)
                     }
                     webChromeClient = object : WebChromeClient() {
                         override fun onProgressChanged(view: WebView?, newProgress: Int) {
@@ -144,9 +155,24 @@ internal fun AndroidSystemWebView(
                             canGoBack = view?.canGoBack() == true
                         }
 
+                        override fun onPageCommitVisible(view: WebView?, url: String?) {
+                            view?.applyWebUiInsets(
+                                topInsetDp = currentTopInsetDp,
+                                bottomInsetDp = currentBottomInsetDp,
+                                initialScrollDp = currentInitialScrollDp,
+                            )
+                        }
+
                         override fun onPageFinished(view: WebView?, url: String?) {
                             progress.visibility = View.GONE
                             canGoBack = view?.canGoBack() == true
+                            view?.applyWebUiInsets(
+                                topInsetDp = currentTopInsetDp,
+                                bottomInsetDp = currentBottomInsetDp,
+                                initialScrollDp = currentInitialScrollDp,
+                            )
+                            appliedInsetsDp[0] = currentTopInsetDp
+                            appliedInsetsDp[1] = currentBottomInsetDp
                         }
 
                         override fun shouldOverrideUrlLoading(
@@ -254,10 +280,15 @@ internal fun AndroidSystemWebView(
                 container
             },
             update = {
-                when {
-                    appliedReloadToken[0] != reloadToken -> webView?.reload()
+                if (appliedReloadToken[0] != reloadToken) {
+                    webView?.reload()
+                    appliedReloadToken[0] = reloadToken
                 }
-                appliedReloadToken[0] = reloadToken
+                if (appliedInsetsDp[0] != topInsetDp || appliedInsetsDp[1] != bottomInsetDp) {
+                    webView?.applyWebUiInsets(topInsetDp, bottomInsetDp)
+                    appliedInsetsDp[0] = topInsetDp
+                    appliedInsetsDp[1] = bottomInsetDp
+                }
             },
             onRelease = {
                 webView?.apply {
@@ -306,5 +337,31 @@ private fun Uri.effectivePort(): Int = when {
     else -> 80
 }
 
-private fun Int.dp(context: android.content.Context): Int =
+private fun Int.dp(context: Context): Int =
     (this * context.resources.displayMetrics.density).toInt()
+
+private fun WebView.applyWebUiInsets(
+    topInsetDp: Int,
+    bottomInsetDp: Int,
+    initialScrollDp: Int = 0,
+) {
+    val script = """
+        (function() {
+            var id = 'syncthing-android-insets';
+            var style = document.getElementById(id);
+            if (!style) {
+                style = document.createElement('style');
+                style.id = id;
+                (document.head || document.documentElement).appendChild(style);
+            }
+            style.textContent =
+                'html, body { min-height: 100%; overscroll-behavior-y: none; }' +
+                'body { padding-top: ${topInsetDp}px !important; padding-bottom: ${bottomInsetDp}px !important; box-sizing: border-box; }' +
+                '.modal { padding-top: ${topInsetDp}px !important; padding-bottom: ${bottomInsetDp}px !important; }';
+            if (${initialScrollDp} > 0 && window.scrollY === 0) {
+                window.scrollTo(0, ${initialScrollDp});
+            }
+        })();
+    """.trimIndent()
+    evaluateJavascript(script, null)
+}

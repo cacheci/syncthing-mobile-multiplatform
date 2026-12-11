@@ -79,7 +79,7 @@ private fun IosApp(appSettingsStorage: NSUserDefaultsAppSettingsStorage) {
             openAppDetailsSettings = ::openApplicationSettings,
             scannedDeviceId = "",
             provideWebUiEndpoint = { "" },
-            renderCoreWebUi = { _, _, _, modifier ->
+            renderCoreWebUi = { _, _, _, _, _, _, modifier ->
                 Box(modifier = modifier.fillMaxSize())
             },
         )

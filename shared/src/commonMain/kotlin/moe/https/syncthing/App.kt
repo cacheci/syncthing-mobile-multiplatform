@@ -1,12 +1,15 @@
 package moe.https.syncthing
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import kotlin.math.abs
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -251,7 +254,6 @@ fun App(
     )
     val initialMainPage = remember { mainUiState.defaultBottomBarPage }
     var currentPageMain by remember { mutableStateOf(initialMainPage) }
-    var requestedPageMain by remember { mutableStateOf<AppPage?>(null) }
     var initialMainPageRefreshRequested by remember { mutableStateOf(false) }
     var existingDevice by remember { mutableStateOf<SyncthingDevice?>(null) }
     var pendingDevice by remember { mutableStateOf<SyncthingPendingDevice?>(null) }
@@ -279,8 +281,26 @@ fun App(
         }
         else -> null
     }
-    val mainScrollBehavior = MiuixScrollBehavior()
-    val plainScrollBehavior = MiuixScrollBehavior()
+    val mainScrollBehaviors = AppPage.entries.associateWith { MiuixScrollBehavior() }
+    var pendingTopBarTransition by remember { mutableStateOf<Pair<AppPage, Float>?>(null) }
+
+    LaunchedEffect(pendingTopBarTransition) {
+        val (targetPage, targetOffset) = pendingTopBarTransition ?: return@LaunchedEffect
+        val targetState = mainScrollBehaviors.getValue(targetPage).state
+        val startOffset = targetState.heightOffset
+        if (abs(startOffset - targetOffset) > 0.5f) {
+            animate(
+                initialValue = startOffset,
+                targetValue = targetOffset,
+                animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+            ) { value, _ ->
+                targetState.heightOffset = value
+            }
+        } else {
+            targetState.heightOffset = targetOffset
+        }
+        pendingTopBarTransition = null
+    }
 
     LaunchedEffect(
         lifecycleOwner,
@@ -359,6 +379,7 @@ fun App(
     }
 
     fun navigateToAppSubPage(page: AppSubPage) {
+        if ((navController.backStack.lastOrNull() as? AppRoute.Plain)?.page == page) return
         navController.push(AppRoute.Plain(page))
     }
 
@@ -392,38 +413,7 @@ fun App(
         }
     }
 
-    LaunchedEffect(
-        requestedPageMain,
-        visibleBottomBarPages,
-        coreUiState.state,
-        devicesUiState.isLoading,
-        foldersUiState.isLoading,
-        recentChangesUiState.isLoading,
-        settingUiState.isLoading,
-        logUiState.isLoading,
-    ) {
-        // A page switch is a one-shot request: it is dropped as soon as it is dispatched, so later
-        // loading or core-state changes cannot replay the same navigation.
-        val targetPage = requestedPageMain
-        if (targetPage != null) {
-            val ready = when (targetPage) {
-                AppPage.DEVICES -> !devicesUiState.isLoading
-                AppPage.FOLDERS -> !foldersUiState.isLoading
-                AppPage.RECENT_CHANGES -> !recentChangesUiState.isLoading
-                AppPage.SETTINGS -> !settingUiState.isLoading
-                else -> true
-            }
-
-            if (ready) {
-                requestedPageMain = null
-                if (targetPage in visibleBottomBarPages) {
-                    currentPageMain = targetPage
-                } else {
-                    navigateToAppSubPage(targetPage.plainSubPage())
-                }
-            }
-        }
-
+    LaunchedEffect(coreUiState.state) {
         if (coreUiState.state != CoreState.RUNNING) {
             settingViewModel.onCoreUnavailable()
         }
@@ -541,15 +531,40 @@ fun App(
         text = { if (it == GuiTlsFile.CERTIFICATE) certificateSelectedMessage else privateKeySelectedMessage },
     )
 
-    fun switchToAppPage( targetPage: AppPage ) {
-        // Dispatching the switch is left to the effect below: it waits for the target page data and
-        // opens a plain page when the target is not visible in the bottom bar.
-        requestedPageMain = targetPage
+    fun switchToAppPage(targetPage: AppPage) {
+        if (targetPage in visibleBottomBarPages) {
+            if (currentPageMain != targetPage) {
+                val fromOffset = mainScrollBehaviors.getValue(currentPageMain).state.heightOffset
+                val targetState = mainScrollBehaviors.getValue(targetPage).state
+                val savedTargetOffset = targetState.heightOffset
+                if (abs(fromOffset - savedTargetOffset) > 0.5f) {
+                    targetState.heightOffset = fromOffset
+                    pendingTopBarTransition = targetPage to savedTargetOffset
+                } else {
+                    pendingTopBarTransition = null
+                }
+                currentPageMain = targetPage
+            }
+        } else {
+            navigateToAppSubPage(targetPage.plainSubPage())
+        }
 
         when (targetPage) {
-            AppPage.DEVICES -> devicesViewModel.refreshDevices()
-            AppPage.FOLDERS -> foldersViewModel.refreshFolders()
-            AppPage.RECENT_CHANGES -> recentChangesViewModel.refreshRecentChanges()
+            AppPage.DEVICES -> if (devicesUiState.hasLoaded) {
+                devicesViewModel.refreshInBackground()
+            } else {
+                devicesViewModel.refreshDevices()
+            }
+            AppPage.FOLDERS -> if (foldersUiState.hasLoaded) {
+                foldersViewModel.refreshInBackground()
+            } else {
+                foldersViewModel.refreshFolders()
+            }
+            AppPage.RECENT_CHANGES -> if (recentChangesUiState.hasLoaded) {
+                recentChangesViewModel.refreshInBackground()
+            } else {
+                recentChangesViewModel.refreshRecentChanges()
+            }
             AppPage.SETTINGS -> settingViewModel.refreshSettings()
             AppPage.CORE, AppPage.WEBUI -> Unit
         }
@@ -584,20 +599,25 @@ fun App(
             effects = NavDisplayEffects(blockInputDuringTransition = true),
         ) {
             entry<AppRoute.Main> {
+                val currentMainScrollBehavior = mainScrollBehaviors.getValue(currentPageMain)
                 Scaffold(
                     topBar = {
-                        AnimatedContent(
-                            targetState = currentPageMain,
-                            transitionSpec = { fadeIn(tween(durationMillis = 160)) togetherWith fadeOut(tween(durationMillis = 160)) },
-                            label = "MainTopAppBarTransition",
-                        ) { page ->
-                            AdaptiveTopAppBar(
-                                title = page.localizedTitle(),
-                                showTopAppBar = true,
-                                scrollBehavior = mainScrollBehavior,
-                                backdrop = mainBarBackdrop.takeIf { mainUiState.topBarBlurEnabled },
-                                actions = {
-                                    if (page == AppPage.DEVICES && coreUiState.state == CoreState.RUNNING) {
+                        AdaptiveTopAppBar(
+                            title = currentPageMain.localizedTitle(),
+                            showTopAppBar = true,
+                            scrollBehavior = currentMainScrollBehavior,
+                            backdrop = mainBarBackdrop.takeIf { mainUiState.topBarBlurEnabled },
+                            actions = {
+                                AnimatedContent(
+                                    targetState = currentPageMain,
+                                    transitionSpec = {
+                                        fadeIn(tween(durationMillis = 150)) togetherWith
+                                            fadeOut(tween(durationMillis = 100))
+                                    },
+                                    label = "MainTopAppBarActionsTransition",
+                                ) { page ->
+                                    Row {
+                                        if (page == AppPage.DEVICES && coreUiState.state == CoreState.RUNNING) {
                                         if (devicesUiState.showPauseAllDevices) {
                                             IconButton(
                                                 onClick = devicesViewModel::pauseAllDevices,
@@ -672,8 +692,18 @@ fun App(
                                             },
                                         )
                                     }
-                                },
-                                navigationIcon = {
+                                    }
+                                }
+                            },
+                            navigationIcon = {
+                                AnimatedContent(
+                                    targetState = currentPageMain,
+                                    transitionSpec = {
+                                        fadeIn(tween(durationMillis = 150)) togetherWith
+                                            fadeOut(tween(durationMillis = 100))
+                                    },
+                                    label = "MainTopAppBarNavIconTransition",
+                                ) { page ->
                                     if (page == AppPage.FOLDERS && coreUiState.state == CoreState.RUNNING) {
                                         Row {
                                             if (foldersUiState.showPauseAllFolders) {
@@ -700,10 +730,10 @@ fun App(
                                             }
                                         }
                                     }
-                                },
-                                isWideScreen = false,
-                            )
-                        }
+                                }
+                            },
+                            isWideScreen = false,
+                        )
                     },
                     bottomBar = {
                         AppNavigationBar(
@@ -728,7 +758,7 @@ fun App(
                     Box(
                         modifier = Modifier
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                            .nestedScroll(mainScrollBehavior.nestedScrollConnection),
+                            .nestedScroll(currentMainScrollBehavior.nestedScrollConnection),
                     ) {
                         // Keep the hardware WebView outside the recorded backdrop, including while it exits.
                         if (currentPageMain == AppPage.WEBUI && mainBarBackdrop != null) {
@@ -747,6 +777,7 @@ fun App(
                             },
                             label = "MainPageTransition",
                         ) { page ->
+                            val pageScrollBehavior = mainScrollBehaviors.getValue(page)
                             val barPadding = PaddingValues(
                                 top = padding.calculateTopPadding(),
                                 bottom = padding.calculateBottomPadding(),
@@ -767,7 +798,7 @@ fun App(
                                         showLoadErrorAsSnackbar = false,
                                         uiState = devicesUiState,
                                         coreState = coreUiState.state,
-                                        topAppBarScrollBehavior = mainScrollBehavior,
+                                        topAppBarScrollBehavior = pageScrollBehavior,
                                         refreshDevices = devicesViewModel::refreshDevices,
                                         onAddPendingDevice = { device ->
                                             existingDevice = null
@@ -789,7 +820,7 @@ fun App(
                                         pagePaddingHorizontal = pagePaddingHorizontal,
                                         uiState = foldersUiState,
                                         coreState = coreUiState.state,
-                                        topAppBarScrollBehavior = mainScrollBehavior,
+                                        topAppBarScrollBehavior = pageScrollBehavior,
                                         refreshFolders = foldersViewModel::refreshFolders,
                                         onAddPendingFolder = { folder ->
                                             existingFolder = null
@@ -841,7 +872,7 @@ fun App(
                                         uiPadding = barPadding,
                                         pagePaddingHorizontal = pagePaddingHorizontal,
                                         coreState = coreUiState.state,
-                                        topAppBarScrollBehavior = mainScrollBehavior,
+                                        topAppBarScrollBehavior = pageScrollBehavior,
                                         webUiEndpoint = if (coreUiState.state == CoreState.RUNNING) {
                                             provideWebUiEndpoint()
                                         } else {
@@ -856,7 +887,7 @@ fun App(
                                         pagePaddingHorizontal = pagePaddingHorizontal,
                                         uiState = recentChangesUiState,
                                         coreState = coreUiState.state,
-                                        topAppBarScrollBehavior = mainScrollBehavior,
+                                        topAppBarScrollBehavior = pageScrollBehavior,
                                         refreshRecentChanges = recentChangesViewModel::refreshRecentChanges,
                                     )
                                 }
@@ -869,6 +900,7 @@ fun App(
             entry<AppRoute.Plain>(swipeDismiss = swipeBackDirection) { route ->
                 val currentPagePlain = route.page
                 val isWebUiPage = currentPagePlain == AppSubPage.MAIN_NONEXIST_NAVIGATOR_WEBUI
+                val plainScrollBehavior = MiuixScrollBehavior()
                 val plainBarBackdrop = rememberBarBackdrop(enabled = anyBarBlurEnabled)
                 val navigateBack = {
                     if (currentPagePlain == AppSubPage.DEVICE_ADD) {

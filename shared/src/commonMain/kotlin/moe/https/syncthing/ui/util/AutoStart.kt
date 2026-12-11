@@ -3,7 +3,7 @@ package moe.https.syncthing.ui.util
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import moe.https.syncthing.core.SettingConfiguration
-import moe.https.syncthing.storage.AppSettingPrivateStorage
+import moe.https.syncthing.storage.AppSettingsStorage
 
 @Serializable
 enum class AutoStartModeType {
@@ -72,19 +72,19 @@ data class ExecuteSchedule(
     val weekDays: Set<Int> = (1..7).toSet(),
 )
 
-fun loadAutoStartCondition(storage: AppSettingPrivateStorage): AutoStartCondition =
+fun loadAutoStartCondition(appSettingsStorage: AppSettingsStorage): AutoStartCondition =
     runCatching {
         autoStartJson.decodeFromString<AutoStartCondition>(
-            storage.getString(AppSettingPrivateStorage.KEY_AUTO_START_CONDITION)!!,
+            appSettingsStorage.getString(AppSettingsStorage.KEY_AUTO_START_CONDITION)!!,
         )
     }.getOrDefault(AutoStartCondition()).normalized()
 
 fun saveAutoStartCondition(
-    storage: AppSettingPrivateStorage,
+    appSettingsStorage: AppSettingsStorage,
     condition: AutoStartCondition,
 ) {
-    storage.putString(
-        AppSettingPrivateStorage.KEY_AUTO_START_CONDITION,
+    appSettingsStorage.putString(
+        AppSettingsStorage.KEY_AUTO_START_CONDITION,
         autoStartJson.encodeToString(condition.normalized()),
     )
 }

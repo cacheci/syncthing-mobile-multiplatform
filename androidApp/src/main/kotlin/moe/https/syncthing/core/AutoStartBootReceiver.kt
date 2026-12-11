@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
 import moe.https.syncthing.SyncthingApplication
-import moe.https.syncthing.storage.AppSettingPrivateStorage
+import moe.https.syncthing.storage.AppSettingsStorage
 import moe.https.syncthing.ui.util.AutoStartModeType
 
 class AutoStartBootReceiver : BroadcastReceiver() {
@@ -17,7 +17,7 @@ class AutoStartBootReceiver : BroadcastReceiver() {
         }
         val application = context.applicationContext as SyncthingApplication
         val mode = application.appSettingsStorage
-            .getString(AppSettingPrivateStorage.KEY_AUTO_START_MODE)
+            .getString(AppSettingsStorage.KEY_AUTO_START_MODE)
             ?.let { stored -> AutoStartModeType.entries.firstOrNull { it.name == stored } }
             ?: AutoStartModeType.DISABLED
         if (mode == AutoStartModeType.DISABLED) return

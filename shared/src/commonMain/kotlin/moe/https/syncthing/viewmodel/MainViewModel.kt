@@ -7,17 +7,17 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import moe.https.syncthing.storage.AppSettingPrivateStorage
+import moe.https.syncthing.storage.AppSettingsStorage
 import moe.https.syncthing.ui.model.AppLanguage
 import moe.https.syncthing.ui.model.AppPage
 import moe.https.syncthing.ui.model.AppThemeMode
 import moe.https.syncthing.ui.model.MainUiState
 
 class MainViewModel(
-    private val appSettingsStorage: AppSettingPrivateStorage,
+    private val appSettingsStorage: AppSettingsStorage,
 ) : ViewModel() {
     private var hasConfiguredBottomBarPages = appSettingsStorage.contains(
-        AppSettingPrivateStorage.KEY_BOTTOM_BAR_PAGES,
+        AppSettingsStorage.KEY_BOTTOM_BAR_PAGES,
     )
     private val mutableUiState = MutableStateFlow(loadUiState())
     val uiState: StateFlow<MainUiState> = mutableUiState.asStateFlow()
@@ -64,7 +64,7 @@ class MainViewModel(
         if (page !in currentState.bottomBarPages) return
 
         appSettingsStorage.putString(
-            AppSettingPrivateStorage.KEY_BOTTOM_BAR_DEFAULT_PAGE,
+            AppSettingsStorage.KEY_BOTTOM_BAR_DEFAULT_PAGE,
             page.name,
         )
         mutableUiState.value = currentState.copy(defaultBottomBarPage = page)
@@ -74,7 +74,7 @@ class MainViewModel(
         val currentState = mutableUiState.value
         if (currentState.floatingBottomBar == floating) return
         appSettingsStorage.putBoolean(
-            AppSettingPrivateStorage.KEY_FLOATING_BOTTOM_BAR,
+            AppSettingsStorage.KEY_FLOATING_BOTTOM_BAR,
             floating,
         )
         mutableUiState.value = currentState.copy(floatingBottomBar = floating)
@@ -84,7 +84,7 @@ class MainViewModel(
         val currentState = mutableUiState.value
         if (currentState.topBarBlurEnabled == enabled) return
         appSettingsStorage.putBoolean(
-            AppSettingPrivateStorage.KEY_TOP_BAR_BLUR,
+            AppSettingsStorage.KEY_TOP_BAR_BLUR,
             enabled,
         )
         mutableUiState.value = currentState.copy(topBarBlurEnabled = enabled)
@@ -93,7 +93,7 @@ class MainViewModel(
     fun onShowBottomBarLabelsChanged(enabled: Boolean) {
         val currentState = mutableUiState.value
         if (currentState.showBottomBarLabels == enabled) return
-        appSettingsStorage.putBoolean(AppSettingPrivateStorage.KEY_SHOW_BOTTOM_BAR_LABELS, enabled)
+        appSettingsStorage.putBoolean(AppSettingsStorage.KEY_SHOW_BOTTOM_BAR_LABELS, enabled)
         mutableUiState.value = currentState.copy(showBottomBarLabels = enabled)
     }
 
@@ -101,7 +101,7 @@ class MainViewModel(
         val currentState = mutableUiState.value
         if (currentState.bottomBarBlurEnabled == enabled) return
         appSettingsStorage.putBoolean(
-            AppSettingPrivateStorage.KEY_BOTTOM_BAR_BLUR,
+            AppSettingsStorage.KEY_BOTTOM_BAR_BLUR,
             enabled,
         )
         mutableUiState.value = currentState.copy(bottomBarBlurEnabled = enabled)
@@ -111,7 +111,7 @@ class MainViewModel(
         val currentState = mutableUiState.value
         if (currentState.themeMode == mode) return
         appSettingsStorage.putString(
-            AppSettingPrivateStorage.KEY_THEME_MODE,
+            AppSettingsStorage.KEY_THEME_MODE,
             mode.name,
         )
         mutableUiState.value = currentState.copy(themeMode = mode)
@@ -119,15 +119,21 @@ class MainViewModel(
 
     fun onAppLanguageChanged(language: AppLanguage) {
         if (mutableUiState.value.appLanguage == language) return
-        appSettingsStorage.putString(AppSettingPrivateStorage.KEY_APP_LANGUAGE, language.name)
+        appSettingsStorage.putString(AppSettingsStorage.KEY_APP_LANGUAGE, language.name)
         mutableUiState.value = mutableUiState.value.copy(appLanguage = language)
+    }
+
+    fun toggleDeveloperMode() {
+        val updated = !mutableUiState.value.developerModeEnabled
+        appSettingsStorage.putBoolean(AppSettingsStorage.KEY_DEVELOPER_MODE, updated)
+        mutableUiState.value = mutableUiState.value.copy(developerModeEnabled = updated)
     }
 
     fun onMonetEnabledChanged(enabled: Boolean) {
         val currentState = mutableUiState.value
         if (currentState.monetEnabled == enabled) return
         appSettingsStorage.putBoolean(
-            AppSettingPrivateStorage.KEY_MONET_ENABLED,
+            AppSettingsStorage.KEY_MONET_ENABLED,
             enabled,
         )
         mutableUiState.value = currentState.copy(monetEnabled = enabled)
@@ -138,12 +144,12 @@ class MainViewModel(
         if (currentState.showBorders == enabled) return
         if (!enabled && currentState.enhanceContrast) {
             appSettingsStorage.putBoolean(
-                AppSettingPrivateStorage.KEY_ACCESSIBILITY_ENHANCE_CONTRAST,
+                AppSettingsStorage.KEY_ACCESSIBILITY_ENHANCE_CONTRAST,
                 false,
             )
         }
         appSettingsStorage.putBoolean(
-            AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
+            AppSettingsStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
             enabled,
         )
         mutableUiState.value = currentState.copy(
@@ -157,12 +163,12 @@ class MainViewModel(
         if (currentState.enhanceContrast == enabled) return
         if (enabled && !currentState.showBorders) {
             appSettingsStorage.putBoolean(
-                AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
+                AppSettingsStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
                 true,
             )
         }
         appSettingsStorage.putBoolean(
-            AppSettingPrivateStorage.KEY_ACCESSIBILITY_ENHANCE_CONTRAST,
+            AppSettingsStorage.KEY_ACCESSIBILITY_ENHANCE_CONTRAST,
             enabled,
         )
         mutableUiState.value = currentState.copy(
@@ -175,7 +181,7 @@ class MainViewModel(
         val currentState = mutableUiState.value
         if (currentState.showStateIndicators == enabled) return
         appSettingsStorage.putBoolean(
-            AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_STATE_INDICATORS,
+            AppSettingsStorage.KEY_ACCESSIBILITY_SHOW_STATE_INDICATORS,
             enabled,
         )
         mutableUiState.value = currentState.copy(showStateIndicators = enabled)
@@ -188,11 +194,11 @@ class MainViewModel(
             availablePages = normalizedPages,
         )
         appSettingsStorage.putStringSet(
-            AppSettingPrivateStorage.KEY_BOTTOM_BAR_PAGES,
+            AppSettingsStorage.KEY_BOTTOM_BAR_PAGES,
             normalizedPages.mapTo(mutableSetOf(), AppPage::name),
         )
         appSettingsStorage.putString(
-            AppSettingPrivateStorage.KEY_BOTTOM_BAR_DEFAULT_PAGE,
+            AppSettingsStorage.KEY_BOTTOM_BAR_DEFAULT_PAGE,
             normalizedDefaultPage.name,
         )
         mutableUiState.value = mutableUiState.value.copy(
@@ -203,7 +209,7 @@ class MainViewModel(
 
     private fun loadUiState(): MainUiState {
         val storedPageNames = appSettingsStorage.getStringSet(
-            AppSettingPrivateStorage.KEY_BOTTOM_BAR_PAGES,
+            AppSettingsStorage.KEY_BOTTOM_BAR_PAGES,
         )
         val bottomBarPages = normalizeBottomBarPages(
             if (storedPageNames == null) {
@@ -213,21 +219,21 @@ class MainViewModel(
             },
         )
         val storedDefaultPage = appSettingsStorage.getString(
-            AppSettingPrivateStorage.KEY_BOTTOM_BAR_DEFAULT_PAGE,
+            AppSettingsStorage.KEY_BOTTOM_BAR_DEFAULT_PAGE,
         )?.let { storedName ->
             AppPage.entries.firstOrNull { it.name == storedName }
         }
         val showBorders = appSettingsStorage.getBoolean(
-            AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
+            AppSettingsStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
             false,
         )
         val enhanceContrast = appSettingsStorage.getBoolean(
-            AppSettingPrivateStorage.KEY_ACCESSIBILITY_ENHANCE_CONTRAST,
+            AppSettingsStorage.KEY_ACCESSIBILITY_ENHANCE_CONTRAST,
             false,
         )
         if (enhanceContrast && !showBorders) {
             appSettingsStorage.putBoolean(
-                AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
+                AppSettingsStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
                 true,
             )
         }
@@ -238,37 +244,41 @@ class MainViewModel(
                 availablePages = bottomBarPages,
             ),
             floatingBottomBar = appSettingsStorage.getBoolean(
-                AppSettingPrivateStorage.KEY_FLOATING_BOTTOM_BAR,
+                AppSettingsStorage.KEY_FLOATING_BOTTOM_BAR,
                 false,
             ),
             topBarBlurEnabled = appSettingsStorage.getBoolean(
-                AppSettingPrivateStorage.KEY_TOP_BAR_BLUR,
+                AppSettingsStorage.KEY_TOP_BAR_BLUR,
                 true,
             ),
             showBottomBarLabels = appSettingsStorage.getBoolean(
-                AppSettingPrivateStorage.KEY_SHOW_BOTTOM_BAR_LABELS,
+                AppSettingsStorage.KEY_SHOW_BOTTOM_BAR_LABELS,
                 true,
             ),
             bottomBarBlurEnabled = appSettingsStorage.getBoolean(
-                AppSettingPrivateStorage.KEY_BOTTOM_BAR_BLUR,
+                AppSettingsStorage.KEY_BOTTOM_BAR_BLUR,
                 true,
             ),
             showBorders = showBorders || enhanceContrast,
             enhanceContrast = enhanceContrast,
             showStateIndicators = appSettingsStorage.getBoolean(
-                AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_STATE_INDICATORS,
+                AppSettingsStorage.KEY_ACCESSIBILITY_SHOW_STATE_INDICATORS,
                 false,
             ),
             monetEnabled = appSettingsStorage.getBoolean(
-                AppSettingPrivateStorage.KEY_MONET_ENABLED,
+                AppSettingsStorage.KEY_MONET_ENABLED,
                 false,
             ),
-            themeMode = appSettingsStorage.getString(AppSettingPrivateStorage.KEY_THEME_MODE)
+            themeMode = appSettingsStorage.getString(AppSettingsStorage.KEY_THEME_MODE)
                 ?.let { storedMode -> AppThemeMode.entries.firstOrNull { it.name == storedMode } }
                 ?: AppThemeMode.SYSTEM,
-            appLanguage = appSettingsStorage.getString(AppSettingPrivateStorage.KEY_APP_LANGUAGE)
+            appLanguage = appSettingsStorage.getString(AppSettingsStorage.KEY_APP_LANGUAGE)
                 ?.let { storedLanguage -> AppLanguage.entries.firstOrNull { it.name == storedLanguage } }
                 ?: AppLanguage.SYSTEM,
+            developerModeEnabled = appSettingsStorage.getBoolean(
+                AppSettingsStorage.KEY_DEVELOPER_MODE,
+                false,
+            ),
         )
     }
 
@@ -290,7 +300,7 @@ class MainViewModel(
 
     companion object {
         fun factory(
-            appSettingsStorage: AppSettingPrivateStorage,
+            appSettingsStorage: AppSettingsStorage,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 MainViewModel(appSettingsStorage)

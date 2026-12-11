@@ -30,7 +30,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
 class DevicesViewModel(
-    private val controller: DevicesController,
+    private val devicesController: DevicesController,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(DevicesUiState())
     val uiState: StateFlow<DevicesUiState> = mutableUiState.asStateFlow()
@@ -42,11 +42,11 @@ class DevicesViewModel(
 
     private val refreshMutex = Mutex()
 
-    fun refresh() = refresh(showLoading = true)
+    fun refreshDevices() = refreshDevices(showLoading = true)
 
-    fun refreshInBackground() = refresh(showLoading = false)
+    fun refreshInBackground() = refreshDevices(showLoading = false)
 
-    private fun refresh(showLoading: Boolean) {
+    private fun refreshDevices(showLoading: Boolean) {
         viewModelScope.launch {
             if (showLoading) {
                 refreshMutex.lock()
@@ -71,7 +71,7 @@ class DevicesViewModel(
             it.copy(isLoading = showLoading || !it.hasLoaded, loadError = null)
         }
         try {
-            val snapshot = controller.loadDevices()
+            val snapshot = devicesController.loadDevices()
             mutableUiState.update { it.updateFrom(snapshot) }
         } catch (error: CancellationException) {
             throw error
@@ -104,7 +104,7 @@ class DevicesViewModel(
 
                 mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
                 try {
-                    controller.deleteDevice(normalizedDeviceId)
+                    devicesController.deleteDevice(normalizedDeviceId)
                     onSuccess()
                 } catch (error: CancellationException) {
                     throw error
@@ -147,7 +147,7 @@ class DevicesViewModel(
                 refreshMutex.withLock {
                     mutableUiState.update { it.copy(isLoading = true) }
                     try {
-                        if (paused) controller.pauseAllDevices() else controller.resumeAllDevices()
+                        if (paused) devicesController.pauseAllDevices() else devicesController.resumeAllDevices()
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: Throwable) {
@@ -191,7 +191,7 @@ class DevicesViewModel(
 
                 mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
                 try {
-                    controller.setDevicePaused(normalizedDeviceId, !device.paused)
+                    devicesController.setDevicePaused(normalizedDeviceId, !device.paused)
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
@@ -212,13 +212,13 @@ class DevicesViewModel(
 
     fun dismissPendingDevice(deviceId: String) {
         updatePendingDevice {
-            controller.dismissPendingDevice(deviceId)
+            devicesController.dismissPendingDevice(deviceId)
         }
     }
 
     fun ignorePendingDevice(device: SyncthingPendingDevice) {
         updatePendingDevice {
-            controller.ignorePendingDevice(device)
+            devicesController.ignorePendingDevice(device)
         }
     }
 
@@ -246,7 +246,7 @@ class DevicesViewModel(
                 }
                 mutableUiState.update { it.copy(loadError = null) }
                 try {
-                    val pendingDevices = controller.loadPendingDevices()
+                    val pendingDevices = devicesController.loadPendingDevices()
                     mutableUiState.update {
                         it.copy(
                             pendingDevices = pendingDevices,
@@ -296,8 +296,8 @@ class DevicesViewModel(
 
                 mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
                 try {
-                    if (updating) controller.updateDevice(normalizedConfiguration)
-                    else controller.addDevice(normalizedConfiguration)
+                    if (updating) devicesController.updateDevice(normalizedConfiguration)
+                    else devicesController.addDevice(normalizedConfiguration)
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
@@ -317,9 +317,9 @@ class DevicesViewModel(
     }
 
     companion object {
-        fun factory(controller: DevicesController): ViewModelProvider.Factory = viewModelFactory {
+        fun factory(devicesController: DevicesController): ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                DevicesViewModel(controller)
+                DevicesViewModel(devicesController)
             }
         }
     }

@@ -19,17 +19,17 @@ import moe.https.syncthing.ui.model.RecentChangesUiState
 import org.jetbrains.compose.resources.getString
 
 class RecentChangesViewModel(
-    private val controller: RecentChangesController,
+    private val recentChangesController: RecentChangesController,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(RecentChangesUiState())
     val uiState: StateFlow<RecentChangesUiState> = mutableUiState.asStateFlow()
     private val refreshMutex = Mutex()
 
-    fun refresh() = refresh(showLoading = true)
+    fun refreshRecentChanges() = refreshRecentChanges(showLoading = true)
 
-    fun refreshInBackground() = refresh(showLoading = false)
+    fun refreshInBackground() = refreshRecentChanges(showLoading = false)
 
-    private fun refresh(showLoading: Boolean) {
+    private fun refreshRecentChanges(showLoading: Boolean) {
         viewModelScope.launch {
             if (showLoading) {
                 refreshMutex.lock()
@@ -43,7 +43,7 @@ class RecentChangesViewModel(
                     it.copy(isLoading = showLoading || !it.hasLoaded, errorMessage = null)
                 }
                 try {
-                    val changes = controller.loadRecentChanges()
+                    val changes = recentChangesController.loadRecentChanges()
                     mutableUiState.update {
                         it.copy(
                             changes = changes,
@@ -73,10 +73,10 @@ class RecentChangesViewModel(
 
     companion object {
         fun factory(
-            controller: RecentChangesController,
+            recentChangesController: RecentChangesController,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                RecentChangesViewModel(controller)
+                RecentChangesViewModel(recentChangesController)
             }
         }
     }

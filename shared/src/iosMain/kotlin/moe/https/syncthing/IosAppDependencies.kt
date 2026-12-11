@@ -51,13 +51,15 @@ internal class IosUnavailablePlatformServices(
     override fun consumeOperationMessage(message: PendingMessage<String>): Boolean =
         pendingOperationMessages.consume(message)
 
-    override fun start() = Unit
+    override fun startCore() = Unit
 
-    override fun stop() = Unit
+    override fun stopCore() = Unit
 
-    override suspend fun selectCore(id: String): Nothing = unavailable()
+    override suspend fun selectCore(coreId: String): Nothing = unavailable()
 
-    override suspend fun deleteCore(id: String): Nothing = unavailable()
+    override suspend fun deleteCore(coreId: String): Nothing = unavailable()
+
+    override suspend fun importCore(sourceUri: String): Nothing = unavailable()
 
     override suspend fun loadDevices(): Nothing = unavailable()
 
@@ -107,9 +109,9 @@ internal class IosUnavailablePlatformServices(
 
     override suspend fun loadIgnoredItems(): Nothing = unavailable()
 
-    override suspend fun unignoreDevice(id: String): Nothing = unavailable()
+    override suspend fun unignoreDevice(deviceId: String): Nothing = unavailable()
 
-    override suspend fun unignoreFolder(id: String, deviceId: String): Nothing = unavailable()
+    override suspend fun unignoreFolder(folderId: String, deviceId: String): Nothing = unavailable()
 
     override suspend fun loadSetting(): Nothing = unavailable()
 
@@ -120,7 +122,7 @@ internal class IosUnavailablePlatformServices(
         guiTlsFiles: Map<GuiTlsFile, ByteArray>,
     ): SettingSaveResult = unavailable()
 
-    override suspend fun read(source: CoreLogSource): CoreLogContent = CoreLogContent(
+    override suspend fun readCoreLog(coreLogSource: CoreLogSource): CoreLogContent = CoreLogContent(
         text = unavailableMessage,
         refreshedAt = "—",
     )

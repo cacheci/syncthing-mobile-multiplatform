@@ -15,7 +15,7 @@ import moe.https.syncthing.core.CoreState
 
 class SyncTileService : TileService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val controller
+    private val coreController
         get() = (application as SyncthingApplication).coreController
 
     private var listeningJob: Job? = null
@@ -24,7 +24,7 @@ class SyncTileService : TileService() {
         super.onStartListening()
         listeningJob?.cancel()
         listeningJob = serviceScope.launch {
-            controller.snapshot.collectLatest { snapshot ->
+            coreController.snapshot.collectLatest { snapshot ->
                 updateTile(snapshot.state, snapshot.intermittentPaused)
             }
         }
@@ -38,14 +38,14 @@ class SyncTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        val snapshot = controller.snapshot.value
+        val snapshot = coreController.snapshot.value
         when (snapshot.state) {
             CoreState.STOPPED -> {
                 if (snapshot.intermittentPaused) {
-                    controller.stop()
+                    coreController.stopCore()
                     updateTile(CoreState.STOPPING)
                 } else {
-                    controller.start()
+                    coreController.startCore()
                     updateTile(CoreState.STARTING)
                 }
             }
@@ -54,7 +54,7 @@ class SyncTileService : TileService() {
             CoreState.RUNNING,
             CoreState.FAILED,
             -> {
-                controller.stop()
+                coreController.stopCore()
                 updateTile(CoreState.STOPPING)
             }
 

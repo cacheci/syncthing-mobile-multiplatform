@@ -36,7 +36,7 @@ data class SyncthingFolder(
 data class SyncthingPendingFolder(
     val id: String,
     val name: String,
-    val source: String,
+    val sourceDeviceId: String,
     val sourceName: String,
     val detectedAt: String?,
 )

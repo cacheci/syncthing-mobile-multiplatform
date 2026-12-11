@@ -16,7 +16,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.telephony.TelephonyManager
-import moe.https.syncthing.storage.AppSettingPrivateStorage
+import moe.https.syncthing.storage.AppSettingsStorage
 import moe.https.syncthing.ui.util.AutoStartCondition
 import moe.https.syncthing.ui.util.CronExpression
 import moe.https.syncthing.ui.util.ExecuteSchedule
@@ -25,7 +25,7 @@ import java.util.Calendar
 
 internal class AutoStartConditionMonitor(
     context: Context,
-    private val storage: AppSettingPrivateStorage,
+    private val appSettingsStorage: AppSettingsStorage,
     private val onConditionChanged: (Boolean) -> Unit,
     private val onStartTriggered: () -> Unit,
     private val onStopTriggered: () -> Unit,
@@ -142,7 +142,7 @@ internal class AutoStartConditionMonitor(
 
     private fun evaluate() {
         if (!started) return
-        val condition = loadAutoStartCondition(storage)
+        val condition = loadAutoStartCondition(appSettingsStorage)
         val calendar = Calendar.getInstance()
         val networkSatisfied = networkMatches(condition)
         val batterySatisfied = batteryMatches(condition)

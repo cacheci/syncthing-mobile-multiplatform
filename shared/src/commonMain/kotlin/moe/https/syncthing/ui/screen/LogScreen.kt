@@ -46,7 +46,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun LogScreen(
     uiState: LogUiState,
-    onSourceSelected: (CoreLogSource) -> Unit,
+    selectCoreLogSource: (CoreLogSource) -> Unit,
     navigateBack: () -> Unit,
     pagePaddingHorizontal: Dp,
     barBackdrop: LayerBackdrop?,
@@ -103,7 +103,7 @@ internal fun LogScreen(
                 TabRow(
                     tabs = listOf("Syncthing", stringResource(Res.string.log_launcher), stringResource(Res.string.log_controller)),
                     selectedTabIndex = logSources.indexOf(uiState.source).coerceAtLeast(0),
-                    onTabSelected = { index -> onSourceSelected(logSources[index]) },
+                    onTabSelected = { index -> selectCoreLogSource(logSources[index]) },
                 )
 
                 Text(

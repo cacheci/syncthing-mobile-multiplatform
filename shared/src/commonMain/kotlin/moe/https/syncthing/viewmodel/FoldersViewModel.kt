@@ -26,7 +26,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
 class FoldersViewModel(
-    private val controller: FoldersController,
+    private val foldersController: FoldersController,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(FoldersUiState())
     val uiState: StateFlow<FoldersUiState> = mutableUiState.asStateFlow()
@@ -38,11 +38,11 @@ class FoldersViewModel(
 
     private val refreshMutex = Mutex()
 
-    fun refresh() = refresh(showLoading = true)
+    fun refreshFolders() = refreshFolders(showLoading = true)
 
-    fun refreshInBackground() = refresh(showLoading = false)
+    fun refreshInBackground() = refreshFolders(showLoading = false)
 
-    private fun refresh(showLoading: Boolean) {
+    private fun refreshFolders(showLoading: Boolean) {
         viewModelScope.launch {
             // Repeated refreshes must not queue behind a slow request.
             if (!refreshMutex.tryLock()) return@launch
@@ -59,7 +59,7 @@ class FoldersViewModel(
             it.copy(isLoading = showLoading || !it.hasLoaded, loadError = null)
         }
         try {
-            val snapshot = controller.loadFolders()
+            val snapshot = foldersController.loadFolders()
             mutableUiState.update { it.updateFrom(snapshot) }
         } catch (error: CancellationException) {
             throw error
@@ -96,7 +96,7 @@ class FoldersViewModel(
         viewModelScope.launch {
             try {
                 // Scans can take minutes; do not hold the snapshot refresh mutex.
-                controller.rescanFolder(normalizedFolderId)
+                foldersController.rescanFolder(normalizedFolderId)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -137,7 +137,7 @@ class FoldersViewModel(
                 refreshMutex.withLock {
                     mutableUiState.update { it.copy(isLoading = true) }
                     try {
-                        if (paused) controller.pauseAllFolders() else controller.resumeAllFolders()
+                        if (paused) foldersController.pauseAllFolders() else foldersController.resumeAllFolders()
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: Throwable) {
@@ -161,7 +161,7 @@ class FoldersViewModel(
         viewModelScope.launch {
             try {
                 // Like a single-folder scan, a full scan must not block snapshot refreshes.
-                controller.rescanAllFolders()
+                foldersController.rescanAllFolders()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -189,25 +189,25 @@ class FoldersViewModel(
         onSuccess: () -> Unit = {},
     ) {
         updateConfiguredFolder(folderId, onSuccess) { normalizedFolderId ->
-            controller.deleteFolder(normalizedFolderId, deleteLocalFiles)
+            foldersController.deleteFolder(normalizedFolderId, deleteLocalFiles)
         }
     }
 
     fun setFolderPaused(folderId: String, paused: Boolean) {
         updateConfiguredFolder(folderId) { normalizedFolderId ->
-            controller.setFolderPaused(normalizedFolderId, paused)
+            foldersController.setFolderPaused(normalizedFolderId, paused)
         }
     }
 
     fun dismissPendingFolder(folder: SyncthingPendingFolder) {
         updatePendingFolder {
-            controller.dismissPendingFolder(folder)
+            foldersController.dismissPendingFolder(folder)
         }
     }
 
     fun ignorePendingFolder(folder: SyncthingPendingFolder) {
         updatePendingFolder {
-            controller.ignorePendingFolder(folder)
+            foldersController.ignorePendingFolder(folder)
         }
     }
 
@@ -235,7 +235,7 @@ class FoldersViewModel(
                 }
                 mutableUiState.update { it.copy(loadError = null) }
                 try {
-                    val pendingFolders = controller.loadPendingFolders()
+                    val pendingFolders = foldersController.loadPendingFolders()
                     mutableUiState.update {
                         it.copy(
                             pendingFolders = pendingFolders,
@@ -331,8 +331,8 @@ class FoldersViewModel(
 
                 mutableUiState.update { it.copy(isLoading = true, actionError = null) }
                 try {
-                    if (updating) controller.updateFolder(normalizedConfiguration)
-                    else controller.addFolder(normalizedConfiguration)
+                    if (updating) foldersController.updateFolder(normalizedConfiguration)
+                    else foldersController.addFolder(normalizedConfiguration)
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
@@ -352,9 +352,9 @@ class FoldersViewModel(
     }
 
     companion object {
-        fun factory(controller: FoldersController): ViewModelProvider.Factory = viewModelFactory {
+        fun factory(foldersController: FoldersController): ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                FoldersViewModel(controller)
+                FoldersViewModel(foldersController)
             }
         }
     }

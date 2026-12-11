@@ -6,11 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.ComposeUIViewController
-import moe.https.syncthing.storage.AppSettingPrivateStorage
+import moe.https.syncthing.storage.AppSettingsStorage
 import moe.https.syncthing.storage.NSUserDefaultsAppSettingsStorage
 import moe.https.syncthing.generated.resources.*
 import moe.https.syncthing.ui.model.AppLanguage
@@ -31,34 +29,29 @@ import platform.UIKit.UIViewController
 import org.jetbrains.compose.resources.stringResource
 
 fun MainViewController(): UIViewController {
-    val storage = NSUserDefaultsAppSettingsStorage()
-    val language = storage.getString(AppSettingPrivateStorage.KEY_APP_LANGUAGE)
+    val appSettingsStorage = NSUserDefaultsAppSettingsStorage()
+    val language = appSettingsStorage.getString(AppSettingsStorage.KEY_APP_LANGUAGE)
         ?.let { name -> AppLanguage.entries.firstOrNull { it.name == name } }
         ?: AppLanguage.SYSTEM
     if (language != AppLanguage.SYSTEM) applyAppLanguage(language)
-    return ComposeUIViewController { IosApp(storage) }
+    return ComposeUIViewController { IosApp(appSettingsStorage) }
 }
 
 @Composable
-private fun IosApp(storage: NSUserDefaultsAppSettingsStorage) {
-    val mainViewModel = remember { MainViewModel(storage) }
+private fun IosApp(appSettingsStorage: NSUserDefaultsAppSettingsStorage) {
+    val mainViewModel = remember { MainViewModel(appSettingsStorage) }
     val mainUiState by mainViewModel.uiState.collectAsState()
-    var developerModeEnabled by remember {
-        mutableStateOf(
-            storage.getBoolean(AppSettingPrivateStorage.KEY_DEVELOPER_MODE, false),
-        )
-    }
 
     key(mainUiState.appLanguage) {
         val coreUnavailableMessage = stringResource(Res.string.core_ios_core_unavailable)
         val services = remember { IosUnavailablePlatformServices(coreUnavailableMessage) }
-        val coreViewModel = remember { CoreViewModel(services) }
-        val logViewModel = remember { LogViewModel(services) }
-        val devicesViewModel = remember { DevicesViewModel(services) }
-        val foldersViewModel = remember { FoldersViewModel(services) }
-        val recentChangesViewModel = remember { RecentChangesViewModel(services) }
-        val settingViewModel = remember { SettingViewModel(services, storage) }
-        val backupViewModel = remember { BackupViewModel(services) }
+        val coreViewModel = remember { CoreViewModel(coreController = services) }
+        val logViewModel = remember { LogViewModel(coreLogReader = services) }
+        val devicesViewModel = remember { DevicesViewModel(devicesController = services) }
+        val foldersViewModel = remember { FoldersViewModel(foldersController = services) }
+        val recentChangesViewModel = remember { RecentChangesViewModel(recentChangesController = services) }
+        val settingViewModel = remember { SettingViewModel(settingController = services, appSettingsStorage = appSettingsStorage) }
+        val backupViewModel = remember { BackupViewModel(backupController = services) }
         App(
             coreViewModel = coreViewModel,
             logViewModel = logViewModel,
@@ -69,32 +62,24 @@ private fun IosApp(storage: NSUserDefaultsAppSettingsStorage) {
             mainViewModel = mainViewModel,
             backupViewModel = backupViewModel,
             versionName = appVersionName(),
-            developerModeEnabled = developerModeEnabled,
-            onModifyDeveloperMode = {
-                developerModeEnabled = !developerModeEnabled
-                storage.putBoolean(
-                    AppSettingPrivateStorage.KEY_DEVELOPER_MODE,
-                    developerModeEnabled,
-                )
-            },
-            onLanguageChange = ::applyAppLanguage,
-            onScanQrCode = {},
+            applyAppLanguage = ::applyAppLanguage,
+            scanDeviceQrCode = {},
             publicStorageAccessGranted = false,
-            onRequestPublicStorageAccess = ::openApplicationSettings,
+            requestPublicStorageAccess = ::openApplicationSettings,
             localNetworkPermissionRequired = false,
             localNetworkAccessGranted = false,
-            onRequestLocalNetworkAccess = {},
+            requestLocalNetworkAccess = {},
             currentWifiName = null,
             wifiNameAccessGranted = false,
             locationServiceEnabled = false,
-            onRequestWifiNameAccess = ::openApplicationSettings,
-            onOpenLocationSettings = ::openApplicationSettings,
+            requestWifiNameAccess = ::openApplicationSettings,
+            openLocationSettings = ::openApplicationSettings,
             batteryOptimizationExempt = true,
-            onBatteryOptimizationRequest = {},
-            onOpenAppDetailsSettings = ::openApplicationSettings,
+            requestBatteryOptimizationExemption = {},
+            openAppDetailsSettings = ::openApplicationSettings,
             scannedDeviceId = "",
-            webUiUrlProvider = { "" },
-            webView = { _, _, _, modifier ->
+            provideWebUiEndpoint = { "" },
+            renderCoreWebUi = { _, _, _, modifier ->
                 Box(modifier = modifier.fillMaxSize())
             },
         )

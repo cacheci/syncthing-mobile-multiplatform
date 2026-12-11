@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 internal class UnixWebUiProxy(
     private val socketPath: String,
-    private val loginPath: () -> String,
+    private val webUiLoginPath: () -> String,
 ) : NanoHTTPD("127.0.0.1", 0) {
     val origin: String get() = "http://127.0.0.1:$listeningPort"
     val bootstrapKey: String = UUID.randomUUID().toString()
@@ -45,7 +45,7 @@ internal class UnixWebUiProxy(
             ) return error(Response.Status.FORBIDDEN)
             return try {
                 newFixedLengthResponse(Response.Status.FOUND, MIME_PLAINTEXT, "").apply {
-                    addHeader("Location", loginPath())
+                    addHeader("Location", webUiLoginPath())
                     addHeader("Set-Cookie", "$cookieName=$sessionKey; Path=/; HttpOnly; SameSite=Strict")
                     addHeader("Cache-Control", "no-store")
                     closeConnection(true)

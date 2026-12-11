@@ -6,7 +6,7 @@ import androidx.core.content.edit
 
 class SharedPreferencesAppSettingsStorage(
     context: Context,
-) : AppSettingPrivateStorage {
+) : AppSettingsStorage {
     private val coreRuntimePreferences: SharedPreferences =
         context.applicationContext.getSharedPreferences(CORE_RUNTIME_PREFERENCES, Context.MODE_PRIVATE)
 

@@ -167,11 +167,11 @@ internal fun DevicesScreen(
     uiState: DevicesUiState,
     coreState: CoreState,
     topAppBarScrollBehavior: ScrollBehavior,
-    onRefresh: () -> Unit,
+    refreshDevices: () -> Unit,
     onAddPendingDevice: (SyncthingPendingDevice) -> Unit,
-    onDismissPendingDevice: (String) -> Unit,
-    onIgnorePendingDevice: (SyncthingPendingDevice) -> Unit,
-    onPauseDevice: (String) -> Unit,
+    dismissPendingDevice: (String) -> Unit,
+    ignorePendingDevice: (SyncthingPendingDevice) -> Unit,
+    pauseDevice: (String) -> Unit,
     onEditDevice: (SyncthingDevice) -> Unit,
     modifier: Modifier = Modifier,
     uiPadding: PaddingValues,
@@ -238,7 +238,7 @@ internal fun DevicesScreen(
         PullToRefresh(
             modifier = Modifier.padding(top = uiPadding.calculateTopPadding()),
             isRefreshing = uiState.isLoading && !uiState.isPausingAllDevices && !uiState.isResumingAllDevices,
-            onRefresh = onRefresh,
+            onRefresh = refreshDevices,
             pullToRefreshState = pullToRefreshState,
             topAppBarScrollBehavior = topAppBarScrollBehavior,
             refreshTexts = listOf(stringResource(Res.string.common_pull_to_refresh), stringResource(Res.string.common_release_to_refresh)),
@@ -257,8 +257,8 @@ internal fun DevicesScreen(
                             device = device,
                             enabled = !uiState.isPendingDeviceActionInProgress,
                             onAdd = { onAddPendingDevice(device) },
-                            onDismiss = { onDismissPendingDevice(device.id) },
-                            onIgnore = { onIgnorePendingDevice(device) },
+                            onDismiss = { dismissPendingDevice(device.id) },
+                            onIgnore = { ignorePendingDevice(device) },
                         )
                     }
                 }
@@ -478,7 +478,7 @@ internal fun DevicesScreen(
                                                 TextButton(
                                                     modifier = Modifier.weight(1f),
                                                     text = stringResource(if (device.paused) Res.string.common_action_resume else Res.string.common_action_pause),
-                                                    onClick = { onPauseDevice(device.id) },
+                                                    onClick = { pauseDevice(device.id) },
                                                 )
                                                 TextButton(
                                                     modifier = Modifier.weight(1f),
@@ -642,7 +642,7 @@ private fun DeviceCard(
         show = showShareOverlay,
         onDismissRequest = { showShareOverlay = false },
         onDismissFinished = { holdDown = false },
-        deviceID = device.id,
+        deviceId = device.id,
     )
 }
 
@@ -654,13 +654,13 @@ internal fun EditDeviceScreen(
     existingDevice: SyncthingDevice? = null,
     pendingDevice: SyncthingPendingDevice? = null,
     scannedDeviceId: String = "",
-    onScanQrCode: () -> Unit,
-    onConfirm: (NewDeviceConfiguration) -> Unit,
+    scanDeviceQrCode: () -> Unit,
+    saveDevice: (NewDeviceConfiguration) -> Unit,
     navigateBack: () -> Unit,
     pagePaddingHorizontal: Dp,
     barBackdrop: LayerBackdrop?,
     snackbarHostState: SnackbarHostState,
-    onDeleteDevice: (String) -> Unit,
+    deleteDevice: (String) -> Unit,
 ) {
     var deviceId by remember(existingDevice, pendingDevice, scannedDeviceId) {
         mutableStateOf(
@@ -723,7 +723,7 @@ internal fun EditDeviceScreen(
                 if ( existingDevice == null && pendingDevice == null ) {
                     IconButton(
                         onClick = {
-                            onScanQrCode()
+                            scanDeviceQrCode()
                         },
                         content = {
                             Icon(
@@ -745,7 +745,7 @@ internal fun EditDeviceScreen(
                         )
                     },
                     onClick = {
-                        onConfirm(
+                        saveDevice(
                             NewDeviceConfiguration(
                                 deviceId = deviceId,
                                 name = name,
@@ -1023,7 +1023,7 @@ internal fun EditDeviceScreen(
                             text = stringResource(Res.string.common_action_delete),
                             onClick = {
                                 showDeleteOverlay = false
-                                onDeleteDevice(deviceId)
+                                deleteDevice(deviceId)
                             },
                             colors = textButtonColors(
                                 textColor = AppTheme.colorScheme.error,

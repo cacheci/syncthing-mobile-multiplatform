@@ -12,7 +12,7 @@ import java.time.Instant
 internal class SyncthingRestClient(
     private val apiKey: String,
     private val baseUrl: () -> String = { DEFAULT_BASE_URL },
-    private val openConnection: (URL) -> HttpURLConnection = {
+    private val openGuiConnection: (URL) -> HttpURLConnection = {
         it.openConnection() as HttpURLConnection
     },
     private val unixSocketPath: () -> String? = { null },
@@ -173,16 +173,16 @@ internal class SyncthingRestClient(
                 val offeredBy = json.optJSONObject(folderId)
                     ?.optJSONObject("offeredBy")
                     ?: continue
-                val sourceIds = offeredBy.keys()
-                while (sourceIds.hasNext()) {
-                    val sourceId = sourceIds.next()
-                    val offer = offeredBy.optJSONObject(sourceId) ?: continue
+                val sourceDeviceIds = offeredBy.keys()
+                while (sourceDeviceIds.hasNext()) {
+                    val sourceDeviceId = sourceDeviceIds.next()
+                    val offer = offeredBy.optJSONObject(sourceDeviceId) ?: continue
                     add(
                         SyncthingPendingFolder(
                             id = folderId,
                             name = offer.optString("label").ifBlank { folderId },
-                            source = sourceId,
-                            sourceName = deviceNames[sourceId] ?: sourceId,
+                            sourceDeviceId = sourceDeviceId,
+                            sourceName = deviceNames[sourceDeviceId] ?: sourceDeviceId,
                             detectedAt = offer.optString("time").takeIf(String::isNotBlank),
                         ),
                     )
@@ -544,16 +544,16 @@ internal class SyncthingRestClient(
 
     fun dismissPendingFolder(folder: SyncthingPendingFolder) {
         val encodedFolderId = encodePathSegment(folder.id)
-        val encodedSourceId = encodePathSegment(folder.source)
+        val encodedSourceDeviceId = encodePathSegment(folder.sourceDeviceId)
         request(
-            "/rest/cluster/pending/folders?folder=$encodedFolderId&device=$encodedSourceId",
+            "/rest/cluster/pending/folders?folder=$encodedFolderId&device=$encodedSourceDeviceId",
             method = "DELETE",
         )
     }
 
     fun ignorePendingFolder(folder: SyncthingPendingFolder) {
-        val encodedSourceId = encodePathSegment(folder.source)
-        val device = request("/rest/config/devices/$encodedSourceId")
+        val encodedSourceDeviceId = encodePathSegment(folder.sourceDeviceId)
+        val device = request("/rest/config/devices/$encodedSourceDeviceId")
         val ignoredFolders = device.optJSONArray("ignoredFolders") ?: JSONArray().also {
             device.put("ignoredFolders", it)
         }
@@ -571,7 +571,7 @@ internal class SyncthingRestClient(
                 .put("time", Instant.now().toString()),
         )
         requestBody(
-            path = "/rest/config/devices/$encodedSourceId",
+            path = "/rest/config/devices/$encodedSourceDeviceId",
             method = "PUT",
             body = device.toString(),
         )
@@ -614,26 +614,26 @@ internal class SyncthingRestClient(
         )
     }
 
-    fun unignoreDevice(id: String) {
+    fun unignoreDevice(deviceId: String) {
         val configuration = request("/rest/config")
         val ignoredDevices = configuration.optJSONArray("remoteIgnoredDevices") ?: return
         val remaining = JSONArray()
         repeat(ignoredDevices.length()) { index ->
             val device = ignoredDevices.getJSONObject(index)
-            if (device.getString("deviceID") != id) remaining.put(device)
+            if (device.getString("deviceID") != deviceId) remaining.put(device)
         }
         configuration.put("remoteIgnoredDevices", remaining)
         requestBody(path = "/rest/config", method = "PUT", body = configuration.toString())
     }
 
-    fun unignoreFolder(id: String, deviceId: String) {
+    fun unignoreFolder(folderId: String, deviceId: String) {
         val path = "/rest/config/devices/${encodePathSegment(deviceId)}"
         val device = request(path)
         val ignoredFolders = device.optJSONArray("ignoredFolders") ?: return
         val remaining = JSONArray()
         repeat(ignoredFolders.length()) { index ->
             val folder = ignoredFolders.getJSONObject(index)
-            if (folder.getString("id") != id) remaining.put(folder)
+            if (folder.getString("id") != folderId) remaining.put(folder)
         }
         device.put("ignoredFolders", remaining)
         requestBody(path = path, method = "PUT", body = device.toString())
@@ -914,7 +914,7 @@ internal class SyncthingRestClient(
                 return responseBody
             }
         }
-        val connection = openConnection(URL("${baseUrl()}$path"))
+        val connection = openGuiConnection(URL("${baseUrl()}$path"))
         return try {
             connection.requestMethod = method
             connection.connectTimeout = TIMEOUT_MILLIS

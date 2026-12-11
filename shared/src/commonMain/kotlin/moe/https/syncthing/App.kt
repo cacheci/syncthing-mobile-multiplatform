@@ -199,27 +199,25 @@ fun App(
     mainViewModel: MainViewModel,
     backupViewModel: BackupViewModel,
     versionName: String,
-    developerModeEnabled: Boolean,
-    onModifyDeveloperMode: () -> Unit,
-    onLanguageChange: (AppLanguage) -> Unit,
-    onScanQrCode: () -> Unit,
+    applyAppLanguage: (AppLanguage) -> Unit,
+    scanDeviceQrCode: () -> Unit,
     publicStorageAccessGranted: Boolean,
-    onRequestPublicStorageAccess: () -> Unit,
+    requestPublicStorageAccess: () -> Unit,
     localNetworkPermissionRequired: Boolean,
     localNetworkAccessGranted: Boolean,
-    onRequestLocalNetworkAccess: () -> Unit,
+    requestLocalNetworkAccess: () -> Unit,
     currentWifiName: String?,
     wifiNameAccessGranted: Boolean,
     locationServiceEnabled: Boolean,
-    onRequestWifiNameAccess: () -> Unit,
-    onOpenLocationSettings: () -> Unit,
+    requestWifiNameAccess: () -> Unit,
+    openLocationSettings: () -> Unit,
     batteryOptimizationExempt: Boolean,
-    onBatteryOptimizationRequest: () -> Unit,
-    onOpenAppDetailsSettings: () -> Unit,
+    requestBatteryOptimizationExemption: () -> Unit,
+    openAppDetailsSettings: () -> Unit,
     scannedDeviceId: String,
-    webUiUrlProvider: () -> String?,
-    webView: @Composable (
-        url: String,
+    provideWebUiEndpoint: () -> String?,
+    renderCoreWebUi: @Composable (
+        webUiEndpoint: String,
         reloadToken: Int,
         onScroll: (deltaY: Float, isAtTop: Boolean) -> Unit,
         modifier: Modifier,
@@ -235,10 +233,10 @@ fun App(
     val backupUiState by backupViewModel.uiState.collectAsState()
     val folderActionMessages by foldersViewModel.actionMessages.collectAsState()
     val deviceActionMessages by devicesViewModel.actionMessages.collectAsState()
-    val coreOperationMessages by coreViewModel.operationMessages.collectAsState()
+    val coreOperationMessages by coreViewModel.coreOperationMessages.collectAsState()
     val ignoredItemMessages by settingViewModel.ignoredItemMessages.collectAsState()
     val tlsNotices by settingViewModel.tlsNotices.collectAsState()
-    val backupMessages by backupViewModel.messages.collectAsState()
+    val backupMessages by backupViewModel.backupMessages.collectAsState()
     val windowWidthDp = with(LocalDensity.current) {
         LocalWindowInfo.current.containerSize.width.toDp().value.toInt()
     }
@@ -251,10 +249,10 @@ fun App(
     var currentPageMain by remember { mutableStateOf(initialMainPage) }
     var requestedPageMain by remember { mutableStateOf<AppPage?>(null) }
     var initialMainPageRefreshRequested by remember { mutableStateOf(false) }
-    var editingDevice by remember { mutableStateOf<SyncthingDevice?>(null) }
-    var pendingDeviceToAdd by remember { mutableStateOf<SyncthingPendingDevice?>(null) }
-    var editingFolder by remember { mutableStateOf<SyncthingFolder?>(null) }
-    var pendingFolderToAdd by remember { mutableStateOf<SyncthingPendingFolder?>(null) }
+    var existingDevice by remember { mutableStateOf<SyncthingDevice?>(null) }
+    var pendingDevice by remember { mutableStateOf<SyncthingPendingDevice?>(null) }
+    var existingFolder by remember { mutableStateOf<SyncthingFolder?>(null) }
+    var pendingFolder by remember { mutableStateOf<SyncthingPendingFolder?>(null) }
     var selectedFolderPath by remember { mutableStateOf<String?>(null) }
     var folderPathChooserFolderId by remember { mutableStateOf<String?>(null) }
     var webUiReloadToken by remember { mutableIntStateOf(0) }
@@ -356,12 +354,12 @@ fun App(
         )
     }
 
-    fun navigateTo(page: AppSubPage) {
+    fun navigateToAppSubPage(page: AppSubPage) {
         navController.push(AppRoute.Plain(page))
     }
 
     DisposableEffect(currentPageMain) {
-        logViewModel.onPageVisibilityChanged(false)
+        logViewModel.onCoreLogPageVisibilityChanged(false)
         onDispose { }
     }
 
@@ -382,10 +380,10 @@ fun App(
 
         initialMainPageRefreshRequested = true
         when (initialMainPage) {
-            AppPage.DEVICES -> devicesViewModel.refresh()
-            AppPage.FOLDERS -> foldersViewModel.refresh()
-            AppPage.RECENT_CHANGES -> recentChangesViewModel.refresh()
-            AppPage.SETTINGS -> settingViewModel.refresh()
+            AppPage.DEVICES -> devicesViewModel.refreshDevices()
+            AppPage.FOLDERS -> foldersViewModel.refreshFolders()
+            AppPage.RECENT_CHANGES -> recentChangesViewModel.refreshRecentChanges()
+            AppPage.SETTINGS -> settingViewModel.refreshSettings()
             else -> Unit
         }
     }
@@ -417,7 +415,7 @@ fun App(
                 if (targetPage in visibleBottomBarPages) {
                     currentPageMain = targetPage
                 } else {
-                    navigateTo(targetPage.plainSubPage())
+                    navigateToAppSubPage(targetPage.plainSubPage())
                 }
             }
         }
@@ -501,7 +499,7 @@ fun App(
     if (currentSubPage == AppSubPage.SETTINGS_CORE_MANAGE) {
         SnackbarMessages(
             messages = coreOperationMessages,
-            onConsume = coreViewModel::consumeOperationMessage,
+            onConsume = coreViewModel::consumeCoreOperationMessage,
             hostState = plainPageSnackbarHostState,
             text = { it },
         )
@@ -518,7 +516,7 @@ fun App(
     if (currentSubPage == AppSubPage.SETTINGS_BACKUP) {
         SnackbarMessages(
             messages = backupMessages,
-            onConsume = backupViewModel::consumeMessages,
+            onConsume = backupViewModel::consumeBackupMessages,
             hostState = plainPageSnackbarHostState,
             withDismissAction = true,
             text = { it },
@@ -539,16 +537,16 @@ fun App(
         text = { if (it == GuiTlsFile.CERTIFICATE) certificateSelectedMessage else privateKeySelectedMessage },
     )
 
-    fun requestSwitchToPageMain( targetPage: AppPage ) {
+    fun switchToAppPage( targetPage: AppPage ) {
         // Dispatching the switch is left to the effect below: it waits for the target page data and
         // opens a plain page when the target is not visible in the bottom bar.
         requestedPageMain = targetPage
 
         when (targetPage) {
-            AppPage.DEVICES -> devicesViewModel.refresh()
-            AppPage.FOLDERS -> foldersViewModel.refresh()
-            AppPage.RECENT_CHANGES -> recentChangesViewModel.refresh()
-            AppPage.SETTINGS -> settingViewModel.refresh()
+            AppPage.DEVICES -> devicesViewModel.refreshDevices()
+            AppPage.FOLDERS -> foldersViewModel.refreshFolders()
+            AppPage.RECENT_CHANGES -> recentChangesViewModel.refreshRecentChanges()
+            AppPage.SETTINGS -> settingViewModel.refreshSettings()
             AppPage.CORE, AppPage.WEBUI -> Unit
         }
     }
@@ -572,7 +570,7 @@ fun App(
                 currentPageMain != mainUiState.defaultBottomBarPage,
             onProgress = {},
             onCommit = {
-                requestSwitchToPageMain(mainUiState.defaultBottomBarPage)
+                switchToAppPage(mainUiState.defaultBottomBarPage)
             },
             onCancel = {},
         )
@@ -620,9 +618,9 @@ fun App(
                                         }
                                         IconButton(
                                             onClick = {
-                                                editingDevice = null
-                                                pendingDeviceToAdd = null
-                                                navigateTo(AppSubPage.DEVICE_ADD)
+                                                existingDevice = null
+                                                pendingDevice = null
+                                                navigateToAppSubPage(AppSubPage.DEVICE_ADD)
                                             },
                                             content = {
                                                 Icon(
@@ -655,12 +653,12 @@ fun App(
                                         }
                                         IconButton(
                                             onClick = {
-                                                editingFolder = null
-                                                pendingFolderToAdd = null
+                                                existingFolder = null
+                                                pendingFolder = null
                                                 selectedFolderPath = null
                                                 folderPathChooserFolderId = null
-                                                devicesViewModel.refresh()
-                                                navigateTo(AppSubPage.FOLDER_ADD)
+                                                devicesViewModel.refreshDevices()
+                                                navigateToAppSubPage(AppSubPage.FOLDER_ADD)
                                             },
                                             content = {
                                                 Icon(
@@ -707,9 +705,9 @@ fun App(
                         AppNavigationBar(
                             entries = AppPage.entries,
                             showLabels = mainUiState.showBottomBarLabels,
-                            visiblePages = visibleBottomBarPages,
+                            visibleBottomBarPages = visibleBottomBarPages,
                             currentPage = currentPageMain,
-                            onNavigationBarItemClick = ::requestSwitchToPageMain,
+                            switchToAppPage = ::switchToAppPage,
                             floating = mainUiState.floatingBottomBar,
                             showDivider = AppTheme.showBorders || !AppTheme.isDynamicColor || mainUiState.floatingBottomBar,
                             backdrop = mainBarBackdrop.takeIf { mainUiState.bottomBarBlurEnabled },
@@ -766,19 +764,19 @@ fun App(
                                         uiState = devicesUiState,
                                         coreState = coreUiState.state,
                                         topAppBarScrollBehavior = mainScrollBehavior,
-                                        onRefresh = devicesViewModel::refresh,
+                                        refreshDevices = devicesViewModel::refreshDevices,
                                         onAddPendingDevice = { device ->
-                                            editingDevice = null
-                                            pendingDeviceToAdd = device
-                                            navigateTo(AppSubPage.DEVICE_ADD)
+                                            existingDevice = null
+                                            pendingDevice = device
+                                            navigateToAppSubPage(AppSubPage.DEVICE_ADD)
                                         },
-                                        onDismissPendingDevice = devicesViewModel::dismissPendingDevice,
-                                        onIgnorePendingDevice = devicesViewModel::ignorePendingDevice,
-                                        onPauseDevice = devicesViewModel::pauseDevice,
+                                        dismissPendingDevice = devicesViewModel::dismissPendingDevice,
+                                        ignorePendingDevice = devicesViewModel::ignorePendingDevice,
+                                        pauseDevice = devicesViewModel::pauseDevice,
                                         onEditDevice = { device ->
-                                            editingDevice = device
-                                            pendingDeviceToAdd = null
-                                            navigateTo(AppSubPage.DEVICE_ADD)
+                                            existingDevice = device
+                                            pendingDevice = null
+                                            navigateToAppSubPage(AppSubPage.DEVICE_ADD)
                                         },
                                     )
 
@@ -788,28 +786,28 @@ fun App(
                                         uiState = foldersUiState,
                                         coreState = coreUiState.state,
                                         topAppBarScrollBehavior = mainScrollBehavior,
-                                        onRefresh = foldersViewModel::refresh,
+                                        refreshFolders = foldersViewModel::refreshFolders,
                                         onAddPendingFolder = { folder ->
-                                            editingFolder = null
-                                            pendingFolderToAdd = folder
+                                            existingFolder = null
+                                            pendingFolder = folder
                                             selectedFolderPath = null
                                             folderPathChooserFolderId = null
-                                            devicesViewModel.refresh()
-                                            navigateTo(AppSubPage.FOLDER_ADD)
+                                            devicesViewModel.refreshDevices()
+                                            navigateToAppSubPage(AppSubPage.FOLDER_ADD)
                                         },
-                                        onDismissPendingFolder = foldersViewModel::dismissPendingFolder,
-                                        onIgnorePendingFolder = foldersViewModel::ignorePendingFolder,
-                                        onSetFolderPaused = foldersViewModel::setFolderPaused,
-                                        onRescanFolder = foldersViewModel::rescanFolder,
+                                        dismissPendingFolder = foldersViewModel::dismissPendingFolder,
+                                        ignorePendingFolder = foldersViewModel::ignorePendingFolder,
+                                        setFolderPaused = foldersViewModel::setFolderPaused,
+                                        rescanFolder = foldersViewModel::rescanFolder,
                                         snackbarHostState = snackbarHostState,
                                         showLoadErrorAsSnackbar = false,
                                         onEditFolder = { folder ->
-                                            editingFolder = folder
-                                            pendingFolderToAdd = null
+                                            existingFolder = folder
+                                            pendingFolder = null
                                             selectedFolderPath = folder.path
                                             folderPathChooserFolderId = null
-                                            devicesViewModel.refresh()
-                                            navigateTo(AppSubPage.FOLDER_ADD)
+                                            devicesViewModel.refreshDevices()
+                                            navigateToAppSubPage(AppSubPage.FOLDER_ADD)
                                         },
                                     )
 
@@ -817,25 +815,22 @@ fun App(
                                         uiPadding = uiPadding,
                                         pagePaddingHorizontal = pagePaddingHorizontal,
                                         uiState = settingUiState,
-                                        developerModeEnabled = developerModeEnabled,
-                                        onNavigateTo = ::navigateTo,
+                                        developerModeEnabled = mainUiState.developerModeEnabled,
+                                        navigateToAppSubPage = ::navigateToAppSubPage,
                                     )
 
                                     AppPage.CORE -> CoreScreen(
                                         uiPadding = uiPadding,
                                         pagePaddingHorizontal = pagePaddingHorizontal,
                                         uiState = coreUiState,
-                                        onStartAction = if (coreUiState.isStarted) {
-                                            coreViewModel::onStopClicked
-                                        } else {
-                                            coreViewModel::onStartClicked
-                                        },
-                                        visiblePages = visibleBottomBarPages,
+                                        startCore = coreViewModel::startCore,
+                                        stopCore = coreViewModel::stopCore,
+                                        visibleBottomBarPages = visibleBottomBarPages,
                                         snackbarHostState = snackbarHostState,
-                                        developerModeEnabled = developerModeEnabled,
-                                        onModifyDeveloperMode = onModifyDeveloperMode,
-                                        onNavigateTo = ::navigateTo,
-                                        onSwitchTo = ::requestSwitchToPageMain,
+                                        developerModeEnabled = mainUiState.developerModeEnabled,
+                                        toggleDeveloperMode = mainViewModel::toggleDeveloperMode,
+                                        navigateToAppSubPage = ::navigateToAppSubPage,
+                                        switchToAppPage = ::switchToAppPage,
                                     )
 
                                     AppPage.WEBUI -> WebviewScreen(
@@ -843,13 +838,13 @@ fun App(
                                         pagePaddingHorizontal = pagePaddingHorizontal,
                                         coreState = coreUiState.state,
                                         topAppBarScrollBehavior = mainScrollBehavior,
-                                        webUiUrl = if (coreUiState.state == CoreState.RUNNING) {
-                                            webUiUrlProvider()
+                                        webUiEndpoint = if (coreUiState.state == CoreState.RUNNING) {
+                                            provideWebUiEndpoint()
                                         } else {
                                             null
                                         },
                                         reloadToken = webUiReloadToken,
-                                        webView = webView,
+                                        renderCoreWebUi = renderCoreWebUi,
                                     )
 
                                     AppPage.RECENT_CHANGES -> RecentChangesScreen(
@@ -858,7 +853,7 @@ fun App(
                                         uiState = recentChangesUiState,
                                         coreState = coreUiState.state,
                                         topAppBarScrollBehavior = mainScrollBehavior,
-                                        onRefresh = recentChangesViewModel::refresh,
+                                        refreshRecentChanges = recentChangesViewModel::refreshRecentChanges,
                                     )
                                 }
                             }
@@ -873,12 +868,12 @@ fun App(
                 val plainBarBackdrop = rememberBarBackdrop(enabled = anyBarBlurEnabled)
                 val navigateBack = {
                     if (currentPagePlain == AppSubPage.DEVICE_ADD) {
-                        editingDevice = null
-                        pendingDeviceToAdd = null
+                        existingDevice = null
+                        pendingDevice = null
                     }
                     if (currentPagePlain == AppSubPage.FOLDER_ADD) {
-                        editingFolder = null
-                        pendingFolderToAdd = null
+                        existingFolder = null
+                        pendingFolder = null
                         selectedFolderPath = null
                     }
                     if (currentPagePlain == AppSubPage.SETTINGS_STORAGE_PERMISSION) {
@@ -892,7 +887,7 @@ fun App(
                     AppSubPage.DEBUG -> {
                         LogScreen(
                             uiState = logUiState,
-                            onSourceSelected = logViewModel::onSourceSelected,
+                            selectCoreLogSource = logViewModel::selectCoreLogSource,
                             navigateBack = navigateBack,
                             pagePaddingHorizontal = pagePaddingHorizontal,
                             barBackdrop = plainBarBackdrop.takeIf { mainUiState.topBarBlurEnabled },
@@ -900,8 +895,8 @@ fun App(
                     }
                     AppSubPage.SETTINGS_STORAGE_PERMISSION -> {
                         SettingStoragePermissionPage(
-                            granted = publicStorageAccessGranted,
-                            onRequestPermission = onRequestPublicStorageAccess,
+                            publicStorageAccessGranted = publicStorageAccessGranted,
+                            requestPublicStorageAccess = requestPublicStorageAccess,
                             folderId = folderPathChooserFolderId,
                             selectedFolderPath = selectedFolderPath,
                             onFolderPathSelected = { selectedFolderPath = it },
@@ -917,22 +912,22 @@ fun App(
                             isSubmitting = devicesUiState.isLoading,
                             snackbarHostState = deviceEditSnackbarHostState,
                             deviceGroups = devicesUiState.devices.map { it.group },
-                            existingDevice = editingDevice,
-                            pendingDevice = pendingDeviceToAdd,
+                            existingDevice = existingDevice,
+                            pendingDevice = pendingDevice,
                             scannedDeviceId = scannedDeviceId,
-                            onScanQrCode = onScanQrCode,
-                            onConfirm = { configuration ->
-                                if (editingDevice == null) devicesViewModel.addDevice(
+                            scanDeviceQrCode = scanDeviceQrCode,
+                            saveDevice = { configuration ->
+                                if (existingDevice == null) devicesViewModel.addDevice(
                                     configuration
                                 )
                                 else devicesViewModel.updateDevice(configuration)
-                                editingDevice = null
-                                pendingDeviceToAdd = null
+                                existingDevice = null
+                                pendingDevice = null
                                 navigateBack()
                             },
                             navigateBack = navigateBack,
                             barBackdrop = plainBarBackdrop.takeIf { mainUiState.topBarBlurEnabled },
-                            onDeleteDevice = { deviceId ->
+                            deleteDevice = { deviceId ->
                                 devicesViewModel.deleteDevice(
                                     deviceId = deviceId,
                                     onSuccess = navigateBack,
@@ -947,24 +942,24 @@ fun App(
                             folderGroups = foldersUiState.folders.map { it.group },
                             snackbarHostState = folderEditSnackbarHostState,
                             devices = devicesUiState.devices,
-                            existingFolder = editingFolder,
-                            pendingFolder = pendingFolderToAdd,
+                            existingFolder = existingFolder,
+                            pendingFolder = pendingFolder,
                             selectedFolderPath = selectedFolderPath,
-                            onConfirm = { configuration ->
-                                if (editingFolder == null) foldersViewModel.addFolder(
+                            saveFolder = { configuration ->
+                                if (existingFolder == null) foldersViewModel.addFolder(
                                     configuration
                                 )
                                 else foldersViewModel.updateFolder(configuration)
-                                editingFolder = null
-                                pendingFolderToAdd = null
+                                existingFolder = null
+                                pendingFolder = null
                                 selectedFolderPath = null
                                 navigateBack()
                             },
-                            onRedirectToPathChooserPage = { folderId ->
+                            openFolderPathChooserPage = { folderId ->
                                 folderPathChooserFolderId = folderId
-                                navigateTo(AppSubPage.SETTINGS_STORAGE_PERMISSION)
+                                navigateToAppSubPage(AppSubPage.SETTINGS_STORAGE_PERMISSION)
                             },
-                            onDeleteFolder = { folderId, deleteLocalFiles ->
+                            deleteFolder = { folderId, deleteLocalFiles ->
                                 foldersViewModel.deleteFolder(
                                     folderId = folderId,
                                     deleteLocalFiles = deleteLocalFiles,
@@ -979,28 +974,28 @@ fun App(
 
                     AppSubPage.DEV -> {
                         DevSettingPage(
-                            requestSwitchToPageMain = { appPage ->
-                                requestSwitchToPageMain(appPage)
+                            switchToAppPage = { appPage ->
+                                switchToAppPage(appPage)
                                 navController.popUntil { it is AppRoute.Main }
                             },
-                            requestSwitchToPagePlain = { appSubPage ->
+                            navigateToAppSubPage = { appSubPage ->
                                 if (appSubPage != currentPagePlain) {
-                                    navigateTo(appSubPage)
+                                    navigateToAppSubPage(appSubPage)
                                 }
                             },
                             navigateBack = navigateBack,
                             pagePaddingHorizontal = pagePaddingHorizontal,
                             barBackdrop = plainBarBackdrop.takeIf { mainUiState.topBarBlurEnabled },
-                            developerModeEnabled = developerModeEnabled,
-                            onModifyDeveloperMode = onModifyDeveloperMode,
+                            developerModeEnabled = mainUiState.developerModeEnabled,
+                            toggleDeveloperMode = mainViewModel::toggleDeveloperMode,
                         )
                     }
 
                     AppSubPage.SETTINGS_BACKGROUND_RUNNING -> {
                         SettingBackgroundRunningPage(
                             batteryOptimizationExempt = batteryOptimizationExempt,
-                            onBatteryOptimizationRequest = onBatteryOptimizationRequest,
-                            onOpenAppDetailsSettings = onOpenAppDetailsSettings,
+                            requestBatteryOptimizationExemption = requestBatteryOptimizationExemption,
+                            openAppDetailsSettings = openAppDetailsSettings,
                             navigateBack = navigateBack,
                             pagePaddingHorizontal = pagePaddingHorizontal,
                             barBackdrop = plainBarBackdrop.takeIf { mainUiState.topBarBlurEnabled },
@@ -1011,19 +1006,19 @@ fun App(
                         SettingThemePage(
                             uiState = mainUiState,
                             visibleBottomBarPages = visibleBottomBarPages,
-                            onPageToggle = mainViewModel::onBottomBarPageToggled,
-                            onDefaultPageChange = mainViewModel::onDefaultBottomBarPageSelected,
-                            onFloatingBottomBarChange = mainViewModel::onFloatingBottomBarChanged,
-                            onTopBarBlurChange = mainViewModel::onTopBarBlurChanged,
-                            onShowBottomBarLabelsChange = mainViewModel::onShowBottomBarLabelsChanged,
-                            onBottomBarBlurChange = mainViewModel::onBottomBarBlurChanged,
-                            onMonetEnabledChange = mainViewModel::onMonetEnabledChanged,
-                            onThemeModeChange = mainViewModel::onThemeModeChanged,
-                            onShowBordersChange = mainViewModel::onShowBordersChanged,
-                            onEnhanceContrastChange = mainViewModel::onEnhanceContrastChanged,
-                            onShowStateIndicatorsChange = mainViewModel::onShowStateIndicatorsChanged,
+                            onBottomBarPageToggled = mainViewModel::onBottomBarPageToggled,
+                            onDefaultBottomBarPageSelected = mainViewModel::onDefaultBottomBarPageSelected,
+                            onFloatingBottomBarChanged = mainViewModel::onFloatingBottomBarChanged,
+                            onTopBarBlurChanged = mainViewModel::onTopBarBlurChanged,
+                            onShowBottomBarLabelsChanged = mainViewModel::onShowBottomBarLabelsChanged,
+                            onBottomBarBlurChanged = mainViewModel::onBottomBarBlurChanged,
+                            onMonetEnabledChanged = mainViewModel::onMonetEnabledChanged,
+                            onThemeModeChanged = mainViewModel::onThemeModeChanged,
+                            onShowBordersChanged = mainViewModel::onShowBordersChanged,
+                            onEnhanceContrastChanged = mainViewModel::onEnhanceContrastChanged,
+                            onShowStateIndicatorsChanged = mainViewModel::onShowStateIndicatorsChanged,
                             navigateBack = navigateBack,
-                            scrollBehavior = plainScrollBehavior,
+                            topAppBarScrollBehavior = plainScrollBehavior,
                             pagePaddingHorizontal = pagePaddingHorizontal,
                             barBackdrop = plainBarBackdrop,
                         )
@@ -1031,7 +1026,10 @@ fun App(
 
                     AppSubPage.SETTINGS_DISCOVERY_EDIT -> {
                         SettingEditDiscoveryScreen(
-                            settingViewModel = settingViewModel,
+                            uiState = settingUiState,
+                            updateDiscoveryAddresses = settingViewModel::updateDiscoveryAddresses,
+                            pingDiscoveryServer = settingViewModel::pingDiscoveryServer,
+                            clearDiscoveryServerPingState = settingViewModel::clearDiscoveryServerPingState,
                             navigateBack = navigateBack,
                             pagePaddingHorizontal = pagePaddingHorizontal,
                             barBackdrop = plainBarBackdrop,
@@ -1040,7 +1038,9 @@ fun App(
 
                     AppSubPage.SETTINGS_LISTEN_EDIT -> {
                         SettingEditListenScreen(
-                            settingViewModel = settingViewModel,
+                            uiState = settingUiState,
+                            updateListenAddressSetting = settingViewModel::updateListenAddressSetting,
+                            validateListenRelayAddress = settingViewModel::validateListenRelayAddress,
                             navigateBack = navigateBack,
                             pagePaddingHorizontal = pagePaddingHorizontal,
                             barBackdrop = plainBarBackdrop,
@@ -1088,9 +1088,9 @@ fun App(
                                             }
                                             IconButton(
                                                 onClick = {
-                                                    editingDevice = null
-                                                    pendingDeviceToAdd = null
-                                                    navigateTo(AppSubPage.DEVICE_ADD)
+                                                    existingDevice = null
+                                                    pendingDevice = null
+                                                    navigateToAppSubPage(AppSubPage.DEVICE_ADD)
                                                 },
                                                 content = {
                                                     Icon(
@@ -1145,12 +1145,12 @@ fun App(
                                             }
                                             IconButton(
                                                 onClick = {
-                                                    editingFolder = null
-                                                    pendingFolderToAdd = null
+                                                    existingFolder = null
+                                                    pendingFolder = null
                                                     selectedFolderPath = null
                                                     folderPathChooserFolderId = null
-                                                    devicesViewModel.refresh()
-                                                    navigateTo(AppSubPage.FOLDER_ADD)
+                                                    devicesViewModel.refreshDevices()
+                                                    navigateToAppSubPage(AppSubPage.FOLDER_ADD)
                                                 },
                                                 content = {
                                                     Icon(
@@ -1202,9 +1202,9 @@ fun App(
                                     AppSubPage.SETTINGS_CORE_MANAGE -> {
                                         SettingCoreSelectScreen(
                                             uiState = coreUiState,
-                                            onCoreSelected = coreViewModel::onCoreSelected,
-                                            onImportCore = coreViewModel::onImportCoreClicked,
-                                            onCoreDelete = coreViewModel::onCoreDelete,
+                                            selectCore = coreViewModel::selectCore,
+                                            requestCoreImport = coreViewModel::requestCoreImport,
+                                            deleteCore = coreViewModel::deleteCore,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
                                         )
@@ -1212,12 +1212,13 @@ fun App(
 
                                     AppSubPage.SETTINGS_BACKGROUND_RUNNING_NETWORK -> {
                                         SettingBackgroundRunningNetworkPage(
-                                            settingViewModel = settingViewModel,
+                                            uiState = settingUiState,
+                                            updateAutoStartNetworkCondition = settingViewModel::updateAutoStartNetworkCondition,
                                             currentWifiName = currentWifiName,
                                             wifiNameAccessGranted = wifiNameAccessGranted,
                                             locationServiceEnabled = locationServiceEnabled,
-                                            onRequestWifiNameAccess = onRequestWifiNameAccess,
-                                            onOpenLocationSettings = onOpenLocationSettings,
+                                            requestWifiNameAccess = requestWifiNameAccess,
+                                            openLocationSettings = openLocationSettings,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = padding,
                                         )
@@ -1225,7 +1226,8 @@ fun App(
 
                                     AppSubPage.SETTINGS_BACKGROUND_RUNNING_BATTERY -> {
                                         SettingBackgroundRunningBatteryPage(
-                                            settingViewModel = settingViewModel,
+                                            uiState = settingUiState,
+                                            updateAutoStartBatteryCondition = settingViewModel::updateAutoStartBatteryCondition,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
                                         )
@@ -1233,7 +1235,11 @@ fun App(
 
                                     AppSubPage.SETTINGS_BACKGROUND_RUNNING_DURATION -> {
                                         SettingBackgroundRunningDurationPage(
-                                            settingViewModel = settingViewModel,
+                                            uiState = settingUiState,
+                                            updateAutoStartScheduleEnabled = settingViewModel::updateAutoStartScheduleEnabled,
+                                            addExecuteSchedule = settingViewModel::addExecuteSchedule,
+                                            updateExecuteSchedule = settingViewModel::updateExecuteSchedule,
+                                            removeExecuteSchedule = settingViewModel::removeExecuteSchedule,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
                                         )
@@ -1241,7 +1247,13 @@ fun App(
 
                                     AppSubPage.SETTINGS_BACKGROUND_RUNNING_ADVANCED -> {
                                         SettingBackgroundRunningAdvancedPage(
-                                            settingViewModel = settingViewModel,
+                                            uiState = settingUiState,
+                                            addStartCronTrigger = settingViewModel::addStartCronTrigger,
+                                            updateStartCronTrigger = settingViewModel::updateStartCronTrigger,
+                                            removeStartCronTrigger = settingViewModel::removeStartCronTrigger,
+                                            addStopCronTrigger = settingViewModel::addStopCronTrigger,
+                                            updateStopCronTrigger = settingViewModel::updateStopCronTrigger,
+                                            removeStopCronTrigger = settingViewModel::removeStopCronTrigger,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
                                         )
@@ -1249,19 +1261,19 @@ fun App(
 
                                     AppSubPage.SETTINGS_PERMISSIONS -> {
                                         SettingPermissionPage(
-                                            onEditingBackgroundPermission = {
-                                                navigateTo(AppSubPage.SETTINGS_BACKGROUND_RUNNING)
+                                            openBackgroundPermissionPage = {
+                                                navigateToAppSubPage(AppSubPage.SETTINGS_BACKGROUND_RUNNING)
                                             },
-                                            onEditingStoragePermission = {
+                                            openStoragePermissionPage = {
                                                 folderPathChooserFolderId = null
-                                                navigateTo(AppSubPage.SETTINGS_STORAGE_PERMISSION)
+                                                navigateToAppSubPage(AppSubPage.SETTINGS_STORAGE_PERMISSION)
                                             },
-                                            onEditingPositionPermission = {
-                                                navigateTo(AppSubPage.SETTINGS_POSITION_PERMISSION)
+                                            openPositionPermissionPage = {
+                                                navigateToAppSubPage(AppSubPage.SETTINGS_POSITION_PERMISSION)
                                             },
-                                            showLocalNetworkPermission = localNetworkPermissionRequired,
-                                            onEditingLocalNetworkPermission = {
-                                                navigateTo(AppSubPage.SETTINGS_LOCAL_NETWORK_PERMISSION)
+                                            localNetworkPermissionRequired = localNetworkPermissionRequired,
+                                            openLocalNetworkPermissionPage = {
+                                                navigateToAppSubPage(AppSubPage.SETTINGS_LOCAL_NETWORK_PERMISSION)
                                             },
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
@@ -1270,9 +1282,9 @@ fun App(
 
                                     AppSubPage.SETTINGS_LOCAL_NETWORK_PERMISSION -> {
                                         SettingLocalNetworkPermissionPage(
-                                            granted = localNetworkAccessGranted,
-                                            onRequestPermission = onRequestLocalNetworkAccess,
-                                            onOpenSystemSettings = onOpenAppDetailsSettings,
+                                            localNetworkAccessGranted = localNetworkAccessGranted,
+                                            requestLocalNetworkAccess = requestLocalNetworkAccess,
+                                            openAppDetailsSettings = openAppDetailsSettings,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
                                         )
@@ -1281,8 +1293,8 @@ fun App(
                                     AppSubPage.SETTINGS_POSITION_PERMISSION -> {
                                         SettingPositionPermissionPage(
                                             wifiNameAccessGranted = wifiNameAccessGranted,
-                                            onRequestWifiNameAccess = onRequestWifiNameAccess,
-                                            onOpenLocationSettings = onOpenLocationSettings,
+                                            requestWifiNameAccess = requestWifiNameAccess,
+                                            openLocationSettings = openLocationSettings,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
                                         )
@@ -1291,10 +1303,10 @@ fun App(
                                     AppSubPage.SETTINGS_BACKUP -> {
                                         SettingBackupPage(
                                             uiState = backupUiState,
-                                            onExport = backupViewModel::requestExport,
-                                            onImport = backupViewModel::requestImport,
-                                            onConfirmImport = backupViewModel::confirmImport,
-                                            onCancelImport = backupViewModel::cancelImport,
+                                            requestBackupExport = backupViewModel::requestBackupExport,
+                                            requestBackupImport = backupViewModel::requestBackupImport,
+                                            confirmBackupImport = backupViewModel::confirmBackupImport,
+                                            cancelBackupImport = backupViewModel::cancelBackupImport,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
                                         )
@@ -1302,10 +1314,10 @@ fun App(
 
                                     AppSubPage.SETTINGS_LANGUAGE_REGION -> {
                                         SettingLanguageRegionPage(
-                                            language = mainUiState.appLanguage,
-                                            onLanguageChange = { language ->
+                                            appLanguage = mainUiState.appLanguage,
+                                            applyAppLanguage = { language ->
                                                 mainViewModel.onAppLanguageChanged(language)
-                                                onLanguageChange(language)
+                                                applyAppLanguage(language)
                                             },
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
@@ -1315,8 +1327,13 @@ fun App(
                                     AppSubPage.SETTINGS_COMMON -> {
                                         SettingCommonScreen(
                                             uiState = settingUiState,
-                                            settingViewModel = settingViewModel,
-                                            onNavigateTo = ::navigateTo,
+                                            submitSettingEdit = { field, value ->
+                                                settingViewModel.submitSettingEdit(field, value)
+                                            },
+                                            updateUsageReportingEnabled = {
+                                                settingViewModel.updateSettingForm(usageReportingEnabled = it)
+                                            },
+                                            navigateToAppSubPage = ::navigateToAppSubPage,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
                                         )
@@ -1325,10 +1342,10 @@ fun App(
                                     AppSubPage.SETTINGS_STORAGE -> {
                                         SettingStorageScreen(
                                             uiState = settingUiState,
-                                            settingViewModel = settingViewModel,
-                                            onEditingStoragePermission = {
+                                            submitSettingEdit = settingViewModel::submitSettingEdit,
+                                            openStoragePermissionPage = {
                                                 folderPathChooserFolderId = null
-                                                navigateTo(AppSubPage.SETTINGS_STORAGE_PERMISSION)
+                                                navigateToAppSubPage(AppSubPage.SETTINGS_STORAGE_PERMISSION)
                                             },
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
@@ -1338,7 +1355,18 @@ fun App(
                                     AppSubPage.SETTINGS_WEBUI -> {
                                         SettingWebuiScreen(
                                             uiState = settingUiState,
-                                            settingViewModel = settingViewModel,
+                                            setGuiUnixSocket = settingViewModel::setGuiUnixSocket,
+                                            submitSettingEdit = { field, value ->
+                                                settingViewModel.submitSettingEdit(field, value)
+                                            },
+                                            updateGuiAuthenticationEnabled = {
+                                                settingViewModel.updateSettingForm(guiAuthenticationEnabled = it)
+                                            },
+                                            updateGuiUseTls = {
+                                                settingViewModel.updateSettingForm(guiUseTls = it)
+                                            },
+                                            stageGuiTlsFile = settingViewModel::stageGuiTlsFile,
+                                            reportSettingError = settingViewModel::reportSettingError,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
                                         )
@@ -1347,12 +1375,33 @@ fun App(
                                     AppSubPage.SETTINGS_CONNECTION -> {
                                         SettingConnectionScreen(
                                             uiState = settingUiState,
-                                            settingViewModel = settingViewModel,
-                                            onEditingListenAddresses = {
-                                                navigateTo(AppSubPage.SETTINGS_LISTEN_EDIT)
+                                            openListenAddressesEditor = {
+                                                navigateToAppSubPage(AppSubPage.SETTINGS_LISTEN_EDIT)
                                             },
-                                            onEditingDiscoverServers = {
-                                                navigateTo(AppSubPage.SETTINGS_DISCOVERY_EDIT)
+                                            openDiscoveryServersEditor = {
+                                                navigateToAppSubPage(AppSubPage.SETTINGS_DISCOVERY_EDIT)
+                                            },
+                                            submitSettingEdit = { field, value ->
+                                                settingViewModel.submitSettingEdit(field, value)
+                                            },
+                                            updateLimitBandwidthInLan = {
+                                                settingViewModel.updateSettingForm(limitBandwidthInLan = it)
+                                            },
+                                            updateGlobalDiscoveryEnabled = {
+                                                settingViewModel.updateSettingForm(globalDiscoveryEnabled = it)
+                                            },
+                                            updateAnnounceLanAddresses = {
+                                                settingViewModel.updateSettingForm(announceLanAddresses = it)
+                                            },
+                                            updateLocalDiscoveryEnabled = {
+                                                settingViewModel.updateSettingForm(localDiscoveryEnabled = it)
+                                            },
+                                            updateAddressProtocolStack = settingViewModel::updateAddressProtocolStack,
+                                            updateNatEnabled = {
+                                                settingViewModel.updateSettingForm(natEnabled = it)
+                                            },
+                                            updateRelaysEnabled = {
+                                                settingViewModel.updateSettingForm(relaysEnabled = it)
                                             },
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
@@ -1361,8 +1410,10 @@ fun App(
 
                                     AppSubPage.SETTINGS_AUTOSTART -> {
                                         SettingAutomationScreen(
-                                            settingViewModel = settingViewModel,
-                                            onNavigateTo = ::navigateTo,
+                                            uiState = settingUiState,
+                                            updateAutoStartMode = settingViewModel::updateAutoStartMode,
+                                            updateAutoStartIntermittentCondition = settingViewModel::updateAutoStartIntermittentCondition,
+                                            navigateToAppSubPage = ::navigateToAppSubPage,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
                                         )
@@ -1370,10 +1421,10 @@ fun App(
 
                                     AppSubPage.SETTINGS_IGNORED -> {
                                         SettingEditIgnoredItemPage(
-                                            onUnignoreDevice = settingViewModel::onUnignoreDevice,
-                                            onUnignoreFolder = settingViewModel::onUnignoreFolder,
-                                            settingUiState = settingUiState,
-                                            onRefresh = settingViewModel::refreshIgnoredItems,
+                                            unignoreDevice = settingViewModel::unignoreDevice,
+                                            unignoreFolder = settingViewModel::unignoreFolder,
+                                            uiState = settingUiState,
+                                            refreshIgnoredItems = settingViewModel::refreshIgnoredItems,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = subPagePadding,
                                         )
@@ -1387,19 +1438,19 @@ fun App(
                                         uiState = devicesUiState,
                                         coreState = coreUiState.state,
                                         topAppBarScrollBehavior = plainScrollBehavior,
-                                        onRefresh = devicesViewModel::refresh,
+                                        refreshDevices = devicesViewModel::refreshDevices,
                                         onAddPendingDevice = { device ->
-                                            editingDevice = null
-                                            pendingDeviceToAdd = device
-                                            navigateTo(AppSubPage.DEVICE_ADD)
+                                            existingDevice = null
+                                            pendingDevice = device
+                                            navigateToAppSubPage(AppSubPage.DEVICE_ADD)
                                         },
-                                        onDismissPendingDevice = devicesViewModel::dismissPendingDevice,
-                                        onIgnorePendingDevice = devicesViewModel::ignorePendingDevice,
-                                        onPauseDevice = devicesViewModel::pauseDevice,
+                                        dismissPendingDevice = devicesViewModel::dismissPendingDevice,
+                                        ignorePendingDevice = devicesViewModel::ignorePendingDevice,
+                                        pauseDevice = devicesViewModel::pauseDevice,
                                         onEditDevice = { device ->
-                                            editingDevice = device
-                                            pendingDeviceToAdd = null
-                                            navigateTo(AppSubPage.DEVICE_ADD)
+                                            existingDevice = device
+                                            pendingDevice = null
+                                            navigateToAppSubPage(AppSubPage.DEVICE_ADD)
                                         },
                                     )
 
@@ -1407,17 +1458,14 @@ fun App(
                                         uiPadding = subPagePadding,
                                         pagePaddingHorizontal = pagePaddingHorizontal,
                                         uiState = coreUiState,
-                                        onStartAction = if (coreUiState.isStarted) {
-                                            coreViewModel::onStopClicked
-                                        } else {
-                                            coreViewModel::onStartClicked
-                                        },
-                                        visiblePages = visibleBottomBarPages,
+                                        startCore = coreViewModel::startCore,
+                                        stopCore = coreViewModel::stopCore,
+                                        visibleBottomBarPages = visibleBottomBarPages,
                                         snackbarHostState = snackbarHostState,
-                                        developerModeEnabled = developerModeEnabled,
-                                        onModifyDeveloperMode = onModifyDeveloperMode,
-                                        onNavigateTo = ::navigateTo,
-                                        onSwitchTo = ::requestSwitchToPageMain,
+                                        developerModeEnabled = mainUiState.developerModeEnabled,
+                                        toggleDeveloperMode = mainViewModel::toggleDeveloperMode,
+                                        navigateToAppSubPage = ::navigateToAppSubPage,
+                                        switchToAppPage = ::switchToAppPage,
                                     )
 
                                     AppSubPage.MAIN_NONEXIST_NAVIGATOR_WEBUI ->  WebviewScreen(
@@ -1426,13 +1474,13 @@ fun App(
                                         webViewBottomSpacing = 20.dp,
                                         coreState = coreUiState.state,
                                         topAppBarScrollBehavior = plainScrollBehavior,
-                                        webUiUrl = if (coreUiState.state == CoreState.RUNNING) {
-                                            webUiUrlProvider()
+                                        webUiEndpoint = if (coreUiState.state == CoreState.RUNNING) {
+                                            provideWebUiEndpoint()
                                         } else {
                                             null
                                         },
                                         reloadToken = webUiReloadToken,
-                                        webView = webView,
+                                        renderCoreWebUi = renderCoreWebUi,
                                     )
 
                                     AppSubPage.MAIN_NONEXIST_NAVIGATOR_RECENT_CHANGE -> RecentChangesScreen(
@@ -1441,15 +1489,15 @@ fun App(
                                         uiState = recentChangesUiState,
                                         coreState = coreUiState.state,
                                         topAppBarScrollBehavior = plainScrollBehavior,
-                                        onRefresh = recentChangesViewModel::refresh,
+                                        refreshRecentChanges = recentChangesViewModel::refreshRecentChanges,
                                     )
 
                                     AppSubPage.MAIN_NONEXIST_NAVIGATOR_SETTING -> SettingScreen(
                                         uiPadding = subPagePadding,
                                         pagePaddingHorizontal = pagePaddingHorizontal,
                                         uiState = settingUiState,
-                                        developerModeEnabled = developerModeEnabled,
-                                        onNavigateTo = ::navigateTo,
+                                        developerModeEnabled = mainUiState.developerModeEnabled,
+                                        navigateToAppSubPage = ::navigateToAppSubPage,
                                     )
 
                                     AppSubPage.MAIN_NONEXIST_NAVIGATOR_FOLDER -> FoldersScreen(
@@ -1458,28 +1506,28 @@ fun App(
                                         uiState = foldersUiState,
                                         coreState = coreUiState.state,
                                         topAppBarScrollBehavior = plainScrollBehavior,
-                                        onRefresh = foldersViewModel::refresh,
+                                        refreshFolders = foldersViewModel::refreshFolders,
                                         onAddPendingFolder = { folder ->
-                                            editingFolder = null
-                                            pendingFolderToAdd = folder
+                                            existingFolder = null
+                                            pendingFolder = folder
                                             selectedFolderPath = null
                                             folderPathChooserFolderId = null
-                                            devicesViewModel.refresh()
-                                            navigateTo(AppSubPage.FOLDER_ADD)
+                                            devicesViewModel.refreshDevices()
+                                            navigateToAppSubPage(AppSubPage.FOLDER_ADD)
                                         },
-                                        onDismissPendingFolder = foldersViewModel::dismissPendingFolder,
-                                        onIgnorePendingFolder = foldersViewModel::ignorePendingFolder,
-                                        onSetFolderPaused = foldersViewModel::setFolderPaused,
-                                        onRescanFolder = foldersViewModel::rescanFolder,
+                                        dismissPendingFolder = foldersViewModel::dismissPendingFolder,
+                                        ignorePendingFolder = foldersViewModel::ignorePendingFolder,
+                                        setFolderPaused = foldersViewModel::setFolderPaused,
+                                        rescanFolder = foldersViewModel::rescanFolder,
                                         snackbarHostState = plainPageSnackbarHostState,
                                         showLoadErrorAsSnackbar = true,
                                         onEditFolder = { folder ->
-                                            editingFolder = folder
-                                            pendingFolderToAdd = null
+                                            existingFolder = folder
+                                            pendingFolder = null
                                             selectedFolderPath = folder.path
                                             folderPathChooserFolderId = null
-                                            devicesViewModel.refresh()
-                                            navigateTo(AppSubPage.FOLDER_ADD)
+                                            devicesViewModel.refreshDevices()
+                                            navigateToAppSubPage(AppSubPage.FOLDER_ADD)
                                         },
                                     )
                                 }

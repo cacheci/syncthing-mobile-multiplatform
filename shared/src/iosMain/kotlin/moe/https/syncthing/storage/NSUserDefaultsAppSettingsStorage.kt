@@ -4,7 +4,7 @@ import platform.Foundation.NSUserDefaults
 
 class NSUserDefaultsAppSettingsStorage(
     private val defaults: NSUserDefaults = NSUserDefaults.standardUserDefaults,
-) : AppSettingPrivateStorage {
+) : AppSettingsStorage {
     override fun getBoolean(key: String, defaultValue: Boolean): Boolean =
         if (contains(key)) defaults.boolForKey(key) else defaultValue
 

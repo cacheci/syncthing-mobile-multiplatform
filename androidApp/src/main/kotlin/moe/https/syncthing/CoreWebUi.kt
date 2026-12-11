@@ -20,16 +20,16 @@ import moe.https.syncthing.core.UnixWebUiProxy
 
 @Composable
 internal fun CoreWebUi(
-    runtime: CoreRuntime,
-    endpoint: String,
+    coreRuntime: CoreRuntime,
+    webUiEndpoint: String,
     reloadToken: Int,
     onScroll: (deltaY: Float, isAtTop: Boolean) -> Unit,
     modifier: Modifier,
 ) {
-    var session by remember(endpoint, reloadToken) { mutableStateOf<WebUiSession?>(null) }
-    var failed by remember(endpoint, reloadToken) { mutableStateOf(false) }
-    LaunchedEffect(endpoint, reloadToken) {
-        val proxy = if (endpoint.startsWith("unix://")) runtime.createWebUiProxy() else null
+    var session by remember(webUiEndpoint, reloadToken) { mutableStateOf<WebUiSession?>(null) }
+    var failed by remember(webUiEndpoint, reloadToken) { mutableStateOf(false) }
+    LaunchedEffect(webUiEndpoint, reloadToken) {
+        val proxy = if (webUiEndpoint.startsWith("unix://")) coreRuntime.createWebUiProxy() else null
         try {
             session = withContext(Dispatchers.IO) {
                 if (proxy != null) {
@@ -37,11 +37,11 @@ internal fun CoreWebUi(
                     WebUiSession(
                         proxy.origin + UnixWebUiProxy.BOOTSTRAP_PATH,
                         mapOf(UnixWebUiProxy.BOOTSTRAP_HEADER to proxy.bootstrapKey),
-                        runtime.guiCredentials(),
+                        coreRuntime.guiCredentials(),
                     )
                 } else {
-                    val path = runtime.webUiLoginPath()
-                    WebUiSession(endpoint + path, emptyMap(), runtime.guiCredentials().takeIf { Uri.parse(path).getQueryParameter("token") == null })
+                    val path = coreRuntime.webUiLoginPath()
+                    WebUiSession(webUiEndpoint + path, emptyMap(), coreRuntime.guiCredentials().takeIf { Uri.parse(path).getQueryParameter("token") == null })
                 }
             }
             awaitCancellation()
@@ -55,10 +55,10 @@ internal fun CoreWebUi(
     }
     session?.let { active ->
         AndroidSystemWebView(
-            url = active.url,
+            webUiUrl = active.webUiUrl,
             username = active.credentials?.first.orEmpty(),
             password = active.credentials?.second.orEmpty(),
-            isTrustedCertificate = runtime::isGuiCertificateTrusted,
+            isGuiCertificateTrusted = coreRuntime::isGuiCertificateTrusted,
             reloadToken = reloadToken,
             onScroll = onScroll,
             modifier = modifier,
@@ -71,7 +71,7 @@ internal fun CoreWebUi(
 }
 
 private data class WebUiSession(
-    val url: String,
+    val webUiUrl: String,
     val headers: Map<String, String>,
     val credentials: Pair<String, String>?,
 )

@@ -299,6 +299,7 @@ import moe.https.syncthing.ui.model.AppPage
 import moe.https.syncthing.ui.model.AppThemeMode
 import moe.https.syncthing.ui.model.BackupUiState
 import moe.https.syncthing.ui.model.CoreUiState
+import moe.https.syncthing.ui.model.DiscoveryServerPingState
 import moe.https.syncthing.ui.model.MainUiState
 import moe.https.syncthing.ui.model.SettingUiState
 import moe.https.syncthing.ui.theme.Add
@@ -323,6 +324,7 @@ import moe.https.syncthing.ui.util.CronTrigger
 import moe.https.syncthing.ui.util.ExecuteSchedule
 import moe.https.syncthing.ui.util.IntermittentRunCondition
 import moe.https.syncthing.ui.util.ListenAddressListItem
+import moe.https.syncthing.ui.util.ListenAddressSetting
 import moe.https.syncthing.ui.util.NetworkRunCondition
 import moe.https.syncthing.ui.util.SettingProtocolStack
 import moe.https.syncthing.ui.util.UriProtocolStack
@@ -330,10 +332,8 @@ import moe.https.syncthing.ui.util.isValidCronExpression
 import moe.https.syncthing.ui.util.localizedDisplayName
 import moe.https.syncthing.ui.util.localizedTitle
 import moe.https.syncthing.ui.util.withPageContentSpacing
-import moe.https.syncthing.viewmodel.DiscoveryServerPingState
 import moe.https.syncthing.viewmodel.SettingEditField
 import moe.https.syncthing.viewmodel.SettingEditValidation
-import moe.https.syncthing.viewmodel.SettingViewModel
 import moe.https.syncthing.viewmodel.validateSettingEdit
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -372,7 +372,7 @@ import top.yukonga.miuix.kmp.window.WindowDialog
 internal fun SettingScreen(
     uiState: SettingUiState,
     developerModeEnabled: Boolean,
-    onNavigateTo: (AppSubPage) -> Unit,
+    navigateToAppSubPage: (AppSubPage) -> Unit,
     uiPadding: PaddingValues,
     pagePaddingHorizontal: Dp,
     modifier: Modifier = Modifier,
@@ -426,7 +426,7 @@ internal fun SettingScreen(
                         imageVector = MingCuteIcons.Settings,
                     ) },
                     title = stringResource(Res.string.setting_page_common),
-                    onClick = { onNavigateTo(AppSubPage.SETTINGS_COMMON) },
+                    onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_COMMON) },
                 )
                 ArrowPreference(
                     startAction = { StartActionColoredIcon(
@@ -435,7 +435,7 @@ internal fun SettingScreen(
                         vectorModifier = Modifier.size(20.dp),
                     ) },
                     title = stringResource(Res.string.setting_page_storage),
-                    onClick = { onNavigateTo(AppSubPage.SETTINGS_STORAGE) },
+                    onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_STORAGE) },
                 )
                 ArrowPreference(
                     startAction = { StartActionColoredIcon(
@@ -444,7 +444,7 @@ internal fun SettingScreen(
                         vectorModifier = Modifier.size(20.dp),
                     ) },
                     title = stringResource(Res.string.setting_page_webui),
-                    onClick = { onNavigateTo(AppSubPage.SETTINGS_WEBUI) },
+                    onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_WEBUI) },
                 )
                 ArrowPreference(
                     startAction = { StartActionColoredIcon(
@@ -452,7 +452,7 @@ internal fun SettingScreen(
                         imageVector = MingCuteIcons.Link3,
                     ) },
                     title = stringResource(Res.string.setting_page_connection),
-                    onClick = { onNavigateTo(AppSubPage.SETTINGS_CONNECTION) },
+                    onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_CONNECTION) },
                 )
                 ArrowPreference(
                     startAction = { StartActionColoredIcon(
@@ -460,7 +460,7 @@ internal fun SettingScreen(
                         imageVector = MingCuteIcons.Theme,
                     ) },
                     title = stringResource(Res.string.setting_page_appearance),
-                    onClick = { onNavigateTo(AppSubPage.SETTINGS_THEME) },
+                    onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_THEME) },
                 )
                 ArrowPreference(
                     startAction = { StartActionColoredIcon(
@@ -468,7 +468,7 @@ internal fun SettingScreen(
                         imageVector = MingCuteIcons.Lock
                     ) },
                     title = stringResource(Res.string.setting_system_permissions),
-                    onClick = { onNavigateTo(AppSubPage.SETTINGS_PERMISSIONS) },
+                    onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_PERMISSIONS) },
                 )
                 ArrowPreference(
                     startAction = { StartActionColoredIcon(
@@ -477,7 +477,7 @@ internal fun SettingScreen(
                         vectorModifier = Modifier.size(20.dp),
                     ) },
                     title = stringResource(Res.string.setting_page_automation),
-                    onClick = { onNavigateTo(AppSubPage.SETTINGS_AUTOSTART) },
+                    onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_AUTOSTART) },
                 )
             }
         }
@@ -490,7 +490,7 @@ internal fun SettingScreen(
                     vectorModifier = Modifier.scale(1.4f),
                 ) },
                 title = stringResource(Res.string.setting_core_selection),
-                onClick = { onNavigateTo(AppSubPage.SETTINGS_CORE_MANAGE) },
+                onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_CORE_MANAGE) },
             )
 
             ArrowPreference(
@@ -499,7 +499,7 @@ internal fun SettingScreen(
                     imageVector = MingCuteIcons.Backup
                 ) },
                 title = stringResource(Res.string.setting_backup_settings),
-                onClick = { onNavigateTo(AppSubPage.SETTINGS_BACKUP) },
+                onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_BACKUP) },
             )
             if (developerModeVisible) {
                 ArrowPreference(
@@ -508,7 +508,7 @@ internal fun SettingScreen(
                         imageVector = MingCuteIcons.Info
                     ) },
                     title = stringResource(Res.string.setting_developer_options),
-                    onClick = { onNavigateTo(AppSubPage.DEV) },
+                    onClick = { navigateToAppSubPage(AppSubPage.DEV) },
                 )
             }
         }
@@ -520,7 +520,7 @@ internal fun SettingScreen(
                     vectorModifier = Modifier.size(20.dp),
                 ) },
                 title = stringResource(Res.string.setting_page_language_region),
-                onClick = { onNavigateTo(AppSubPage.SETTINGS_LANGUAGE_REGION) },
+                onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_LANGUAGE_REGION) },
             )
         }
     }
@@ -528,8 +528,8 @@ internal fun SettingScreen(
 
 @Composable
 internal fun SettingLanguageRegionPage(
-    language: AppLanguage,
-    onLanguageChange: (AppLanguage) -> Unit,
+    appLanguage: AppLanguage,
+    applyAppLanguage: (AppLanguage) -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
@@ -548,9 +548,9 @@ internal fun SettingLanguageRegionPage(
                     stringResource(Res.string.setting_language_chinese),
                     stringResource(Res.string.setting_language_english),
                 ),
-                selectedIndex = language.ordinal,
+                selectedIndex = appLanguage.ordinal,
                 onSelectedIndexChange = { index ->
-                    onLanguageChange(AppLanguage.entries[index])
+                    applyAppLanguage(AppLanguage.entries[index])
                 },
             )
         }
@@ -560,8 +560,9 @@ internal fun SettingLanguageRegionPage(
 @Composable
 internal fun SettingCommonScreen(
     uiState: SettingUiState,
-    settingViewModel: SettingViewModel,
-    onNavigateTo: (AppSubPage) -> Unit,
+    submitSettingEdit: (field: SettingEditField, value: String) -> Boolean,
+    updateUsageReportingEnabled: (Boolean) -> Unit,
+    navigateToAppSubPage: (AppSubPage) -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
@@ -585,7 +586,7 @@ internal fun SettingCommonScreen(
                     validateSettingEdit(uiState, SettingEditField.DEVICE_NAME, value)
                 },
                 onSubmit = { value ->
-                    settingViewModel.submitSettingEdit(SettingEditField.DEVICE_NAME, value)
+                    submitSettingEdit(SettingEditField.DEVICE_NAME, value)
                 },
                 enabled = fullSettingEnabled,
             )
@@ -594,14 +595,14 @@ internal fun SettingCommonScreen(
                 summary = stringResource(Res.string.setting_usage_reporting_summary),
                 checked = uiState.formState.usageReportingEnabled,
                 enabled = fullSettingEnabled,
-                onCheckedChange = { settingViewModel.onFormChange(usageReportingEnabled = it) },
+                onCheckedChange = updateUsageReportingEnabled,
             )
         }
 
         SmallTitleCard(stringResource(Res.string.setting_page_ignored)) {
             ArrowPreference(
                 title = stringResource(Res.string.setting_page_ignored),
-                onClick = { onNavigateTo(AppSubPage.SETTINGS_IGNORED) }
+                onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_IGNORED) }
             )
         }
     }
@@ -610,8 +611,8 @@ internal fun SettingCommonScreen(
 @Composable
 internal fun SettingStorageScreen(
     uiState: SettingUiState,
-    settingViewModel: SettingViewModel,
-    onEditingStoragePermission: () -> Unit,
+    submitSettingEdit: (field: SettingEditField, value: String, unit: SettingConfiguration.DiskSpaceUnit) -> Boolean,
+    openStoragePermissionPage: () -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
@@ -635,7 +636,7 @@ internal fun SettingStorageScreen(
             )
             ArrowPreference(
                 title = stringResource(Res.string.setting_page_storage_permission),
-                onClick = onEditingStoragePermission,
+                onClick = openStoragePermissionPage,
             )
         }
     }
@@ -681,7 +682,7 @@ internal fun SettingStorageScreen(
                     text = stringResource(Res.string.common_action_confirm),
                     enabled = validation.canSubmit,
                     onClick = {
-                        if (settingViewModel.submitSettingEdit(SettingEditField.DISK_SPACE, value, selectedUnit)) {
+                        if (submitSettingEdit(SettingEditField.DISK_SPACE, value, selectedUnit)) {
                             showEditFreeSpaceOverlay = false
                         }
                     },
@@ -695,34 +696,36 @@ internal fun SettingStorageScreen(
 @Composable
 internal fun SettingWebuiScreen(
     uiState: SettingUiState,
-    settingViewModel: SettingViewModel,
+    setGuiUnixSocket: (Boolean) -> Unit,
+    submitSettingEdit: (field: SettingEditField, value: String) -> Boolean,
+    updateGuiAuthenticationEnabled: (Boolean) -> Unit,
+    updateGuiUseTls: (Boolean) -> Unit,
+    stageGuiTlsFile: (GuiTlsFile, ByteArray) -> Unit,
+    reportSettingError: (String) -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
     val settingAvailable = uiState.settingRaw != null && uiState.accessMode != null
     val settingEditable = settingAvailable && !uiState.isSaving
-
-    val setting = uiState.settingRaw ?: SettingConfiguration.startupDefaults(
-        guiListenAddress = settingViewModel.addressProtocolStack.guiListenAddress,
-    )
+    val guiPasswordConfigured = uiState.settingRaw?.guiPasswordConfigured == true
 
     val openCertificatePicker = rememberPemFilePicker { result ->
         when (result) {
-            is FilePickerResult.Selected -> settingViewModel.stageGuiTlsFile(
+            is FilePickerResult.Selected -> stageGuiTlsFile(
                 GuiTlsFile.CERTIFICATE,
                 result.content,
             )
-            is FilePickerResult.Error -> settingViewModel.reportError(result.message)
+            is FilePickerResult.Error -> reportSettingError(result.message)
             FilePickerResult.Cancelled -> Unit
         }
     }
     val openPrivateKeyPicker = rememberPemFilePicker { result ->
         when (result) {
-            is FilePickerResult.Selected -> settingViewModel.stageGuiTlsFile(
+            is FilePickerResult.Selected -> stageGuiTlsFile(
                 GuiTlsFile.PRIVATE_KEY,
                 result.content,
             )
-            is FilePickerResult.Error -> settingViewModel.reportError(result.message)
+            is FilePickerResult.Error -> reportSettingError(result.message)
             FilePickerResult.Cancelled -> Unit
         }
     }
@@ -744,7 +747,7 @@ internal fun SettingWebuiScreen(
                 ),
                 selectedIndex = if (uiState.guiUnixSocket) 0 else 1,
                 enabled = !uiState.isSaving,
-                onSelectedIndexChange = { index -> settingViewModel.setGuiUnixSocket(index == 0) },
+                onSelectedIndexChange = { index -> setGuiUnixSocket(index == 0) },
             )
             AnimatedVisibility(visible = !uiState.guiUnixSocket) {
                 EditSettingItemWindowPopupArrow(
@@ -755,7 +758,7 @@ internal fun SettingWebuiScreen(
                         validateSettingEdit(uiState, SettingEditField.GUI_PORT, value)
                     },
                     onSubmit = { value ->
-                        settingViewModel.submitSettingEdit(SettingEditField.GUI_PORT, value)
+                        submitSettingEdit(SettingEditField.GUI_PORT, value)
                     },
                     enabled = settingEditable && !uiState.guiUnixSocket,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -767,9 +770,7 @@ internal fun SettingWebuiScreen(
                 summary = stringResource(Res.string.setting_authentication_summary),
                 checked = uiState.formState.guiAuthenticationEnabled,
                 enabled = settingEditable,
-                onCheckedChange = {
-                    settingViewModel.onFormChange(guiAuthenticationEnabled = it)
-                },
+                onCheckedChange = updateGuiAuthenticationEnabled,
             )
 
             AnimatedVisibility(
@@ -790,20 +791,20 @@ internal fun SettingWebuiScreen(
                             validateSettingEdit(uiState, SettingEditField.GUI_USER, value)
                         },
                         onSubmit = { value ->
-                            settingViewModel.submitSettingEdit(SettingEditField.GUI_USER, value)
+                            submitSettingEdit(SettingEditField.GUI_USER, value)
                         },
                         enabled = settingEditable,
                     )
                     EditSettingItemWindowPopupArrow(
                         title = stringResource(Res.string.setting_authentication_password),
-                        valueLabel = if (setting.guiPasswordConfigured) "···" else stringResource(Res.string.common_required),
-                        summary = if (setting.guiPasswordConfigured) "***" else stringResource(Res.string.common_required),
+                        valueLabel = if (guiPasswordConfigured) "···" else stringResource(Res.string.common_required),
+                        summary = if (guiPasswordConfigured) "***" else stringResource(Res.string.common_required),
                         originalValue = "",
                         validation = { value ->
                             validateSettingEdit(uiState, SettingEditField.GUI_PASSWORD, value)
                         },
                         onSubmit = { value ->
-                            settingViewModel.submitSettingEdit(SettingEditField.GUI_PASSWORD, value)
+                            submitSettingEdit(SettingEditField.GUI_PASSWORD, value)
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         visualTransformation = PasswordVisualTransformation(),
@@ -820,7 +821,7 @@ internal fun SettingWebuiScreen(
                         title = stringResource(Res.string.setting_use_https_webui),
                         checked = uiState.formState.guiUseTls,
                         enabled = settingEditable,
-                        onCheckedChange = { settingViewModel.onFormChange(guiUseTls = it) },
+                        onCheckedChange = updateGuiUseTls,
                     )
                     AnimatedVisibility(
                         visible = uiState.formState.guiUseTls,
@@ -847,9 +848,16 @@ internal fun SettingWebuiScreen(
 @Composable
 internal fun SettingConnectionScreen(
     uiState: SettingUiState,
-    settingViewModel: SettingViewModel,
-    onEditingDiscoverServers: () -> Unit,
-    onEditingListenAddresses: () -> Unit,
+    openDiscoveryServersEditor: () -> Unit,
+    openListenAddressesEditor: () -> Unit,
+    submitSettingEdit: (field: SettingEditField, value: String) -> Boolean,
+    updateLimitBandwidthInLan: (Boolean) -> Unit,
+    updateGlobalDiscoveryEnabled: (Boolean) -> Unit,
+    updateAnnounceLanAddresses: (Boolean) -> Unit,
+    updateLocalDiscoveryEnabled: (Boolean) -> Unit,
+    updateAddressProtocolStack: (SettingProtocolStack) -> Unit,
+    updateNatEnabled: (Boolean) -> Unit,
+    updateRelaysEnabled: (Boolean) -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
@@ -868,7 +876,7 @@ internal fun SettingConnectionScreen(
         SmallTitleCard(title = stringResource(Res.string.common_connection)) {
             ArrowPreference(
                 title = stringResource(Res.string.common_label_listen_addresses),
-                onClick = onEditingListenAddresses,
+                onClick = openListenAddressesEditor,
                 enabled = fullSettingEnabled,
             )
             EditSettingItemWindowPopupArrow(
@@ -879,7 +887,7 @@ internal fun SettingConnectionScreen(
                     validateSettingEdit(uiState, SettingEditField.UPLOAD_LIMIT, value)
                 },
                 onSubmit = { value ->
-                    settingViewModel.submitSettingEdit(SettingEditField.UPLOAD_LIMIT, value)
+                    submitSettingEdit(SettingEditField.UPLOAD_LIMIT, value)
                 },
                 enabled = fullSettingEnabled,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -892,7 +900,7 @@ internal fun SettingConnectionScreen(
                     validateSettingEdit(uiState, SettingEditField.DOWNLOAD_LIMIT, value)
                 },
                 onSubmit = { value ->
-                    settingViewModel.submitSettingEdit(SettingEditField.DOWNLOAD_LIMIT, value)
+                    submitSettingEdit(SettingEditField.DOWNLOAD_LIMIT, value)
                 },
                 enabled = fullSettingEnabled,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -905,7 +913,7 @@ internal fun SettingConnectionScreen(
                     validateSettingEdit(uiState, SettingEditField.RECONNECT_INTERVAL, value)
                 },
                 onSubmit = { value ->
-                    settingViewModel.submitSettingEdit(SettingEditField.RECONNECT_INTERVAL, value)
+                    submitSettingEdit(SettingEditField.RECONNECT_INTERVAL, value)
                 },
                 enabled = fullSettingEnabled,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -915,7 +923,7 @@ internal fun SettingConnectionScreen(
                 summary = stringResource(Res.string.setting_lan_rate_limit_summary),
                 checked = uiState.formState.limitBandwidthInLan,
                 enabled = fullSettingEnabled,
-                onCheckedChange = { settingViewModel.onFormChange(limitBandwidthInLan = it) },
+                onCheckedChange = updateLimitBandwidthInLan,
             )
         }
 
@@ -925,7 +933,7 @@ internal fun SettingConnectionScreen(
                 summary = stringResource(Res.string.setting_global_discovery_summary),
                 checked = uiState.formState.globalDiscoveryEnabled,
                 enabled = fullSettingEnabled,
-                onCheckedChange = { settingViewModel.onFormChange(globalDiscoveryEnabled = it) },
+                onCheckedChange = updateGlobalDiscoveryEnabled,
             )
 
             AnimatedVisibility(
@@ -943,12 +951,12 @@ internal fun SettingConnectionScreen(
                         summary = stringResource(Res.string.setting_announce_lan_addresses_summary),
                         checked = uiState.formState.announceLanAddresses,
                         enabled = fullSettingEnabled,
-                        onCheckedChange = { settingViewModel.onFormChange(announceLanAddresses = it) },
+                        onCheckedChange = updateAnnounceLanAddresses,
                     )
 
                     ArrowPreference(
                         title = stringResource(Res.string.setting_global_discovery_servers),
-                        onClick = onEditingDiscoverServers,
+                        onClick = openDiscoveryServersEditor,
                         enabled = fullSettingEnabled,
                     )
                 }
@@ -959,7 +967,7 @@ internal fun SettingConnectionScreen(
                 summary = stringResource(Res.string.setting_local_discovery_summary),
                 checked = uiState.formState.localDiscoveryEnabled,
                 enabled = fullSettingEnabled,
-                onCheckedChange = { settingViewModel.onFormChange(localDiscoveryEnabled = it) },
+                onCheckedChange = updateLocalDiscoveryEnabled,
             )
 
             AnimatedVisibility(
@@ -980,7 +988,7 @@ internal fun SettingConnectionScreen(
                             validateSettingEdit(uiState, SettingEditField.DISCOVERY_PORT, value)
                         },
                         onSubmit = { value ->
-                            settingViewModel.submitSettingEdit(SettingEditField.DISCOVERY_PORT, value)
+                            submitSettingEdit(SettingEditField.DISCOVERY_PORT, value)
                         },
                         enabled = fullSettingEnabled,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -993,7 +1001,7 @@ internal fun SettingConnectionScreen(
                             validateSettingEdit(uiState, SettingEditField.DISCOVERY_ADDRESS, value)
                         },
                         onSubmit = { value ->
-                            settingViewModel.submitSettingEdit(SettingEditField.DISCOVERY_ADDRESS, value)
+                            submitSettingEdit(SettingEditField.DISCOVERY_ADDRESS, value)
                         },
                         enabled = fullSettingEnabled,
                     )
@@ -1006,10 +1014,10 @@ internal fun SettingConnectionScreen(
                 title = stringResource(Res.string.setting_protocol_stack),
                 summary = stringResource(Res.string.setting_connection_protocol_stack),
                 items = SettingProtocolStack.entries.map { it.localizedDisplayName() },
-                selectedIndex = settingViewModel.addressProtocolStack.ordinal,
+                selectedIndex = uiState.addressProtocolStack.ordinal,
                 enabled = settingEditable,
                 onSelectedIndexChange = { index ->
-                    settingViewModel.updateAddressProtocolStack(SettingProtocolStack.entries[index])
+                    updateAddressProtocolStack(SettingProtocolStack.entries[index])
                 },
                 onExpandedChange = {},
             )
@@ -1018,14 +1026,14 @@ internal fun SettingConnectionScreen(
                 summary = stringResource(Res.string.setting_nat_traversal_summary),
                 checked = uiState.formState.natEnabled,
                 enabled = fullSettingEnabled,
-                onCheckedChange = { settingViewModel.onFormChange(natEnabled = it) },
+                onCheckedChange = updateNatEnabled,
             )
             InfoSwitch(
                 title = stringResource(Res.string.setting_use_relays),
                 summary = stringResource(Res.string.setting_use_relays_summary),
                 checked = uiState.formState.relaysEnabled,
                 enabled = fullSettingEnabled,
-                onCheckedChange = { settingViewModel.onFormChange(relaysEnabled = it) },
+                onCheckedChange = updateRelaysEnabled,
             )
             EditSettingItemWindowPopupArrow(
                 title = stringResource(Res.string.setting_additional_lan_subnets),
@@ -1035,7 +1043,7 @@ internal fun SettingConnectionScreen(
                     validateSettingEdit(uiState, SettingEditField.LAN_SUBNETS, value)
                 },
                 onSubmit = { value ->
-                    settingViewModel.submitSettingEdit(SettingEditField.LAN_SUBNETS, value)
+                    submitSettingEdit(SettingEditField.LAN_SUBNETS, value)
                 },
                 enabled = fullSettingEnabled,
             )
@@ -1048,7 +1056,7 @@ internal fun SettingConnectionScreen(
                     validateSettingEdit(uiState, SettingEditField.MAX_CONNECTIONS, value)
                 },
                 onSubmit = { value ->
-                    settingViewModel.submitSettingEdit(SettingEditField.MAX_CONNECTIONS, value)
+                    submitSettingEdit(SettingEditField.MAX_CONNECTIONS, value)
                 },
                 enabled = fullSettingEnabled,
             )
@@ -1058,8 +1066,10 @@ internal fun SettingConnectionScreen(
 
 @Composable
 internal fun SettingAutomationScreen(
-    settingViewModel: SettingViewModel,
-    onNavigateTo: (AppSubPage) -> Unit,
+    uiState: SettingUiState,
+    updateAutoStartMode: (AutoStartModeType) -> Unit,
+    updateAutoStartIntermittentCondition: (IntermittentRunCondition) -> Unit,
+    navigateToAppSubPage: (AppSubPage) -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
@@ -1075,15 +1085,15 @@ internal fun SettingAutomationScreen(
             OverlayDropdownPreference(
                 title = stringResource(Res.string.setting_auto_start),
                 items = AutoStartModeType.entries.map { it.localizedDisplayName() },
-                selectedIndex = settingViewModel.autoStartMode.ordinal,
+                selectedIndex = uiState.autoStartMode.ordinal,
                 enabled = true,
                 onSelectedIndexChange = { index ->
-                    settingViewModel.updateAutoStartMode(AutoStartModeType.entries[index])
+                    updateAutoStartMode(AutoStartModeType.entries[index])
                 },
             )
 
             AnimatedVisibility(
-                visible = settingViewModel.autoStartMode == AutoStartModeType.WITH_CONDITION,
+                visible = uiState.autoStartMode == AutoStartModeType.WITH_CONDITION,
                 enter = expandVertically(
                     animationSpec = tween(durationMillis = 300)
                 ),
@@ -1094,51 +1104,55 @@ internal fun SettingAutomationScreen(
                 Column {
                     ArrowPreference(
                         title = stringResource(Res.string.setting_page_network_conditions),
-                        summary = if (settingViewModel.autoStartCondition.network.enabled) {
+                        summary = if (uiState.autoStartCondition.network.enabled) {
                             stringResource(Res.string.common_enabled)
                         } else stringResource(Res.string.common_disabled),
-                        onClick = { onNavigateTo(AppSubPage.SETTINGS_BACKGROUND_RUNNING_NETWORK) },
+                        onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_BACKGROUND_RUNNING_NETWORK) },
                     )
                     ArrowPreference(
                         title = stringResource(Res.string.setting_page_battery_conditions),
-                        summary = settingViewModel.autoStartCondition.battery.poweredBy.localizedDisplayName(),
-                        onClick = { onNavigateTo(AppSubPage.SETTINGS_BACKGROUND_RUNNING_BATTERY) },
+                        summary = uiState.autoStartCondition.battery.poweredBy.localizedDisplayName(),
+                        onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_BACKGROUND_RUNNING_BATTERY) },
                     )
                     ArrowPreference(
                         title = stringResource(Res.string.setting_page_time_ranges),
-                        summary = if (settingViewModel.autoStartCondition.scheduleEnabled) {
+                        summary = if (uiState.autoStartCondition.scheduleEnabled) {
                             stringResource(Res.string.common_enabled)
                         } else stringResource(Res.string.common_disabled),
-                        onClick = { onNavigateTo(AppSubPage.SETTINGS_BACKGROUND_RUNNING_DURATION) },
+                        onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_BACKGROUND_RUNNING_DURATION) },
                     )
                     ArrowPreference(
                         stringResource(Res.string.common_advanced),
-                        onClick = { onNavigateTo(AppSubPage.SETTINGS_BACKGROUND_RUNNING_ADVANCED) },
+                        onClick = { navigateToAppSubPage(AppSubPage.SETTINGS_BACKGROUND_RUNNING_ADVANCED) },
                     )
                 }
             }
         }
-        IntermittentRunCard(settingViewModel)
+        IntermittentRunCard(
+            intermittentCondition = uiState.autoStartCondition.intermittent,
+            updateAutoStartIntermittentCondition = updateAutoStartIntermittentCondition,
+        )
     }
 }
 
 @Composable
 internal fun SettingEditListenScreen(
-    settingViewModel: SettingViewModel,
+    uiState: SettingUiState,
+    updateListenAddressSetting: (ListenAddressSetting) -> Unit,
+    validateListenRelayAddress: (String) -> Boolean,
     pagePaddingHorizontal: Dp,
     barBackdrop: LayerBackdrop?,
     navigateBack: () -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
 
-    val uiState by settingViewModel.uiState.collectAsState()
     val settingEnabled = uiState.settingRaw != null && !uiState.isLoading && !uiState.isSaving
-    val isSettingProtocolStackCustom = settingViewModel.addressProtocolStack == SettingProtocolStack.CUSTOM
+    val isSettingProtocolStackCustom = uiState.addressProtocolStack == SettingProtocolStack.CUSTOM
 
-    var currentRelay by remember { mutableStateOf(settingViewModel.listenAddressSettingUnsaved.relays.toList()) }
-    var currentProtocolStack by remember { mutableStateOf(settingViewModel.actualListenStack.ordinal) }
-    var currentTCP by remember { mutableStateOf(settingViewModel.listenAddressSettingUnsaved.tcp) }
-    var currentQUIC by remember { mutableStateOf(settingViewModel.listenAddressSettingUnsaved.quic) }
+    var currentRelay by remember { mutableStateOf(uiState.listenAddressSetting.relays.toList()) }
+    var currentProtocolStack by remember { mutableStateOf(uiState.actualListenStack.ordinal) }
+    var currentTCP by remember { mutableStateOf(uiState.listenAddressSetting.tcp) }
+    var currentQUIC by remember { mutableStateOf(uiState.listenAddressSetting.quic) }
 
     Scaffold(
         containerColor = AppTheme.colorScheme.surface,
@@ -1157,11 +1171,13 @@ internal fun SettingEditListenScreen(
             actions = {
                 IconButton(
                     onClick = {
-                        settingViewModel.listenAddressSettingUnsaved = settingViewModel.listenAddressSettingUnsaved.copy(
-                            tcp = currentTCP,
-                            quic = currentQUIC,
-                            relays = currentRelay.filter { it.uri.isNotBlank() && it.uri != "relay://" },
-                            stackPrefer = UriProtocolStack.entries.getOrNull(currentProtocolStack)!!
+                        updateListenAddressSetting(
+                            uiState.listenAddressSetting.copy(
+                                tcp = currentTCP,
+                                quic = currentQUIC,
+                                relays = currentRelay.filter { it.uri.isNotBlank() && it.uri != "relay://" },
+                                stackPrefer = UriProtocolStack.entries.getOrNull(currentProtocolStack)!!,
+                            ),
                         )
                         //TODO: return when error occur
                         navigateBack()
@@ -1268,7 +1284,7 @@ internal fun SettingEditListenScreen(
                                         }
                                     },
                                     onDelete = { currentRelay = currentRelay.filterIndexed { itemIndex, _ -> itemIndex != index } },
-                                    valueValidator = settingViewModel::listenRelayAddressValidator,
+                                    valueValidator = validateListenRelayAddress,
                                     showDivider = index < currentRelay.count() - 1
                                 )
                             }
@@ -1282,19 +1298,21 @@ internal fun SettingEditListenScreen(
 
 @Composable
 internal fun SettingEditDiscoveryScreen(
-    settingViewModel: SettingViewModel,
+    uiState: SettingUiState,
+    updateDiscoveryAddresses: (List<ListenAddressListItem>) -> Unit,
+    pingDiscoveryServer: (String) -> Unit,
+    clearDiscoveryServerPingState: (String) -> Unit,
     pagePaddingHorizontal: Dp,
     barBackdrop: LayerBackdrop?,
     navigateBack: () -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
 
-    val uiState by settingViewModel.uiState.collectAsState()
     val settingEnabled = uiState.settingRaw != null && !uiState.isLoading && !uiState.isSaving
 
     var currentAddress by remember {
         mutableStateOf(
-            settingViewModel.discoveryAddressSettingUnsaved.toList()
+            uiState.discoveryAddresses.toList()
         )
     }
 
@@ -1315,7 +1333,7 @@ internal fun SettingEditDiscoveryScreen(
             actions = {
                 IconButton(
                     onClick = {
-                        settingViewModel.discoveryAddressSettingUnsaved = currentAddress.filter { it.uri.isNotBlank() }
+                        updateDiscoveryAddresses(currentAddress.filter { it.uri.isNotBlank() })
                         //TODO: return when error occur
                         navigateBack()
                     }
@@ -1375,7 +1393,7 @@ internal fun SettingEditDiscoveryScreen(
                     Card {
                         Column {
                             currentAddress.forEachIndexed { index, item ->
-                                val pingState = settingViewModel.discoveryServerPingState(item.uri)
+                                val pingState = uiState.discoveryServerPingStates[item.uri.trim()]
                                 CheckableInputValueRow(
                                     enabled = settingEnabled,
                                     state = item.enabled,
@@ -1383,7 +1401,7 @@ internal fun SettingEditDiscoveryScreen(
                                     valueLabel = stringResource(Res.string.common_required),
                                     singleLine = true,
                                     onValueChange = { result ->
-                                        settingViewModel.clearDiscoveryServerPingState(item.uri)
+                                        clearDiscoveryServerPingState(item.uri)
                                         currentAddress =
                                             currentAddress.mapIndexed { itemIndex, currentItem ->
                                                 if (itemIndex == index) currentItem.copy(uri = result) else currentItem
@@ -1400,7 +1418,7 @@ internal fun SettingEditDiscoveryScreen(
                                             }
                                     },
                                     onDelete = {
-                                        settingViewModel.clearDiscoveryServerPingState(item.uri)
+                                        clearDiscoveryServerPingState(item.uri)
                                         currentAddress =
                                             currentAddress.filterIndexed { itemIndex, _ ->
                                                 itemIndex != index
@@ -1416,9 +1434,7 @@ internal fun SettingEditDiscoveryScreen(
                                                 enabled = pingState != DiscoveryServerPingState.InProgress &&
                                                         item.uri.isNotBlank() && item.uri != "default",
                                                 onClick = {
-                                                    settingViewModel.pingDiscoveryServer(
-                                                        item.uri
-                                                    )
+                                                    pingDiscoveryServer(item.uri)
                                                 },
                                             ),
                                         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -1462,8 +1478,8 @@ internal fun SettingEditDiscoveryScreen(
 
 @Composable
 internal fun SettingStoragePermissionPage(
-    granted: Boolean,
-    onRequestPermission: () -> Unit,
+    publicStorageAccessGranted: Boolean,
+    requestPublicStorageAccess: () -> Unit,
     navigateBack: () -> Unit,
     pagePaddingHorizontal: Dp,
     barBackdrop: LayerBackdrop?,
@@ -1537,15 +1553,15 @@ internal fun SettingStoragePermissionPage(
                     .padding(horizontal = pagePaddingHorizontal),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (!granted || (folderId == null)) {
+                if (!publicStorageAccessGranted || (folderId == null)) {
                     MessageCard(
                         title = stringResource(Res.string.setting_public_storage_access),
                         message = stringResource(Res.string.setting_public_storage_access_message),
                     ) {
                         InfoSwitch(
                             title = stringResource(Res.string.setting_public_storage_access),
-                            checked = granted,
-                            onCheckedChange = { onRequestPermission() },
+                            checked = publicStorageAccessGranted,
+                            onCheckedChange = { requestPublicStorageAccess() },
                             enabled = true,
                         )
                     }
@@ -1568,7 +1584,7 @@ internal fun SettingStoragePermissionPage(
 
                         RadioButtonPreference(
                             title = stringResource(Res.string.setting_external_path),
-                            enabled = granted,
+                            enabled = publicStorageAccessGranted,
                             summary = chosenFolderPath,
                             selected = selectedFolderType == 1,
                             onClick = openFolderPicker,
@@ -1583,9 +1599,9 @@ internal fun SettingStoragePermissionPage(
 @Composable
 internal fun SettingCoreSelectScreen(
     uiState: CoreUiState,
-    onCoreSelected: (String) -> Unit,
-    onImportCore: () -> Unit,
-    onCoreDelete: (String) -> Unit,
+    selectCore: (String) -> Unit,
+    requestCoreImport: () -> Unit,
+    deleteCore: (String) -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -1605,7 +1621,7 @@ internal fun SettingCoreSelectScreen(
             Text(text = stringResource(Res.string.setting_syncthing_core))
             if (uiState.supportsCoreImport) {
                 IconButton(
-                    onClick = onImportCore,
+                    onClick = requestCoreImport,
                     enabled = uiState.canImportCore,
                     content = {
                         Icon(
@@ -1634,10 +1650,10 @@ internal fun SettingCoreSelectScreen(
                             },
                             onValueChange = {},
                             valueValidator = { available },
-                            onStateChange = { if (!selected && available) onCoreSelected(option.id) },
+                            onStateChange = { if (!selected && available) selectCore(option.id) },
                             enabled = uiState.canSelectCore,
                             readOnly = true,
-                            onDelete = if (option.internal || selected) null else {{onCoreDelete(option.id)}},
+                            onDelete = if (option.internal || selected) null else {{ deleteCore(option.id) }},
                         )
                     }
                 }
@@ -1649,8 +1665,8 @@ internal fun SettingCoreSelectScreen(
 @Composable
 internal fun SettingBackgroundRunningPage(
     batteryOptimizationExempt: Boolean,
-    onBatteryOptimizationRequest: () -> Unit,
-    onOpenAppDetailsSettings: () -> Unit,
+    requestBatteryOptimizationExemption: () -> Unit,
+    openAppDetailsSettings: () -> Unit,
     navigateBack: () -> Unit,
     pagePaddingHorizontal: Dp,
     barBackdrop: LayerBackdrop?,
@@ -1705,7 +1721,7 @@ internal fun SettingBackgroundRunningPage(
                         InfoSwitch(
                             title = stringResource(Res.string.setting_allow_ignore_battery_optimization),
                             checked = batteryOptimizationExempt,
-                            onCheckedChange = { onBatteryOptimizationRequest() },
+                            onCheckedChange = { requestBatteryOptimizationExemption() },
                             enabled = true,
                         )
                     }
@@ -1719,12 +1735,12 @@ internal fun SettingBackgroundRunningPage(
                         InfoSwitch(
                             title = stringResource(Res.string.setting_allow_ignore_battery_optimization),
                             checked = batteryOptimizationExempt,
-                            onCheckedChange = { onBatteryOptimizationRequest() },
+                            onCheckedChange = { requestBatteryOptimizationExemption() },
                             enabled = true,
                         )
                         ArrowPreference(
                             title = stringResource(Res.string.setting_allow_app_auto_start),
-                            onClick = onOpenAppDetailsSettings,
+                            onClick = openAppDetailsSettings,
                         )
                         ArrowPreference(
                             title = stringResource(Res.string.setting_lock_background_process),
@@ -1767,16 +1783,17 @@ private enum class BackgroundRunningSystemType {
 
 @Composable
 internal fun SettingBackgroundRunningNetworkPage(
-    settingViewModel: SettingViewModel,
+    uiState: SettingUiState,
+    updateAutoStartNetworkCondition: (NetworkRunCondition) -> Unit,
     currentWifiName: String?,
     wifiNameAccessGranted: Boolean,
     locationServiceEnabled: Boolean,
-    onRequestWifiNameAccess: () -> Unit,
-    onOpenLocationSettings: () -> Unit,
+    requestWifiNameAccess: () -> Unit,
+    openLocationSettings: () -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
-    val autoStartCondition = settingViewModel.autoStartCondition
+    val autoStartCondition = uiState.autoStartCondition
     val condition = autoStartCondition.network
     var wifiNamesText by rememberSaveable {
         mutableStateOf(condition.wifiNames.sorted().joinToString("\n"))
@@ -1789,12 +1806,6 @@ internal fun SettingBackgroundRunningNetworkPage(
         if (textNames != condition.wifiNames) {
             wifiNamesText = condition.wifiNames.sorted().joinToString("\n")
         }
-    }
-
-    fun updateCondition(updated: NetworkRunCondition) {
-        settingViewModel.updateAutoStartCondition(
-            autoStartCondition.copy(network = updated),
-        )
     }
 
     Column(
@@ -1813,7 +1824,7 @@ internal fun SettingBackgroundRunningNetworkPage(
                 InfoSwitch(
                     title = stringResource(Res.string.setting_authorize_location_permission),
                     checked = wifiNameAccessGranted,
-                    onCheckedChange = { onRequestWifiNameAccess() },
+                    onCheckedChange = { requestWifiNameAccess() },
                 )
             }
         } else if (!locationServiceEnabled) {
@@ -1823,7 +1834,7 @@ internal fun SettingBackgroundRunningNetworkPage(
             ) {
                 ArrowPreference(
                     title = stringResource(Res.string.setting_enable_location_services),
-                    onClick = onOpenLocationSettings,
+                    onClick = openLocationSettings,
                 )
             }
         }
@@ -1836,7 +1847,7 @@ internal fun SettingBackgroundRunningNetworkPage(
                 title = stringResource(Res.string.setting_follow_network_conditions),
                 checked = condition.enabled,
                 onCheckedChange = {
-                    updateCondition(condition.copy(enabled = it))
+                    updateAutoStartNetworkCondition(condition.copy(enabled = it))
                 },
             )
         }
@@ -1854,7 +1865,7 @@ internal fun SettingBackgroundRunningNetworkPage(
                         title = stringResource(Res.string.setting_run_on_wlan),
                         checked = condition.runOnWifi,
                         enabled = true,
-                        onCheckedChange = { updateCondition(condition.copy(runOnWifi = it)) },
+                        onCheckedChange = { updateAutoStartNetworkCondition(condition.copy(runOnWifi = it)) },
                     )
                     AnimatedVisibility(
                         visible = condition.runOnWifi,
@@ -1867,7 +1878,7 @@ internal fun SettingBackgroundRunningNetworkPage(
                                 checked = condition.runOnMeteredWifi,
                                 enabled = true,
                                 onCheckedChange = {
-                                    updateCondition(
+                                    updateAutoStartNetworkCondition(
                                         condition.copy(
                                             runOnMeteredWifi = it,
                                             restrictWifiNames = false
@@ -1880,7 +1891,7 @@ internal fun SettingBackgroundRunningNetworkPage(
                                 checked = condition.restrictWifiNames,
                                 enabled = true,
                                 onCheckedChange = {
-                                    updateCondition(
+                                    updateAutoStartNetworkCondition(
                                         condition.copy(
                                             restrictWifiNames = it,
                                             runOnMeteredWifi = false
@@ -1909,7 +1920,7 @@ internal fun SettingBackgroundRunningNetworkPage(
                         title = stringResource(Res.string.setting_run_on_mobile_data),
                         checked = condition.runOnMobileData,
                         enabled = true,
-                        onCheckedChange = { updateCondition(condition.copy(runOnMobileData = it)) },
+                        onCheckedChange = { updateAutoStartNetworkCondition(condition.copy(runOnMobileData = it)) },
                     )
                     AnimatedVisibility(
                         visible = condition.runOnMobileData,
@@ -1920,7 +1931,7 @@ internal fun SettingBackgroundRunningNetworkPage(
                             title = stringResource(Res.string.setting_run_while_roaming),
                             checked = condition.runOnRoaming,
                             enabled = true,
-                            onCheckedChange = { updateCondition(condition.copy(runOnRoaming = it)) },
+                            onCheckedChange = { updateAutoStartNetworkCondition(condition.copy(runOnRoaming = it)) },
                         )
                     }
                 }
@@ -1931,7 +1942,7 @@ internal fun SettingBackgroundRunningNetworkPage(
                         summary = stringResource(Res.string.setting_airplane_mode_network_summary),
                         checked = condition.runWithoutNetwork,
                         enabled = true,
-                        onCheckedChange = { updateCondition(condition.copy(runWithoutNetwork = it)) },
+                        onCheckedChange = { updateAutoStartNetworkCondition(condition.copy(runWithoutNetwork = it)) },
                     )
                 }
             }
@@ -1982,9 +1993,13 @@ internal fun SettingBackgroundRunningNetworkPage(
                 }
                 IconButton(
                     onClick = {
-                        updateCondition(condition.copy(wifiNames = wifiNamesEditValue.filter { it != "" }.toSet()))
+                        val updatedWifiNames = wifiNamesEditValue
+                            .map(String::trim)
+                            .filter(String::isNotEmpty)
+                            .toSet()
+                        updateAutoStartNetworkCondition(condition.copy(wifiNames = updatedWifiNames))
                         showRestrictWifiEditSheet = false
-                        wifiNamesEditValue = settingViewModel.autoStartCondition.network.wifiNames.toList()
+                        wifiNamesEditValue = updatedWifiNames.toList()
                     },
                 ) {
                     Icon(
@@ -2060,18 +2075,12 @@ internal fun SettingBackgroundRunningNetworkPage(
 
 @Composable
 internal fun SettingBackgroundRunningBatteryPage(
-    settingViewModel: SettingViewModel,
+    uiState: SettingUiState,
+    updateAutoStartBatteryCondition: (BatteryRunCondition) -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
-    val autoStartCondition = settingViewModel.autoStartCondition
-    val condition = autoStartCondition.battery
-
-    fun updateCondition(updated: BatteryRunCondition) {
-        settingViewModel.updateAutoStartCondition(
-            autoStartCondition.copy(battery = updated),
-        )
-    }
+    val condition = uiState.autoStartCondition.battery
 
     Column(
         modifier = Modifier
@@ -2088,7 +2097,7 @@ internal fun SettingBackgroundRunningBatteryPage(
                 selectedIndex = condition.poweredBy.ordinal,
                 enabled = true,
                 onSelectedIndexChange = { index ->
-                    updateCondition(
+                    updateAutoStartBatteryCondition(
                         condition.copy(
                             poweredBy = SettingConfiguration.RunningOnPoweredBy.entries[index],
                         ),
@@ -2102,7 +2111,7 @@ internal fun SettingBackgroundRunningBatteryPage(
                 checked = condition.respectPowerSaveMode,
                 enabled = true,
                 onCheckedChange = {
-                    updateCondition(condition.copy(respectPowerSaveMode = it))
+                    updateAutoStartBatteryCondition(condition.copy(respectPowerSaveMode = it))
                 },
             )
 
@@ -2111,7 +2120,7 @@ internal fun SettingBackgroundRunningBatteryPage(
                 summary = stringResource(Res.string.setting_run_in_battery_range_summary),
                 checked = condition.levelRangeEnabled,
                 onCheckedChange = {
-                    updateCondition(condition.copy(levelRangeEnabled = it))
+                    updateAutoStartBatteryCondition(condition.copy(levelRangeEnabled = it))
                 },
             )
 
@@ -2123,7 +2132,7 @@ internal fun SettingBackgroundRunningBatteryPage(
                 RangeSliderPreference(
                     value = condition.minimumPercent.toFloat()..condition.maximumPercent.toFloat(),
                     onValueChange = { range ->
-                        updateCondition(
+                        updateAutoStartBatteryCondition(
                             condition.copy(
                                 minimumPercent = range.start.toInt(),
                                 maximumPercent = range.endInclusive.toInt(),
@@ -2144,11 +2153,15 @@ internal fun SettingBackgroundRunningBatteryPage(
 
 @Composable
 internal fun SettingBackgroundRunningDurationPage(
-    settingViewModel: SettingViewModel,
+    uiState: SettingUiState,
+    updateAutoStartScheduleEnabled: (Boolean) -> Unit,
+    addExecuteSchedule: () -> Unit,
+    updateExecuteSchedule: (ExecuteSchedule) -> Unit,
+    removeExecuteSchedule: (Long) -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
-    val autoStartCondition = settingViewModel.autoStartCondition
+    val autoStartCondition = uiState.autoStartCondition
 
     Column(
         modifier = Modifier
@@ -2164,11 +2177,7 @@ internal fun SettingBackgroundRunningDurationPage(
                 summary = stringResource(Res.string.setting_run_on_schedule_summary),
                 checked = autoStartCondition.scheduleEnabled,
                 enabled = true,
-                onCheckedChange = { enabled ->
-                    settingViewModel.updateAutoStartCondition(
-                        autoStartCondition.copy(scheduleEnabled = enabled),
-                    )
-                },
+                onCheckedChange = updateAutoStartScheduleEnabled,
             )
         }
 
@@ -2185,7 +2194,7 @@ internal fun SettingBackgroundRunningDurationPage(
                 ) {
                     Text(text = stringResource(Res.string.setting_run_time_ranges))
                     IconButton(
-                        onClick = settingViewModel::addExecuteSchedule,
+                        onClick = addExecuteSchedule,
                         enabled = true,
                         content = {
                             Icon(
@@ -2204,8 +2213,8 @@ internal fun SettingBackgroundRunningDurationPage(
                                 key(schedule.id) {
                                     SettingBackgroundRunningDurationPickRow(
                                         schedule = schedule,
-                                        onUpdate = settingViewModel::updateExecuteSchedule,
-                                        onDelete = { settingViewModel.removeExecuteSchedule(schedule.id) },
+                                        onUpdate = updateExecuteSchedule,
+                                        onDelete = { removeExecuteSchedule(schedule.id) },
                                         index = index,
                                         showDivider = index + 1 < autoStartCondition.schedules.count()
                                     )
@@ -2326,25 +2335,22 @@ private fun SettingBackgroundRunningDurationPickRow(
 
 @Composable
 private fun IntermittentRunCard(
-    settingViewModel: SettingViewModel,
+    intermittentCondition: IntermittentRunCondition,
+    updateAutoStartIntermittentCondition: (IntermittentRunCondition) -> Unit,
 ) {
-    val intermittent = settingViewModel.autoStartCondition.intermittent
-    var runMinutesText by rememberSaveable { mutableStateOf(intermittent.runMinutes.toString()) }
-    var pauseMinutesText by rememberSaveable { mutableStateOf(intermittent.pauseMinutes.toString()) }
-
-    fun updateIntermittent(update: (IntermittentRunCondition) -> IntermittentRunCondition) {
-        val condition = settingViewModel.autoStartCondition
-        settingViewModel.updateAutoStartCondition(condition.copy(intermittent = update(condition.intermittent)))
-    }
+    var runMinutesText by rememberSaveable { mutableStateOf(intermittentCondition.runMinutes.toString()) }
+    var pauseMinutesText by rememberSaveable { mutableStateOf(intermittentCondition.pauseMinutes.toString()) }
 
     Card {
         InfoSwitch(
             title = stringResource(Res.string.setting_schedule_interval),
-            checked = intermittent.enabled,
-            onCheckedChange = { enabled -> updateIntermittent { it.copy(enabled = enabled) } },
+            checked = intermittentCondition.enabled,
+            onCheckedChange = { enabled ->
+                updateAutoStartIntermittentCondition(intermittentCondition.copy(enabled = enabled))
+            },
         )
         AnimatedVisibility(
-            visible = intermittent.enabled,
+            visible = intermittentCondition.enabled,
             enter = expandVertically(animationSpec = tween(durationMillis = 300)),
             exit = shrinkVertically(animationSpec = tween(durationMillis = 300)),
         ) {
@@ -2358,7 +2364,7 @@ private fun IntermittentRunCard(
                     onValueChange = { value ->
                         runMinutesText = value
                         value.toIntOrNull()?.takeIf { it > 0 }?.let { minutes ->
-                            updateIntermittent { it.copy(runMinutes = minutes) }
+                            updateAutoStartIntermittentCondition(intermittentCondition.copy(runMinutes = minutes))
                         }
                     },
                 )
@@ -2371,7 +2377,7 @@ private fun IntermittentRunCard(
                     onValueChange = { value ->
                         pauseMinutesText = value
                         value.toIntOrNull()?.takeIf { it > 0 }?.let { minutes ->
-                            updateIntermittent { it.copy(pauseMinutes = minutes) }
+                            updateAutoStartIntermittentCondition(intermittentCondition.copy(pauseMinutes = minutes))
                         }
                     },
                 )
@@ -2382,11 +2388,17 @@ private fun IntermittentRunCard(
 
 @Composable
 internal fun SettingBackgroundRunningAdvancedPage(
-    settingViewModel: SettingViewModel,
+    uiState: SettingUiState,
+    addStartCronTrigger: () -> Unit,
+    updateStartCronTrigger: (CronTrigger) -> Unit,
+    removeStartCronTrigger: (Long) -> Unit,
+    addStopCronTrigger: () -> Unit,
+    updateStopCronTrigger: (CronTrigger) -> Unit,
+    removeStopCronTrigger: (Long) -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
-    val condition = settingViewModel.autoStartCondition
+    val condition = uiState.autoStartCondition
 
     Column(
         modifier = Modifier
@@ -2404,17 +2416,17 @@ internal fun SettingBackgroundRunningAdvancedPage(
         CronTriggerEditor(
             title = stringResource(Res.string.setting_start_triggers),
             triggers = condition.startCronTriggers,
-            onAdd = settingViewModel::addStartCronTrigger,
-            onUpdate = settingViewModel::updateStartCronTrigger,
-            onDelete = settingViewModel::removeStartCronTrigger,
+            onAdd = addStartCronTrigger,
+            onUpdate = updateStartCronTrigger,
+            onDelete = removeStartCronTrigger,
         )
 
         CronTriggerEditor(
             title = stringResource(Res.string.setting_stop_triggers),
             triggers = condition.stopCronTriggers,
-            onAdd = settingViewModel::addStopCronTrigger,
-            onUpdate = settingViewModel::updateStopCronTrigger,
-            onDelete = settingViewModel::removeStopCronTrigger,
+            onAdd = addStopCronTrigger,
+            onUpdate = updateStopCronTrigger,
+            onDelete = removeStopCronTrigger,
         )
     }
 }
@@ -2488,11 +2500,11 @@ private fun CronTriggerEditor(
 
 @Composable
 internal fun SettingPermissionPage(
-    onEditingBackgroundPermission: () -> Unit,
-    onEditingStoragePermission: () -> Unit,
-    onEditingPositionPermission: () -> Unit,
-    showLocalNetworkPermission: Boolean,
-    onEditingLocalNetworkPermission: () -> Unit,
+    openBackgroundPermissionPage: () -> Unit,
+    openStoragePermissionPage: () -> Unit,
+    openPositionPermissionPage: () -> Unit,
+    localNetworkPermissionRequired: Boolean,
+    openLocalNetworkPermissionPage: () -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
@@ -2509,23 +2521,23 @@ internal fun SettingPermissionPage(
             Column {
                 ArrowPreference(
                     title = stringResource(Res.string.setting_background_permission),
-                    onClick = onEditingBackgroundPermission,
+                    onClick = openBackgroundPermissionPage,
                 )
 
                 ArrowPreference(
                     title = stringResource(Res.string.setting_page_storage_permission),
-                    onClick = onEditingStoragePermission,
+                    onClick = openStoragePermissionPage,
                 )
 
                 ArrowPreference(
                     title = stringResource(Res.string.setting_page_location_permission),
-                    onClick = onEditingPositionPermission,
+                    onClick = openPositionPermissionPage,
                 )
 
-                if (showLocalNetworkPermission) {
+                if (localNetworkPermissionRequired) {
                     ArrowPreference(
                         title = stringResource(Res.string.setting_page_local_network_permission),
-                        onClick = onEditingLocalNetworkPermission,
+                        onClick = openLocalNetworkPermissionPage,
                     )
                 }
             }
@@ -2535,9 +2547,9 @@ internal fun SettingPermissionPage(
 
 @Composable
 internal fun SettingLocalNetworkPermissionPage(
-    granted: Boolean,
-    onRequestPermission: () -> Unit,
-    onOpenSystemSettings: () -> Unit,
+    localNetworkAccessGranted: Boolean,
+    requestLocalNetworkAccess: () -> Unit,
+    openAppDetailsSettings: () -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
@@ -2555,9 +2567,9 @@ internal fun SettingLocalNetworkPermissionPage(
         ) {
             InfoSwitch(
                 title = stringResource(Res.string.setting_authorize_local_network_permission),
-                checked = granted,
+                checked = localNetworkAccessGranted,
                 onCheckedChange = {
-                    if (granted) onOpenSystemSettings() else onRequestPermission()
+                    if (localNetworkAccessGranted) openAppDetailsSettings() else requestLocalNetworkAccess()
                 },
             )
         }
@@ -2565,7 +2577,7 @@ internal fun SettingLocalNetworkPermissionPage(
         Card {
             ArrowPreference(
                 title = stringResource(Res.string.setting_system_permissions),
-                onClick = onOpenSystemSettings,
+                onClick = openAppDetailsSettings,
             )
         }
     }
@@ -2574,8 +2586,8 @@ internal fun SettingLocalNetworkPermissionPage(
 @Composable
 internal fun SettingPositionPermissionPage(
     wifiNameAccessGranted: Boolean,
-    onRequestWifiNameAccess: () -> Unit,
-    onOpenLocationSettings: () -> Unit,
+    requestWifiNameAccess: () -> Unit,
+    openLocationSettings: () -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
@@ -2594,7 +2606,7 @@ internal fun SettingPositionPermissionPage(
             InfoSwitch(
                 title = stringResource(Res.string.setting_authorize_location_permission),
                 checked = wifiNameAccessGranted,
-                onCheckedChange = { onRequestWifiNameAccess() },
+                onCheckedChange = { requestWifiNameAccess() },
             )
         }
 
@@ -2604,7 +2616,7 @@ internal fun SettingPositionPermissionPage(
         ) {
             ArrowPreference(
                 title = stringResource(Res.string.setting_enable_location_services),
-                onClick = onOpenLocationSettings,
+                onClick = openLocationSettings,
             )
         }
     }
@@ -2614,19 +2626,19 @@ internal fun SettingPositionPermissionPage(
 internal fun SettingThemePage(
     uiState: MainUiState,
     visibleBottomBarPages: Set<AppPage>,
-    onPageToggle: (AppPage) -> Unit,
-    onDefaultPageChange: (AppPage) -> Unit,
-    onFloatingBottomBarChange: (Boolean) -> Unit,
-    onTopBarBlurChange: (Boolean) -> Unit,
-    onShowBottomBarLabelsChange: (Boolean) -> Unit,
-    onBottomBarBlurChange: (Boolean) -> Unit,
-    onMonetEnabledChange: (Boolean) -> Unit,
-    onThemeModeChange: (AppThemeMode) -> Unit,
-    onShowBordersChange: (Boolean) -> Unit,
-    onEnhanceContrastChange: (Boolean) -> Unit,
-    onShowStateIndicatorsChange: (Boolean) -> Unit,
+    onBottomBarPageToggled: (AppPage) -> Unit,
+    onDefaultBottomBarPageSelected: (AppPage) -> Unit,
+    onFloatingBottomBarChanged: (Boolean) -> Unit,
+    onTopBarBlurChanged: (Boolean) -> Unit,
+    onShowBottomBarLabelsChanged: (Boolean) -> Unit,
+    onBottomBarBlurChanged: (Boolean) -> Unit,
+    onMonetEnabledChanged: (Boolean) -> Unit,
+    onThemeModeChanged: (AppThemeMode) -> Unit,
+    onShowBordersChanged: (Boolean) -> Unit,
+    onEnhanceContrastChanged: (Boolean) -> Unit,
+    onShowStateIndicatorsChanged: (Boolean) -> Unit,
     navigateBack: () -> Unit,
-    scrollBehavior: ScrollBehavior,
+    topAppBarScrollBehavior: ScrollBehavior,
     pagePaddingHorizontal: Dp,
     barBackdrop: LayerBackdrop?,
 ) {
@@ -2638,7 +2650,7 @@ internal fun SettingThemePage(
         topBar = {
             BlurredSmallTopAppBar(
                 title = stringResource(Res.string.setting_page_appearance),
-                scrollBehavior = scrollBehavior,
+                scrollBehavior = topAppBarScrollBehavior,
                 backdrop = barBackdrop.takeIf { uiState.topBarBlurEnabled },
                 navigationIcon = {
                     IconButton(onClick = navigateBack) {
@@ -2677,13 +2689,13 @@ internal fun SettingThemePage(
                         },
                         selectedIndex = uiState.themeMode.ordinal,
                         onSelectedIndexChange = { index ->
-                            onThemeModeChange(AppThemeMode.entries[index])
+                            onThemeModeChanged(AppThemeMode.entries[index])
                         },
                     )
                     InfoSwitch(
                         title = stringResource(Res.string.setting_monet_enabled),
                         checked = uiState.monetEnabled,
-                        onCheckedChange = onMonetEnabledChange,
+                        onCheckedChange = onMonetEnabledChanged,
                     )
                 }
             }
@@ -2695,7 +2707,7 @@ internal fun SettingThemePage(
                     InfoSwitch(
                         title = stringResource(Res.string.setting_top_bar_blur),
                         checked = uiState.topBarBlurEnabled,
-                        onCheckedChange = onTopBarBlurChange,
+                        onCheckedChange = onTopBarBlurChanged,
                     )
                 }
             }
@@ -2717,7 +2729,7 @@ internal fun SettingThemePage(
                         } else {
                             uiState.canSelectMoreBottomBarPages
                         },
-                        onClick = { onPageToggle(page) },
+                        onClick = { onBottomBarPageToggled(page) },
                     )
                 }
             }
@@ -2734,13 +2746,13 @@ internal fun SettingThemePage(
                             uiState.defaultBottomBarPage,
                         ),
                         onSelectedIndexChange = { index ->
-                            selectedPagesInOrder.getOrNull(index)?.let(onDefaultPageChange)
+                            selectedPagesInOrder.getOrNull(index)?.let(onDefaultBottomBarPageSelected)
                         },
                     )
                     InfoSwitch(
                         title = stringResource(Res.string.setting_floating_bottom_bar),
                         checked = uiState.floatingBottomBar,
-                        onCheckedChange = onFloatingBottomBarChange,
+                        onCheckedChange = onFloatingBottomBarChanged,
                     )
                     OverlayDropdownPreference(
                         title = stringResource(Res.string.setting_bottom_bar_style),
@@ -2749,13 +2761,13 @@ internal fun SettingThemePage(
                             stringResource(Res.string.setting_bottom_bar_style_icon_and_text),
                         ),
                         selectedIndex = if (uiState.showBottomBarLabels) 1 else 0,
-                        onSelectedIndexChange = { onShowBottomBarLabelsChange(it == 1) },
+                        onSelectedIndexChange = { onShowBottomBarLabelsChanged(it == 1) },
                     )
                     if (blurSupported) {
                         InfoSwitch(
                             title = stringResource(Res.string.setting_bottom_bar_blur),
                             checked = uiState.bottomBarBlurEnabled,
-                            onCheckedChange = onBottomBarBlurChange,
+                            onCheckedChange = onBottomBarBlurChanged,
                         )
                     }
                     Box (
@@ -2768,7 +2780,7 @@ internal fun SettingThemePage(
                             navbarColor = AppTheme.colorScheme.background,
                             entries = AppPage.entries,
                             showLabels = uiState.showBottomBarLabels,
-                            visiblePages = visibleBottomBarPages,
+                            visibleBottomBarPages = visibleBottomBarPages,
                             currentPage = uiState.defaultBottomBarPage,
                             floating = uiState.floatingBottomBar,
                             showDivider = AppTheme.showBorders || !AppTheme.isDynamicColor,
@@ -2786,17 +2798,17 @@ internal fun SettingThemePage(
                 InfoSwitch(
                     title = stringResource(Res.string.setting_accessibility_show_borders),
                     checked = uiState.showBorders,
-                    onCheckedChange = onShowBordersChange,
+                    onCheckedChange = onShowBordersChanged,
                 )
                 InfoSwitch(
                     title = stringResource(Res.string.setting_accessibility_enhance_contrast),
                     checked = uiState.enhanceContrast,
-                    onCheckedChange = onEnhanceContrastChange,
+                    onCheckedChange = onEnhanceContrastChanged,
                 )
                 InfoSwitch(
                     title = stringResource(Res.string.setting_accessibility_show_state_indicators),
                     checked = uiState.showStateIndicators,
-                    onCheckedChange = onShowStateIndicatorsChange,
+                    onCheckedChange = onShowStateIndicatorsChanged,
                 )
             }
         }
@@ -2806,10 +2818,10 @@ internal fun SettingThemePage(
 @Composable
 internal fun SettingBackupPage(
     uiState: BackupUiState,
-    onExport: (password: String?) -> Unit,
-    onImport: (BackupImportFormat) -> Unit,
-    onConfirmImport: (password: String?) -> Unit,
-    onCancelImport: () -> Unit,
+    requestBackupExport: (password: String?) -> Unit,
+    requestBackupImport: (BackupImportFormat) -> Unit,
+    confirmBackupImport: (password: String?) -> Unit,
+    cancelBackupImport: () -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
@@ -2841,7 +2853,7 @@ internal fun SettingBackupPage(
                         showEncryptedExportDialog = true
                     },
                     onLongClick = {
-                        onExport(null)
+                        requestBackupExport(null)
                     }
                 ),
             )
@@ -2853,13 +2865,13 @@ internal fun SettingBackupPage(
                 title = stringResource(Res.string.setting_import_backup),
                 summary = stringResource(Res.string.setting_import_backup_summary),
                 enabled = !uiState.isWorking,
-                onClick = { onImport(BackupImportFormat.CURRENT) },
+                onClick = { requestBackupImport(BackupImportFormat.CURRENT) },
             )
             ArrowPreference(
                 title = stringResource(Res.string.setting_import_legacy_backup),
                 summary = stringResource(Res.string.setting_import_from_fork),
                 enabled = !uiState.isWorking,
-                onClick = { onImport(BackupImportFormat.LEGACY) },
+                onClick = { requestBackupImport(BackupImportFormat.LEGACY) },
             )
         }
     }
@@ -2938,7 +2950,7 @@ internal fun SettingBackupPage(
                         ) {
                             val password = exportPassword.text
                             showEncryptedExportDialog = false
-                            onExport(password)
+                            requestBackupExport(password)
                         }
                     },
                 )
@@ -2955,7 +2967,7 @@ internal fun SettingBackupPage(
             stringResource(Res.string.setting_import_backup)
         },
         onDismissRequest = {
-            if (!uiState.isWorking) onCancelImport()
+            if (!uiState.isWorking) cancelBackupImport()
         },
         onDismissFinished = {
             if (uiState.pendingImport == null) importPassword = ""
@@ -2985,14 +2997,14 @@ internal fun SettingBackupPage(
                     modifier = Modifier.weight(1f),
                     text = stringResource(Res.string.common_action_cancel),
                     enabled = !uiState.isWorking,
-                    onClick = onCancelImport,
+                    onClick = cancelBackupImport,
                 )
                 TextButton(
                     modifier = Modifier.weight(1f),
                     text = stringResource(Res.string.common_action_confirm),
                     enabled = !uiState.isWorking && pendingImport != null,
                     onClick = {
-                        if (!uiState.isWorking && pendingImport != null) onConfirmImport(importPassword)
+                        if (!uiState.isWorking && pendingImport != null) confirmBackupImport(importPassword)
                     },
                 )
             }
@@ -3002,20 +3014,20 @@ internal fun SettingBackupPage(
 
 @Composable
 internal fun SettingEditIgnoredItemPage(
-    onUnignoreDevice: (id: String) -> Unit,
-    onUnignoreFolder: (id: String, deviceID: String) -> Unit,
-    settingUiState: SettingUiState,
-    onRefresh: () -> Unit,
+    unignoreDevice: (deviceId: String) -> Unit,
+    unignoreFolder: (folderId: String, deviceId: String) -> Unit,
+    uiState: SettingUiState,
+    refreshIgnoredItems: () -> Unit,
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
 ) {
-    val ignoredDevice = settingUiState.ignoredDevices
-    val ignoredFolder = settingUiState.ignoredFolders
+    val ignoredDevice = uiState.ignoredDevices
+    val ignoredFolder = uiState.ignoredFolders
     val scrollState = rememberScrollState()
     if (ignoredDevice.isNotEmpty() || ignoredFolder.isNotEmpty()) {
         PullToRefresh(
-            isRefreshing = settingUiState.isLoadingIgnoredItems,
-            onRefresh = onRefresh,
+            isRefreshing = uiState.isLoadingIgnoredItems,
+            onRefresh = refreshIgnoredItems,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding()),
@@ -3037,7 +3049,7 @@ internal fun SettingEditIgnoredItemPage(
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                DeleteBox(enabled = !settingUiState.isLoadingIgnoredItems) { onUnignoreDevice(device.id) }
+                                DeleteBox(enabled = !uiState.isLoadingIgnoredItems) { unignoreDevice(device.id) }
                                 if (!device.name.isNullOrEmpty() ) {
                                     Column {
                                         Text(
@@ -3079,8 +3091,8 @@ internal fun SettingEditIgnoredItemPage(
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    DeleteBox(enabled = !settingUiState.isLoadingIgnoredItems) {
-                                        onUnignoreFolder(
+                                    DeleteBox(enabled = !uiState.isLoadingIgnoredItems) {
+                                        unignoreFolder(
                                             folder.id,
                                             folder.deviceId
                                         )
@@ -3115,7 +3127,7 @@ internal fun SettingEditIgnoredItemPage(
                 }
             }
         }
-    } else if (settingUiState.ignoredItemsErrorMessage != null) {
+    } else if (uiState.ignoredItemsErrorMessage != null) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -3126,7 +3138,7 @@ internal fun SettingEditIgnoredItemPage(
         ) {
             MessageCard(
                 title = stringResource(Res.string.common_read_failed),
-                message = settingUiState.ignoredItemsErrorMessage,
+                message = uiState.ignoredItemsErrorMessage,
                 isError = true,
             )
         }

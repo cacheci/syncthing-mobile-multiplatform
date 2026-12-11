@@ -43,21 +43,21 @@ import androidx.core.net.toUri
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 internal fun AndroidSystemWebView(
-    url: String,
+    webUiUrl: String,
     username: String,
     password: String,
-    isTrustedCertificate: (ByteArray) -> Boolean,
+    isGuiCertificateTrusted: (ByteArray) -> Boolean,
     reloadToken: Int,
     onScroll: (deltaY: Float, isAtTop: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     initialHeaders: Map<String, String> = emptyMap(),
 ) {
-    key(url) {
+    key(webUiUrl) {
         var webView by remember { mutableStateOf<WebView?>(null) }
         var canGoBack by remember { mutableStateOf(false) }
         val appliedReloadToken = remember { intArrayOf(reloadToken) }
         val currentOnScroll by rememberUpdatedState(onScroll)
-        val currentIsTrustedCertificate by rememberUpdatedState(isTrustedCertificate)
+        val currentIsGuiCertificateTrusted by rememberUpdatedState(isGuiCertificateTrusted)
         val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
         BackHandler(enabled = canGoBack) {
@@ -153,7 +153,7 @@ internal fun AndroidSystemWebView(
                             view: WebView,
                             request: WebResourceRequest,
                         ): Boolean {
-                            if (!request.isForMainFrame || request.url.hasSameOrigin(url.toUri())) {
+                            if (!request.isForMainFrame || request.url.hasSameOrigin(webUiUrl.toUri())) {
                                 return false
                             }
                             return openExternalUrl(view, request.url)
@@ -190,9 +190,9 @@ internal fun AndroidSystemWebView(
                         ) {
                             val certificateBytes = SslCertificate.saveState(error.certificate)
                                 .getByteArray("x509-certificate")
-                            val trusted = error.url.toUri().hasSameOrigin(url.toUri()) &&
+                            val trusted = error.url.toUri().hasSameOrigin(webUiUrl.toUri()) &&
                                 certificateBytes != null &&
-                                currentIsTrustedCertificate(certificateBytes)
+                                currentIsGuiCertificateTrusted(certificateBytes)
                             if (trusted) {
                                 handler.proceed()
                             } else {
@@ -212,7 +212,7 @@ internal fun AndroidSystemWebView(
                             realm: String,
                         ) {
                             if (
-                                host.equals(url.toUri().host, ignoreCase = true) &&
+                                host.equals(webUiUrl.toUri().host, ignoreCase = true) &&
                                 username.isNotBlank() &&
                                 password.isNotBlank()
                             ) {
@@ -222,7 +222,7 @@ internal fun AndroidSystemWebView(
                             }
                         }
                     }
-                    loadUrl(url, initialHeaders)
+                    loadUrl(webUiUrl, initialHeaders)
                 }
                 retryButton.setOnClickListener {
                     errorPanel.visibility = View.GONE

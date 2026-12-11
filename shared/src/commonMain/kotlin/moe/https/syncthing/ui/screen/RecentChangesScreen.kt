@@ -53,7 +53,7 @@ internal fun RecentChangesScreen(
     uiState: RecentChangesUiState,
     coreState: CoreState,
     topAppBarScrollBehavior: ScrollBehavior,
-    onRefresh: () -> Unit,
+    refreshRecentChanges: () -> Unit,
     modifier: Modifier = Modifier,
     uiPadding: PaddingValues,
     pagePaddingHorizontal: Dp,
@@ -62,7 +62,7 @@ internal fun RecentChangesScreen(
 
     PullToRefresh(
         isRefreshing = uiState.isLoading,
-        onRefresh = onRefresh,
+        onRefresh = refreshRecentChanges,
         pullToRefreshState = pullToRefreshState,
         topAppBarScrollBehavior = topAppBarScrollBehavior,
         refreshTexts = listOf(stringResource(Res.string.common_pull_to_refresh), stringResource(Res.string.common_release_to_refresh)),
@@ -86,7 +86,7 @@ internal fun RecentChangesScreen(
             ) {
                 TextButton(
                     text = stringResource(Res.string.common_action_refresh),
-                    onClick = onRefresh,
+                    onClick = refreshRecentChanges,
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }

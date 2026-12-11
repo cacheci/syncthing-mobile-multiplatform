@@ -355,7 +355,7 @@ internal fun DeviceShareOverlayDialog(
     show: Boolean,
     onDismissRequest: () -> Unit,
     onDismissFinished: () -> Unit,
-    deviceID: String,
+    deviceId: String,
 ) {
     val clipboard = rememberClipboard()
 
@@ -381,11 +381,11 @@ internal fun DeviceShareOverlayDialog(
                     Image(
                         modifier = Modifier.padding(10.dp).size(120.dp),
                         painter = rememberQrCodePainter(
-                            data = deviceID,
+                            data = deviceId,
                             logoPainter = painterResource(Res.drawable.logo_qr),
                             logoSize = 0.2f,
                         ),
-                        contentDescription = deviceID,
+                        contentDescription = deviceId,
                     )
                 }
                 Text(
@@ -393,7 +393,7 @@ internal fun DeviceShareOverlayDialog(
                         vertical = 10.dp,
                         horizontal = 20.dp,
                     ),
-                    text = deviceID,
+                    text = deviceId,
                     textAlign = TextAlign.Center
                 )
                 Row {
@@ -401,7 +401,7 @@ internal fun DeviceShareOverlayDialog(
                         modifier = Modifier.weight(1f).padding(horizontal = 5.dp),
                         text = stringResource(Res.string.common_action_copy),
                         onClick = {
-                            clipboard.copy(deviceID)
+                            clipboard.copy(deviceId)
                             onDismissRequest()
                         },
                     )
@@ -1054,18 +1054,18 @@ internal fun CheckableRow(
 internal fun AppNavigationBar(
     entries: EnumEntries<AppPage>,
     showLabels: Boolean,
-    visiblePages: Set<AppPage>,
+    visibleBottomBarPages: Set<AppPage>,
     currentPage: AppPage,
     showDivider: Boolean,
     modifier: Modifier = Modifier,
     floating: Boolean = false,
-    onNavigationBarItemClick: (AppPage) -> Unit = {},
+    switchToAppPage: (AppPage) -> Unit = {},
     navbarColor: Color = AppTheme.colorScheme.background,
     defaultWindowInsetsPadding: Boolean = true,
     backdrop: LayerBackdrop? = null,
     floatingBottomPadding: Dp? = null,
 ) {
-    if ( visiblePages.size != 1 ) {
+    if ( visibleBottomBarPages.size != 1 ) {
         if (!floating) {
             NavigationBar(
                 modifier = modifier.barBackdropBlur(backdrop, RectangleShape, navbarColor),
@@ -1075,11 +1075,11 @@ internal fun AppNavigationBar(
                 mode = if (showLabels) NavigationBarDisplayMode.IconAndText else NavigationBarDisplayMode.IconOnly,
             ) {
                 entries
-                    .filter(visiblePages::contains)
+                    .filter(visibleBottomBarPages::contains)
                     .forEach { page ->
                         NavigationBarItem(
                             selected = currentPage == page,
-                            onClick = { onNavigationBarItemClick(page) },
+                            onClick = { switchToAppPage(page) },
                             icon = page.icon,
                             label = page.localizedTitle(),
                         )
@@ -1096,10 +1096,10 @@ internal fun AppNavigationBar(
                 showDivider = showDivider,
                 defaultWindowInsetsPadding = defaultWindowInsetsPadding,
             ) {
-                entries.filter(visiblePages::contains).forEach { page ->
+                entries.filter(visibleBottomBarPages::contains).forEach { page ->
                     FloatingNavigationBarItem(
                         selected = currentPage == page,
-                        onClick = { onNavigationBarItemClick(page) },
+                        onClick = { switchToAppPage(page) },
                         icon = page.icon,
                         label = page.localizedTitle(),
                     )
@@ -1117,12 +1117,12 @@ internal fun AppNavigationBar(
                 showDivider = showDivider,
                 defaultWindowInsetsPadding = defaultWindowInsetsPadding,
                 bottomContent = entries
-                    .filter(visiblePages::contains)
+                    .filter(visibleBottomBarPages::contains)
                     .map { page ->
                         @Composable {
                             FloatingNavItem(
                                 selected = currentPage == page,
-                                onClick = { onNavigationBarItemClick(page) },
+                                onClick = { switchToAppPage(page) },
                                 icon = page.icon,
                                 label = page.localizedTitle(),
                             )

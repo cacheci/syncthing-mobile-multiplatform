@@ -14,6 +14,7 @@ data class MainUiState(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val showBottomBarLabels: Boolean = true,
+    val developerModeEnabled: Boolean = false,
 ) {
     val canSelectMoreBottomBarPages: Boolean
         get() = bottomBarPages.size < maxBottomBarPages

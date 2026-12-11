@@ -12,5 +12,5 @@ data class CoreLogContent(
 )
 
 interface CoreLogReader {
-    suspend fun read(source: CoreLogSource): CoreLogContent
+    suspend fun readCoreLog(coreLogSource: CoreLogSource): CoreLogContent
 }

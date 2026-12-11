@@ -14,8 +14,8 @@ class AndroidCoreLogReader(context: Context) : CoreLogReader {
     private val applicationContext = context.applicationContext
     private val logDirectory = File(applicationContext.filesDir, "logs")
 
-    override suspend fun read(source: CoreLogSource): CoreLogContent = withContext(Dispatchers.IO) {
-        val file = when (source) {
+    override suspend fun readCoreLog(coreLogSource: CoreLogSource): CoreLogContent = withContext(Dispatchers.IO) {
+        val file = when (coreLogSource) {
             CoreLogSource.SYNCTHING -> File(logDirectory, "syncthing.log")
             CoreLogSource.LAUNCHER -> File(logDirectory, "launcher.log")
             CoreLogSource.CONTROLLER -> File(logDirectory, "controller.log")

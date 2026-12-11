@@ -12,7 +12,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import moe.https.syncthing.BuildConfig
 import moe.https.syncthing.R
-import moe.https.syncthing.storage.AppSettingPrivateStorage
+import moe.https.syncthing.storage.AppSettingsStorage
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.ZipParameters
 import net.lingala.zip4j.model.enums.AesKeyStrength
@@ -29,9 +29,9 @@ import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.util.UUID
 
-class AndroidBackupManager(
+class AndroidBackupController(
     context: Context,
-    private val runtime: CoreRuntime,
+    private val coreRuntime: CoreRuntime,
     private val coreController: AndroidCoreController,
 ) : BackupController {
     private val applicationContext = context.applicationContext
@@ -150,7 +150,7 @@ class AndroidBackupManager(
     }
 
     private fun createManifest(): BackupManifest {
-        val snapshot = runtime.snapshot.value
+        val snapshot = coreRuntime.snapshot.value
         val selectedCore = snapshot.availableCores.firstOrNull { it.id == snapshot.selectedCoreId }
         val builtInCore = BuiltInCoreProvider.definition(snapshot.selectedCoreId)
         return BackupManifest(
@@ -316,18 +316,18 @@ class AndroidBackupManager(
                     val retainedSettings = previousSettings.filterKeys { it in ADDITIONAL_APP_SETTING_KEYS }
                     restoreAppSettings(retainedSettings + importedSettings)
                 }
-                runtime.reconcileImportedConfiguration()
+                coreRuntime.reconcileImportedConfiguration()
             },
             rollbackChanges = {
                 restoreAppSettings(previousSettings)
-                runtime.reconcileImportedConfiguration()
+                coreRuntime.reconcileImportedConfiguration()
             },
         )
     }
 
     private suspend fun <T> withCoreStopped(operation: suspend () -> T): T {
         val shouldRestart = SyncthingCoreService.isDesiredRunning(applicationContext)
-        if (!shouldRestart && runtime.snapshot.value.state in setOf(
+        if (!shouldRestart && coreRuntime.snapshot.value.state in setOf(
                 CoreState.STARTING,
                 CoreState.RUNNING,
                 CoreState.STOPPING,
@@ -338,11 +338,11 @@ class AndroidBackupManager(
 
         return try {
             if (shouldRestart) {
-                coreController.stop()
+                coreController.stopCore()
                 val stopped = withTimeoutOrNull(CORE_STOP_TIMEOUT_MILLIS) {
                     while (
                         SyncthingCoreService.isDesiredRunning(applicationContext) ||
-                        runtime.snapshot.value.state in setOf(
+                        coreRuntime.snapshot.value.state in setOf(
                             CoreState.STARTING,
                             CoreState.RUNNING,
                             CoreState.STOPPING,
@@ -356,7 +356,7 @@ class AndroidBackupManager(
             }
             operation()
         } finally {
-            if (shouldRestart) coreController.start()
+            if (shouldRestart) coreController.startCore()
         }
     }
 
@@ -508,11 +508,11 @@ class AndroidBackupManager(
         val ADDITIONAL_APP_SETTING_KEYS = setOf(
             "top_bar_blur",
             "bottom_bar_blur",
-            AppSettingPrivateStorage.KEY_GUI_UNIX_SOCKET,
-            AppSettingPrivateStorage.KEY_SHOW_BOTTOM_BAR_LABELS,
-            AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
-            AppSettingPrivateStorage.KEY_ACCESSIBILITY_ENHANCE_CONTRAST,
-            AppSettingPrivateStorage.KEY_ACCESSIBILITY_SHOW_STATE_INDICATORS,
+            AppSettingsStorage.KEY_GUI_UNIX_SOCKET,
+            AppSettingsStorage.KEY_SHOW_BOTTOM_BAR_LABELS,
+            AppSettingsStorage.KEY_ACCESSIBILITY_SHOW_BORDERS,
+            AppSettingsStorage.KEY_ACCESSIBILITY_ENHANCE_CONTRAST,
+            AppSettingsStorage.KEY_ACCESSIBILITY_SHOW_STATE_INDICATORS,
             "monet_enabled",
             "theme_mode",
             "app_language",

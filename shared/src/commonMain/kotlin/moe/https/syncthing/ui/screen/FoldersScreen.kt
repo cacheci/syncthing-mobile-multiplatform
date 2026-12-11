@@ -228,13 +228,13 @@ internal fun FoldersScreen(
     uiState: FoldersUiState,
     coreState: CoreState,
     topAppBarScrollBehavior: ScrollBehavior,
-    onRefresh: () -> Unit,
+    refreshFolders: () -> Unit,
     onAddPendingFolder: (SyncthingPendingFolder) -> Unit,
-    onDismissPendingFolder: (SyncthingPendingFolder) -> Unit,
-    onIgnorePendingFolder: (SyncthingPendingFolder) -> Unit,
+    dismissPendingFolder: (SyncthingPendingFolder) -> Unit,
+    ignorePendingFolder: (SyncthingPendingFolder) -> Unit,
     onEditFolder: (SyncthingFolder) -> Unit,
-    onSetFolderPaused: (folderId: String, paused: Boolean) -> Unit,
-    onRescanFolder: (folderId: String) -> Unit,
+    setFolderPaused: (folderId: String, paused: Boolean) -> Unit,
+    rescanFolder: (folderId: String) -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     uiPadding: PaddingValues,
@@ -293,7 +293,7 @@ internal fun FoldersScreen(
             PullToRefresh(
                 modifier = Modifier.padding(top = uiPadding.calculateTopPadding()),
                 isRefreshing = uiState.isLoading && !uiState.isPausingAllFolders && !uiState.isResumingAllFolders,
-                onRefresh = onRefresh,
+                onRefresh = refreshFolders,
                 pullToRefreshState = pullToRefreshState,
                 topAppBarScrollBehavior = topAppBarScrollBehavior,
                 refreshTexts = listOf(stringResource(Res.string.common_pull_to_refresh), stringResource(Res.string.common_release_to_refresh)),
@@ -307,13 +307,13 @@ internal fun FoldersScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     uiState.pendingFolders.forEach { folder ->
-                        key("pending:${folder.id}:${folder.source}") {
+                        key("pending:${folder.id}:${folder.sourceDeviceId}") {
                             NewFolderCard(
                                 folder = folder,
                                 enabled = !uiState.isPendingFolderActionInProgress,
                                 onAdd = { onAddPendingFolder(folder) },
-                                onDismiss = { onDismissPendingFolder(folder) },
-                                onIgnore = { onIgnorePendingFolder(folder) },
+                                onDismiss = { dismissPendingFolder(folder) },
+                                onIgnore = { ignorePendingFolder(folder) },
                             )
                         }
                     }
@@ -334,11 +334,11 @@ internal fun FoldersScreen(
                                                 isLoading = !uiState.isLoading,
                                                 isRescanning = uiState.isRescanningAllFolders ||
                                                     folder.id in uiState.rescanningFolderIds,
-                                                onRescan = { onRescanFolder(folder.id) },
+                                                onRescan = { rescanFolder(folder.id) },
                                                 cornerRadius = CardDefaults.CornerRadius - 6.dp,
                                                 onEditFolder = onEditFolder,
                                                 onSetPaused = { paused ->
-                                                    onSetFolderPaused(folder.id, paused)
+                                                    setFolderPaused(folder.id, paused)
                                                 },
                                             )
                                         }
@@ -548,8 +548,8 @@ internal fun EditFolderScreen(
     folderGroups: List<String>,
     devices: List<SyncthingDevice>,
     selectedFolderPath: String?,
-    onConfirm: (NewFolderConfiguration) -> Unit,
-    onRedirectToPathChooserPage: (folderId: String) -> Unit,
+    saveFolder: (NewFolderConfiguration) -> Unit,
+    openFolderPathChooserPage: (folderId: String) -> Unit,
     navigateBack: () -> Unit,
     pagePaddingHorizontal: Dp,
     barBackdrop: LayerBackdrop?,
@@ -557,7 +557,7 @@ internal fun EditFolderScreen(
     modifier: Modifier = Modifier,
     existingFolder: SyncthingFolder? = null,
     pendingFolder: SyncthingPendingFolder? = null,
-    onDeleteFolder: (folderId: String, deleteLocalFiles: Boolean) -> Unit = { _, _ -> },
+    deleteFolder: (folderId: String, deleteLocalFiles: Boolean) -> Unit = { _, _ -> },
 ) {
     val isEditingFolder = (existingFolder != null)
     val isAddingRemote = (pendingFolder != null)
@@ -640,7 +640,7 @@ internal fun EditFolderScreen(
     var selectedDeviceIds by remember(existingFolder, pendingFolder, remoteDeviceIds) {
         mutableStateOf(
             existingFolder?.devices?.map { it.deviceId }?.toSet()
-                ?: pendingFolder?.let { setOf(it.source) }
+                ?: pendingFolder?.let { setOf(it.sourceDeviceId) }
                 ?: remoteDeviceIds.toSet(),
         )
     }
@@ -709,7 +709,7 @@ internal fun EditFolderScreen(
                 IconButton(
                     enabled = canSubmit,
                     onClick = {
-                        onConfirm(
+                        saveFolder(
                             NewFolderConfiguration(
                                 folderId = folderId,
                                 label = label,
@@ -830,7 +830,7 @@ internal fun EditFolderScreen(
                             title = stringResource(Res.string.folder_location),
                             summary = selectedFolderPath ?: defaultPath ?: stringResource(Res.string.folder_location_hint),
                             onClick = {
-                                onRedirectToPathChooserPage(folderId.trim())
+                                openFolderPathChooserPage(folderId.trim())
                             },
                             enabled = !isSubmitting,
                         )
@@ -1418,7 +1418,7 @@ internal fun EditFolderScreen(
                                 val shouldDeleteLocalFiles = deleteLocalFiles
                                 showDeleteOverlay = false
                                 deleteLocalFiles = false
-                                onDeleteFolder(folderId, shouldDeleteLocalFiles)
+                                deleteFolder(folderId, shouldDeleteLocalFiles)
                             },
                             colors = ButtonDefaults.textButtonColors(
                                 textColor = AppTheme.colorScheme.error,

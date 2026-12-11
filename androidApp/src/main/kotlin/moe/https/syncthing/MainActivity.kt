@@ -21,7 +21,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.location.LocationManagerCompat
 import androidx.core.net.toUri
@@ -34,7 +33,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import moe.https.syncthing.core.AndroidCoreLogReader
 import moe.https.syncthing.core.BackupImportFormat
-import moe.https.syncthing.storage.AppSettingPrivateStorage
+import moe.https.syncthing.storage.AppSettingsStorage
 import moe.https.syncthing.storage.SharedPreferencesAppSettingsStorage
 import moe.https.syncthing.ui.model.AppLanguage
 import moe.https.syncthing.ui.model.BackupUiEffect
@@ -53,7 +52,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
         val storedLanguage = SharedPreferencesAppSettingsStorage(newBase)
-            .getString(AppSettingPrivateStorage.KEY_APP_LANGUAGE)
+            .getString(AppSettingsStorage.KEY_APP_LANGUAGE)
         val language = AppLanguage.entries.firstOrNull { it.name == storedLanguage }
             ?: AppLanguage.SYSTEM
         val context = when (language) {
@@ -95,20 +94,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private val devicesViewModel: DevicesViewModel by viewModels {
-        DevicesViewModel.factory(applicationState.coreRuntime)
+        DevicesViewModel.factory(devicesController = applicationState.coreRuntime)
     }
 
     private val foldersViewModel: FoldersViewModel by viewModels {
-        FoldersViewModel.factory(applicationState.coreRuntime)
+        FoldersViewModel.factory(foldersController = applicationState.coreRuntime)
     }
 
     private val recentChangesViewModel: RecentChangesViewModel by viewModels {
-        RecentChangesViewModel.factory(applicationState.coreRuntime)
+        RecentChangesViewModel.factory(recentChangesController = applicationState.coreRuntime)
     }
 
     private val settingViewModel: SettingViewModel by viewModels {
         SettingViewModel.factory(
-            applicationState.coreRuntime,
+            settingController = applicationState.coreRuntime,
             appSettingsStorage = applicationState.appSettingsStorage,
             onAutoStartSettingsChanged = applicationState::onAutoStartSettingsChanged,
         )
@@ -119,35 +118,31 @@ class MainActivity : ComponentActivity() {
     }
 
     private val backupViewModel: BackupViewModel by viewModels {
-        BackupViewModel.factory(applicationState.backupManager)
+        BackupViewModel.factory(applicationState.backupController)
     }
 
     private val corePicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        if (uri != null) {
-            lifecycleScope.launch {
-                applicationState.coreRuntime.importCore(uri)
-            }
-        }
+        coreViewModel.onCoreImportSourceSelected(uri?.toString())
     }
 
     private val backupCreator = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip"),
     ) { uri ->
-        backupViewModel.onExportDestinationSelected(uri?.toString())
+        backupViewModel.onBackupExportDestinationSelected(uri?.toString())
     }
 
     private val currentBackupPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        backupViewModel.onImportSourceSelected(uri?.toString(), BackupImportFormat.CURRENT)
+        backupViewModel.onBackupImportSourceSelected(uri?.toString(), BackupImportFormat.CURRENT)
     }
 
     private val legacyBackupPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        backupViewModel.onImportSourceSelected(uri?.toString(), BackupImportFormat.LEGACY)
+        backupViewModel.onBackupImportSourceSelected(uri?.toString(), BackupImportFormat.LEGACY)
     }
 
     private val legacyStoragePermissionLauncher = registerForActivityResult(
@@ -212,13 +207,6 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            val storage = applicationState.appSettingsStorage
-            var developerModeEnabled by remember {
-                mutableStateOf(
-                    storage.getBoolean(AppSettingPrivateStorage.KEY_DEVELOPER_MODE, false),
-                )
-            }
-
             App(
                 coreViewModel = coreViewModel,
                 logViewModel = logViewModel,
@@ -229,14 +217,8 @@ class MainActivity : ComponentActivity() {
                 mainViewModel = mainViewModel,
                 backupViewModel = backupViewModel,
                 versionName = BuildConfig.VERSION_NAME,
-                developerModeEnabled = developerModeEnabled,
-                onModifyDeveloperMode = {
-                    val newValue = !developerModeEnabled
-                    storage.putBoolean(AppSettingPrivateStorage.KEY_DEVELOPER_MODE, newValue)
-                    developerModeEnabled = newValue
-                },
-                onLanguageChange = { recreate() },
-                onScanQrCode = {
+                applyAppLanguage = { recreate() },
+                scanDeviceQrCode = {
                     scanQrCodeLauncher.launch(
                         ScanOptions()
                             .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
@@ -244,10 +226,10 @@ class MainActivity : ComponentActivity() {
                     )
                 },
                 publicStorageAccessGranted = publicStorageAccessGranted,
-                onRequestPublicStorageAccess = ::requestPublicStorageAccess,
+                requestPublicStorageAccess = ::requestPublicStorageAccess,
                 localNetworkPermissionRequired = Build.VERSION.SDK_INT >= ANDROID_17_API_LEVEL,
                 localNetworkAccessGranted = localNetworkAccessGranted,
-                onRequestLocalNetworkAccess = {
+                requestLocalNetworkAccess = {
                     platformPermissionLauncher.launch(
                         arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK),
                     )
@@ -255,17 +237,17 @@ class MainActivity : ComponentActivity() {
                 currentWifiName = currentWifiName,
                 wifiNameAccessGranted = wifiNameAccessGranted,
                 locationServiceEnabled = locationServiceEnabled,
-                onRequestWifiNameAccess = {
+                requestWifiNameAccess = {
                     wifiNamePermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
                 },
-                onOpenLocationSettings = ::openLocationSettings,
+                openLocationSettings = ::openLocationSettings,
                 batteryOptimizationExempt = batteryOptimizationExempt,
-                onBatteryOptimizationRequest = ::batteryOptimizationExemption,
-                onOpenAppDetailsSettings = ::openAppDetailsSettings,
+                requestBatteryOptimizationExemption = ::requestBatteryOptimizationExemption,
+                openAppDetailsSettings = ::openAppDetailsSettings,
                 scannedDeviceId = scannedDeviceId,
-                webUiUrlProvider = applicationState.coreRuntime::webUiEndpoint,
-                webView = { url, reloadToken, onScroll, modifier ->
-                    CoreWebUi(applicationState.coreRuntime, url, reloadToken, onScroll, modifier)
+                provideWebUiEndpoint = applicationState.coreRuntime::provideWebUiEndpoint,
+                renderCoreWebUi = { webUiEndpoint, reloadToken, onScroll, modifier ->
+                    CoreWebUi(applicationState.coreRuntime, webUiEndpoint, reloadToken, onScroll, modifier)
                 },
             )
         }
@@ -298,7 +280,7 @@ class MainActivity : ComponentActivity() {
             .isIgnoringBatteryOptimizations(packageName)
 
     @SuppressLint("BatteryLife")
-    private fun batteryOptimizationExemption() {
+    private fun requestBatteryOptimizationExemption() {
         waitingBatteryOptimizationResult = true
         backgroundSettingsLauncher.launch(
             Intent(

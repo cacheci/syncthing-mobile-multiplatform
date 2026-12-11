@@ -34,10 +34,10 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 internal fun WebviewScreen(
     coreState: CoreState,
     topAppBarScrollBehavior: ScrollBehavior,
-    webUiUrl: String?,
+    webUiEndpoint: String?,
     reloadToken: Int,
-    webView: @Composable (
-        url: String,
+    renderCoreWebUi: @Composable (
+        webUiEndpoint: String,
         reloadToken: Int,
         onScroll: (deltaY: Float, isAtTop: Boolean) -> Unit,
         modifier: Modifier,
@@ -47,8 +47,8 @@ internal fun WebviewScreen(
     pagePaddingHorizontal: Dp,
     webViewBottomSpacing: Dp = 8.dp,
 ) {
-    if (coreState == CoreState.RUNNING && webUiUrl != null) {
-        LaunchedEffect(webUiUrl, topAppBarScrollBehavior) {
+    if (coreState == CoreState.RUNNING && webUiEndpoint != null) {
+        LaunchedEffect(webUiEndpoint, topAppBarScrollBehavior) {
             topAppBarScrollBehavior.state.heightOffset = 0f
             topAppBarScrollBehavior.state.contentOffset = 0f
         }
@@ -64,8 +64,8 @@ internal fun WebviewScreen(
                 }
             }
         }
-        webView(
-            webUiUrl, reloadToken, onScroll,
+        renderCoreWebUi(
+            webUiEndpoint, reloadToken, onScroll,
             modifier
                 .fillMaxSize()
                 .padding(

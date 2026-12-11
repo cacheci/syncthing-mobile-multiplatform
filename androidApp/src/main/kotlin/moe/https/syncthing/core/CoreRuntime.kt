@@ -21,7 +21,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import moe.https.syncthing.R
-import moe.https.syncthing.storage.AppSettingPrivateStorage
+import moe.https.syncthing.storage.AppSettingsStorage
 import moe.https.syncthing.ui.util.SettingProtocolStack
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -63,7 +63,7 @@ import kotlin.time.Instant
 class CoreRuntime(
     context: Context,
     private val coreRegistry: CoreRegistry,
-    private val appSettingsStorage: AppSettingPrivateStorage,
+    private val appSettingsStorage: AppSettingsStorage,
 ) : DevicesController, FoldersController, RecentChangesController, SettingController {
     private val applicationContext = context.applicationContext
     private val preferences = applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
@@ -93,7 +93,7 @@ class CoreRuntime(
     private val restClient = SyncthingRestClient(
         apiKey = loadOrCreateApiKey(),
         baseUrl = { formatGuiBaseUrl(activeGuiHost, activeGuiPort, activeGuiUseTls) },
-        openConnection = ::openGuiConnection,
+        openGuiConnection = ::openGuiConnection,
         unixSocketPath = { guiSocket.absolutePath.takeIf { activeGuiUnixSocket } },
         onHttpError = { error ->
             logError(
@@ -152,7 +152,7 @@ class CoreRuntime(
         }
     }
 
-    suspend fun selectCore(id: String) = withContext(Dispatchers.IO) {
+    suspend fun selectCore(coreId: String) = withContext(Dispatchers.IO) {
         processMutex.withLock {
             if (
                 SyncthingCoreService.isDesiredRunning(applicationContext) ||
@@ -163,7 +163,7 @@ class CoreRuntime(
                 postOperationMessage(applicationContext.getString(R.string.core_stop_before_switch))
                 return@withLock
             }
-            runCatching { coreRegistry.select(id) }
+            runCatching { coreRegistry.select(coreId) }
                 .onSuccess {
                     mutableSnapshot.value = idleSnapshot()
                 }
@@ -174,7 +174,7 @@ class CoreRuntime(
         }
     }
 
-    suspend fun deleteCore(id: String) = withContext(Dispatchers.IO) {
+    suspend fun deleteCore(coreId: String) = withContext(Dispatchers.IO) {
         processMutex.withLock {
             if (
                 SyncthingCoreService.isDesiredRunning(applicationContext) ||
@@ -185,7 +185,7 @@ class CoreRuntime(
                 postOperationMessage(applicationContext.getString(R.string.core_stop_before_delete))
                 return@withLock
             }
-            runCatching { coreRegistry.deleteExternal(id) }
+            runCatching { coreRegistry.deleteExternal(coreId) }
                 .onSuccess { core ->
                     val message = applicationContext.getString(R.string.core_external_deleted, core.version)
                     mutableSnapshot.value = idleSnapshot()
@@ -200,7 +200,7 @@ class CoreRuntime(
 
     fun guiUrl(): String? = if (activeGuiUnixSocket) null else formatGuiBaseUrl(activeGuiHost, activeGuiPort, activeGuiUseTls)
 
-    fun webUiEndpoint(): String = guiUrl() ?: "unix://${guiSocket.absolutePath}"
+    fun provideWebUiEndpoint(): String = guiUrl() ?: "unix://${guiSocket.absolutePath}"
 
     internal fun createWebUiProxy(): UnixWebUiProxy =
         UnixWebUiProxy(guiSocket.absolutePath, ::webUiLoginPath)
@@ -483,12 +483,12 @@ class CoreRuntime(
         restClient.ignoredItems()
     }
 
-    override suspend fun unignoreDevice(id: String) = withContext(Dispatchers.IO) {
-        restClient.unignoreDevice(id)
+    override suspend fun unignoreDevice(deviceId: String) = withContext(Dispatchers.IO) {
+        restClient.unignoreDevice(deviceId)
     }
 
-    override suspend fun unignoreFolder(id: String, deviceId: String) = withContext(Dispatchers.IO) {
-        restClient.unignoreFolder(id, deviceId)
+    override suspend fun unignoreFolder(folderId: String, deviceId: String) = withContext(Dispatchers.IO) {
+        restClient.unignoreFolder(folderId, deviceId)
     }
 
     override suspend fun loadSetting(): SettingSnapshot = withContext(Dispatchers.IO) {
@@ -1783,10 +1783,10 @@ class CoreRuntime(
     }
 
     private fun loadGuiUnixSocket(): Boolean =
-        appSettingsStorage.getBoolean(AppSettingPrivateStorage.KEY_GUI_UNIX_SOCKET, true)
+        appSettingsStorage.getBoolean(AppSettingsStorage.KEY_GUI_UNIX_SOCKET, true)
 
     private fun loadProtocolStack(): SettingProtocolStack =
-        appSettingsStorage.getString(AppSettingPrivateStorage.KEY_PROTOCOL_STACK)
+        appSettingsStorage.getString(AppSettingsStorage.KEY_PROTOCOL_STACK)
             ?.let { storedValue ->
                 SettingProtocolStack.entries.firstOrNull { it.name == storedValue }
             }

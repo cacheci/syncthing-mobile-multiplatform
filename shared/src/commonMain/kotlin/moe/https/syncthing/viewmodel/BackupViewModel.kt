@@ -25,7 +25,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
 class BackupViewModel(
-    private val controller: BackupController,
+    private val backupController: BackupController,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(BackupUiState())
     val uiState = mutableUiState.asStateFlow()
@@ -33,15 +33,15 @@ class BackupViewModel(
     private val mutableEffects = MutableSharedFlow<BackupUiEffect>(extraBufferCapacity = 1)
     val effects = mutableEffects.asSharedFlow()
 
-    private val pendingMessages = PendingMessages<String>()
-    val messages = pendingMessages.messages
+    private val pendingBackupMessages = PendingMessages<String>()
+    val backupMessages = pendingBackupMessages.messages
 
-    fun consumeMessages(message: PendingMessage<String>): Boolean =
-        pendingMessages.consume(message)
+    fun consumeBackupMessages(message: PendingMessage<String>): Boolean =
+        pendingBackupMessages.consume(message)
 
     private var pendingExportPassword: String? = null
 
-    fun requestExport(password: String?) {
+    fun requestBackupExport(password: String?) {
         if (mutableUiState.value.isWorking) return
         pendingExportPassword = password?.takeIf(String::isNotEmpty)
         mutableEffects.tryEmit(
@@ -55,21 +55,21 @@ class BackupViewModel(
         )
     }
 
-    fun onExportDestinationSelected(destinationUri: String?) {
+    fun onBackupExportDestinationSelected(destinationUri: String?) {
         val password = pendingExportPassword
         pendingExportPassword = null
         if (destinationUri == null) return
         runOperation(successMessage = Res.string.setting_backup_export_succeeded) {
-            controller.exportBackup(destinationUri, password)
+            backupController.exportBackup(destinationUri, password)
         }
     }
 
-    fun requestImport(format: BackupImportFormat) {
+    fun requestBackupImport(format: BackupImportFormat) {
         if (mutableUiState.value.isWorking) return
         mutableEffects.tryEmit(BackupUiEffect.OpenDocument(format))
     }
 
-    fun onImportSourceSelected(sourceUri: String?, format: BackupImportFormat) {
+    fun onBackupImportSourceSelected(sourceUri: String?, format: BackupImportFormat) {
         if (sourceUri == null) return
         mutableUiState.update {
             it.copy(
@@ -78,19 +78,19 @@ class BackupViewModel(
         }
     }
 
-    fun cancelImport() {
+    fun cancelBackupImport() {
         if (mutableUiState.value.isWorking) return
         mutableUiState.update { it.copy(pendingImport = null) }
     }
 
-    fun confirmImport(password: String?) {
+    fun confirmBackupImport(password: String?) {
         if (mutableUiState.value.isWorking) return
         val pendingImport = mutableUiState.value.pendingImport ?: return
         mutableUiState.update { it.copy(pendingImport = null) }
         runOperation(
             successMessage = Res.string.setting_backup_import_succeeded,
         ) {
-            controller.importBackup(
+            backupController.importBackup(
                 sourceUri = pendingImport.sourceUri,
                 password = password?.takeIf(String::isNotEmpty),
                 format = pendingImport.format,
@@ -105,10 +105,10 @@ class BackupViewModel(
     ) {
         viewModelScope.launch {
             mutableUiState.update { it.copy(isWorking = true) }
-            val workingMessage = pendingMessages.add(getString(Res.string.setting_backup_working))
+            val workingMessage = pendingBackupMessages.add(getString(Res.string.setting_backup_working))
             try {
                 operation()
-                pendingMessages.add(getString(successMessage))
+                pendingBackupMessages.add(getString(successMessage))
                 mutableUiState.update {
                     onSuccess(it.copy(isWorking = false))
                 }
@@ -118,20 +118,20 @@ class BackupViewModel(
                 val errorMessage = error.localizedUserMessageOrNull()
                     ?: error::class.simpleName
                     ?: getString(Res.string.setting_backup_operation_failed)
-                pendingMessages.add(errorMessage)
+                pendingBackupMessages.add(errorMessage)
                 mutableUiState.update {
                     it.copy(isWorking = false)
                 }
             } finally {
                 // A completed operation must not deliver a stale progress notice on return.
-                pendingMessages.consume(workingMessage)
+                pendingBackupMessages.consume(workingMessage)
             }
         }
     }
 
     companion object {
-        fun factory(controller: BackupController): ViewModelProvider.Factory = viewModelFactory {
-            initializer { BackupViewModel(controller) }
+        fun factory(backupController: BackupController): ViewModelProvider.Factory = viewModelFactory {
+            initializer { BackupViewModel(backupController) }
         }
     }
 }

@@ -18,14 +18,14 @@ import moe.https.syncthing.ui.model.CoreUiEffect
 import moe.https.syncthing.ui.model.CoreUiState
 
 class CoreViewModel(
-    private val controller: CoreController,
+    private val coreController: CoreController,
 ) : ViewModel() {
-    val uiState: StateFlow<CoreUiState> = controller.snapshot
+    val uiState: StateFlow<CoreUiState> = coreController.snapshot
         .map(CoreUiState::from)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            initialValue = CoreUiState.from(controller.snapshot.value),
+            initialValue = CoreUiState.from(coreController.snapshot.value),
         )
 
     private val mutableEffects = MutableSharedFlow<CoreUiEffect>(
@@ -33,41 +33,48 @@ class CoreViewModel(
     )
     val effects = mutableEffects.asSharedFlow()
 
-    val operationMessages = controller.operationMessages
+    val coreOperationMessages = coreController.operationMessages
 
-    fun consumeOperationMessage(message: PendingMessage<String>): Boolean =
-        controller.consumeOperationMessage(message)
+    fun consumeCoreOperationMessage(message: PendingMessage<String>): Boolean =
+        coreController.consumeOperationMessage(message)
 
-    fun onStartClicked() {
-        controller.start()
+    fun startCore() {
+        coreController.startCore()
     }
 
-    fun onStopClicked() {
-        controller.stop()
+    fun stopCore() {
+        coreController.stopCore()
     }
 
-    fun onImportCoreClicked() {
+    fun requestCoreImport() {
         mutableEffects.tryEmit(CoreUiEffect.OpenCorePicker)
     }
 
-    fun onCoreSelected(id: String) {
+    fun onCoreImportSourceSelected(sourceUri: String?) {
+        if (sourceUri == null) return
         viewModelScope.launch {
-            controller.selectCore(id)
+            coreController.importCore(sourceUri)
         }
     }
 
-    fun onCoreDelete(id: String) {
+    fun selectCore(coreId: String) {
         viewModelScope.launch {
-            controller.deleteCore(id)
+            coreController.selectCore(coreId)
+        }
+    }
+
+    fun deleteCore(coreId: String) {
+        viewModelScope.launch {
+            coreController.deleteCore(coreId)
         }
     }
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
 
-        fun factory(controller: CoreController): ViewModelProvider.Factory = viewModelFactory {
+        fun factory(coreController: CoreController): ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                CoreViewModel(controller)
+                CoreViewModel(coreController)
             }
         }
     }

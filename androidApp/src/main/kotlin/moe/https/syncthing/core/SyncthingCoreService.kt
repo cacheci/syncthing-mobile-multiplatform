@@ -32,7 +32,7 @@ import kotlinx.coroutines.withContext
 import moe.https.syncthing.MainActivity
 import moe.https.syncthing.R
 import moe.https.syncthing.SyncthingApplication
-import moe.https.syncthing.storage.AppSettingPrivateStorage
+import moe.https.syncthing.storage.AppSettingsStorage
 import moe.https.syncthing.ui.util.AutoStartCondition
 import moe.https.syncthing.ui.util.AutoStartModeType
 import moe.https.syncthing.ui.util.loadAutoStartCondition
@@ -46,7 +46,7 @@ class SyncthingCoreService : Service() {
     }
     private val applicationState: SyncthingApplication
         get() = application as SyncthingApplication
-    private val runtime: CoreRuntime
+    private val coreRuntime: CoreRuntime
         get() = applicationState.coreRuntime
 
     private var supervisorJob: Job? = null
@@ -76,7 +76,7 @@ class SyncthingCoreService : Service() {
         automationCondition = loadAutoStartCondition(applicationState.appSettingsStorage)
         conditionMonitor = AutoStartConditionMonitor(
             context = this,
-            storage = applicationState.appSettingsStorage,
+            appSettingsStorage = applicationState.appSettingsStorage,
             onConditionChanged = { shouldRun ->
                 serviceScope.launch { requestAutomaticRun(shouldRun) }
             },
@@ -93,7 +93,7 @@ class SyncthingCoreService : Service() {
             createNotificationChannel()
         }
         serviceScope.launch {
-            runtime.snapshot.collectLatest { snapshot ->
+            coreRuntime.snapshot.collectLatest { snapshot ->
                 if (snapshot.state == CoreState.RUNNING) recordCoreStart()
                 if (foregroundStarted) {
                     getSystemService(NotificationManager::class.java)
@@ -134,7 +134,7 @@ class SyncthingCoreService : Service() {
         resetRun()
         runSource = source
         requestCoreRunning(true)
-        if (runtime.snapshot.value.state == CoreState.RUNNING) recordCoreStart()
+        if (coreRuntime.snapshot.value.state == CoreState.RUNNING) recordCoreStart()
     }
 
     private fun requestManualStop() {
@@ -276,16 +276,16 @@ class SyncthingCoreService : Service() {
     private fun setIntermittentPaused(paused: Boolean) {
         if (intermittentPaused == paused) return
         intermittentPaused = paused
-        runtime.updateIntermittentPause()
+        coreRuntime.updateIntermittentPause()
     }
 
     private fun ensureForeground() {
         if (!foregroundStarted) {
             foregroundStarted = true
-            startForeground(NOTIFICATION_ID, buildNotification(runtime.snapshot.value))
+            startForeground(NOTIFICATION_ID, buildNotification(coreRuntime.snapshot.value))
         } else {
             getSystemService(NotificationManager::class.java)
-                .notify(NOTIFICATION_ID, buildNotification(runtime.snapshot.value))
+                .notify(NOTIFICATION_ID, buildNotification(coreRuntime.snapshot.value))
         }
     }
 
@@ -295,11 +295,11 @@ class SyncthingCoreService : Service() {
             var failures = 0
             while (preferences.getBoolean(KEY_DESIRED_RUNNING, false)) {
                 val result = try {
-                    runtime.runSession()
+                    coreRuntime.runSession()
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
-                    runtime.fail(
+                    coreRuntime.fail(
                         message = error.localizedUserMessageOrNull() ?: error.javaClass.simpleName,
                         logMessage = "Core supervisor caught an unhandled exception",
                         error = error,
@@ -317,7 +317,7 @@ class SyncthingCoreService : Service() {
                 failures = if (result.runtimeMillis >= STABLE_SESSION_MILLIS) 0 else failures + 1
                 if (!result.started || failures >= MAX_RESTART_ATTEMPTS) {
                     preferences.edit { putBoolean(KEY_DESIRED_RUNNING, false) }
-                    runtime.fail(
+                    coreRuntime.fail(
                         message = getString(R.string.core_retries_stopped),
                         logMessage = "Core failed to start repeatedly; automatic retries have stopped",
                         includeCoreLogs = true,
@@ -353,7 +353,7 @@ class SyncthingCoreService : Service() {
         stoppingJob = serviceScope.launch {
             runningSupervisor.cancelAndJoin()
             withContext(Dispatchers.IO) {
-                runtime.stop()
+                coreRuntime.stop()
             }
             if (supervisorJob === runningSupervisor) supervisorJob = null
             stoppingJob = null
@@ -380,8 +380,8 @@ class SyncthingCoreService : Service() {
     }
 
     private fun loadAutoStartMode(): AutoStartModeType {
-        val storage = applicationState.appSettingsStorage
-        return storage.getString(AppSettingPrivateStorage.KEY_AUTO_START_MODE)
+        val appSettingsStorage = applicationState.appSettingsStorage
+        return appSettingsStorage.getString(AppSettingsStorage.KEY_AUTO_START_MODE)
             ?.let { stored -> AutoStartModeType.entries.firstOrNull { it.name == stored } }
             ?: AutoStartModeType.DISABLED
     }

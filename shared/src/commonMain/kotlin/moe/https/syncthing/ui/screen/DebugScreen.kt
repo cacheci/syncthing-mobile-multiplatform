@@ -49,11 +49,11 @@ import moe.https.syncthing.ui.util.localizedTitle as localizedPageTitle
 
 @Composable
 internal fun DevSettingPage(
-    requestSwitchToPageMain: ( targetPage: AppPage ) -> Unit,
-    requestSwitchToPagePlain: ( targetPage: AppSubPage ) -> Unit,
+    switchToAppPage: ( targetPage: AppPage ) -> Unit,
+    navigateToAppSubPage: ( targetPage: AppSubPage ) -> Unit,
     navigateBack: () -> Unit,
     developerModeEnabled: Boolean,
-    onModifyDeveloperMode: () -> Unit,
+    toggleDeveloperMode: () -> Unit,
     pagePaddingHorizontal: Dp,
     barBackdrop: LayerBackdrop?,
 ) {
@@ -101,7 +101,7 @@ internal fun DevSettingPage(
                         summary = stringResource(Res.string.setting_restart_may_be_required),
                         checked = developerModeEnabled,
                         enabled = true,
-                        onCheckedChange = { onModifyDeveloperMode() }
+                        onCheckedChange = { toggleDeveloperMode() }
                     )
                 }
             }
@@ -114,13 +114,13 @@ internal fun DevSettingPage(
                         AppPage.entries.forEach { item ->
                             ArrowPreference(
                                 title = item.localizedPageTitle(),
-                                onClick = { requestSwitchToPageMain(item) },
+                                onClick = { switchToAppPage(item) },
                             )
                         }
                         AppSubPage.entries.forEach { item ->
                             ArrowPreference(
                                 title = item.localizedSubPageTitle(),
-                                onClick = { requestSwitchToPagePlain(item) },
+                                onClick = { navigateToAppSubPage(item) },
                             )
                         }
                     }

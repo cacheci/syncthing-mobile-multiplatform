@@ -72,17 +72,18 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 internal fun CoreScreen(
     uiState: CoreUiState,
     snackbarHostState: SnackbarHostState,
-    onStartAction: () -> Unit,
+    startCore: () -> Unit,
+    stopCore: () -> Unit,
     modifier: Modifier = Modifier,
     uiPadding: PaddingValues,
     pagePaddingHorizontal: Dp,
     developerModeEnabled: Boolean,
-    visiblePages: Set<AppPage>,
-    onModifyDeveloperMode: () -> Unit,
-    onNavigateTo: (AppSubPage) -> Unit,
-    onSwitchTo: (AppPage) -> Unit,
+    visibleBottomBarPages: Set<AppPage>,
+    toggleDeveloperMode: () -> Unit,
+    navigateToAppSubPage: (AppSubPage) -> Unit,
+    switchToAppPage: (AppPage) -> Unit,
 ) {
-    val navigationPages = AppPage.entries.filterNot(visiblePages::contains)
+    val navigationPages = AppPage.entries.filterNot(visibleBottomBarPages::contains)
 
     @Composable
     fun InfoComponent(
@@ -107,7 +108,7 @@ internal fun CoreScreen(
         CoreCard(
             uiState = uiState,
             developerModeEnabled = developerModeEnabled,
-            onModifyDeveloperMode = onModifyDeveloperMode,
+            toggleDeveloperMode = toggleDeveloperMode,
             snackbarHostState = snackbarHostState,
         )
 
@@ -115,7 +116,7 @@ internal fun CoreScreen(
             text = stringResource(
                 if (uiState.isStarted) Res.string.core_action_stop else Res.string.core_action_start,
             ),
-            onClick = onStartAction,
+            onClick = if (uiState.isStarted) stopCore else startCore,
             enabled = uiState.canAction,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -126,7 +127,7 @@ internal fun CoreScreen(
                     navigationPages.forEach {
                         ArrowPreference(
                             title = it.localizedTitle(),
-                            onClick = { onSwitchTo(it) },
+                            onClick = { switchToAppPage(it) },
                         )
                     }
                 }
@@ -170,13 +171,13 @@ internal fun CoreScreen(
             ArrowPreference(
                 title = stringResource(Res.string.about_page_about),
                 summary = stringResource(Res.string.about_app),
-                onClick = { onNavigateTo(AppSubPage.ABOUT) },
+                onClick = { navigateToAppSubPage(AppSubPage.ABOUT) },
             )
 
             ArrowPreference(
                 title = stringResource(Res.string.about_page_licenses),
                 summary = stringResource(Res.string.about_licenses_summary),
-                onClick = { onNavigateTo(AppSubPage.LICENCE) },
+                onClick = { navigateToAppSubPage(AppSubPage.LICENCE) },
             )
         }
     }
@@ -186,7 +187,7 @@ internal fun CoreScreen(
 private fun CoreCard (
     uiState: CoreUiState,
     developerModeEnabled: Boolean,
-    onModifyDeveloperMode: () -> Unit,
+    toggleDeveloperMode: () -> Unit,
     snackbarHostState: SnackbarHostState,
 ) {
     var developerModeClickTimes by remember { mutableIntStateOf(0) }
@@ -208,7 +209,7 @@ private fun CoreCard (
                     if (!developerModeEnabled) {
                         developerModeClickTimes += 1
                         if (developerModeClickTimes >= 10) {
-                            onModifyDeveloperMode()
+                            toggleDeveloperMode()
                             developerModeClickTimes = 0
                             scope.launch { snackbarHostState.showSnackbar(developerModeEnabledMessage) }
                         }

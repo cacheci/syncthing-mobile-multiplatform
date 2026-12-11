@@ -24,7 +24,7 @@ import org.jetbrains.compose.resources.getString
 import kotlin.time.Duration.Companion.milliseconds
 
 class LogViewModel(
-    private val reader: CoreLogReader,
+    private val coreLogReader: CoreLogReader,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(LogUiState())
     val uiState: StateFlow<LogUiState> = mutableUiState.asStateFlow()
@@ -32,20 +32,20 @@ class LogViewModel(
     private val readMutex = Mutex()
     private var pollingJob: Job? = null
 
-    fun onSourceSelected(source: CoreLogSource) {
-        if (mutableUiState.value.source == source) return
+    fun selectCoreLogSource(coreLogSource: CoreLogSource) {
+        if (mutableUiState.value.source == coreLogSource) return
         mutableUiState.update {
             it.copy(
-                source = source,
+                source = coreLogSource,
                 content = "",
                 refreshedAt = null,
                 error = null,
             )
         }
-        refresh()
+        refreshCoreLog()
     }
 
-    fun onPageVisibilityChanged(visible: Boolean) {
+    fun onCoreLogPageVisibilityChanged(visible: Boolean) {
         if (!visible) {
             pollingJob?.cancel()
             pollingJob = null
@@ -54,20 +54,20 @@ class LogViewModel(
         if (pollingJob?.isActive == true) return
         pollingJob = viewModelScope.launch {
             while (isActive) {
-                load()
+                loadCoreLog()
                 delay(REFRESH_INTERVAL_MILLIS.milliseconds)
             }
         }
     }
 
-    fun refresh() {
-        viewModelScope.launch { load() }
+    fun refreshCoreLog() {
+        viewModelScope.launch { loadCoreLog() }
     }
 
-    private suspend fun load() = readMutex.withLock {
+    private suspend fun loadCoreLog() = readMutex.withLock {
         val source = mutableUiState.value.source
         mutableUiState.update { it.copy(isLoading = true, error = null) }
-        runCatching { reader.read(source) }
+        runCatching { coreLogReader.readCoreLog(source) }
             .onSuccess { result ->
                 if (mutableUiState.value.source == source) {
                     mutableUiState.update {
@@ -98,9 +98,9 @@ class LogViewModel(
     companion object {
         private const val REFRESH_INTERVAL_MILLIS = 2_000L
 
-        fun factory(reader: CoreLogReader): ViewModelProvider.Factory = viewModelFactory {
+        fun factory(coreLogReader: CoreLogReader): ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                LogViewModel(reader)
+                LogViewModel(coreLogReader)
             }
         }
     }

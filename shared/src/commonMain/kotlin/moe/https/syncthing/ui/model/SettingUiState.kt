@@ -5,6 +5,18 @@ import moe.https.syncthing.core.SettingConfiguration
 import moe.https.syncthing.core.GuiTlsFile
 import moe.https.syncthing.core.SyncthingIgnoredDevice
 import moe.https.syncthing.core.SyncthingIgnoredFolder
+import moe.https.syncthing.ui.util.AutoStartCondition
+import moe.https.syncthing.ui.util.AutoStartModeType
+import moe.https.syncthing.ui.util.ListenAddressListItem
+import moe.https.syncthing.ui.util.ListenAddressSetting
+import moe.https.syncthing.ui.util.SettingProtocolStack
+import moe.https.syncthing.ui.util.UriProtocolStack
+
+sealed interface DiscoveryServerPingState {
+    data object InProgress : DiscoveryServerPingState
+    data class Success(val latencyMillis: Long) : DiscoveryServerPingState
+    data class Failure(val message: String) : DiscoveryServerPingState
+}
 
 data class SettingUiState(
     val settingRaw: SettingConfiguration? = null,
@@ -25,6 +37,19 @@ data class SettingUiState(
     val ignoredItemsErrorMessage: String? = null,
     val loadError: String? = null,
     val guiUnixSocket: Boolean = true,
+    val autoStartMode: AutoStartModeType = AutoStartModeType.DISABLED,
+    val autoStartCondition: AutoStartCondition = AutoStartCondition(),
+    val listenAddressSetting: ListenAddressSetting = ListenAddressSetting(
+        stackPrefer = UriProtocolStack.DUAL,
+        tcp = true,
+        quic = true,
+        port = 22000,
+        relays = emptyList(),
+    ),
+    val discoveryAddresses: List<ListenAddressListItem> = emptyList(),
+    val addressProtocolStack: SettingProtocolStack = SettingProtocolStack.DUAL,
+    val actualListenStack: UriProtocolStack = UriProtocolStack.DUAL,
+    val discoveryServerPingStates: Map<String, DiscoveryServerPingState> = emptyMap(),
 )
 
 data class SettingFormState(

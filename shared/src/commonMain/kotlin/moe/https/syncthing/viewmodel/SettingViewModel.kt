@@ -1,9 +1,5 @@
 package moe.https.syncthing.viewmodel
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -39,16 +35,20 @@ import moe.https.syncthing.generated.resources.Res
 import moe.https.syncthing.generated.resources.common_unknown
 import moe.https.syncthing.generated.resources.setting_error_discovery_address_required
 import moe.https.syncthing.generated.resources.setting_error_restart_core
-import moe.https.syncthing.storage.AppSettingPrivateStorage
+import moe.https.syncthing.storage.AppSettingsStorage
 import moe.https.syncthing.ui.model.AppThemeMode
+import moe.https.syncthing.ui.model.DiscoveryServerPingState
 import moe.https.syncthing.ui.model.SettingFormState
 import moe.https.syncthing.ui.model.SettingUiState
 import moe.https.syncthing.ui.util.AutoStartCondition
 import moe.https.syncthing.ui.util.AutoStartModeType
+import moe.https.syncthing.ui.util.BatteryRunCondition
 import moe.https.syncthing.ui.util.CronTrigger
 import moe.https.syncthing.ui.util.ExecuteSchedule
+import moe.https.syncthing.ui.util.IntermittentRunCondition
 import moe.https.syncthing.ui.util.ListenAddressListItem
 import moe.https.syncthing.ui.util.ListenAddressSetting
+import moe.https.syncthing.ui.util.NetworkRunCondition
 import moe.https.syncthing.ui.util.SettingProtocolStack
 import moe.https.syncthing.ui.util.UriProtocolStack
 import moe.https.syncthing.ui.util.loadAutoStartCondition
@@ -57,18 +57,31 @@ import moe.https.syncthing.ui.util.saveAutoStartCondition
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
-sealed interface DiscoveryServerPingState {
-    data object InProgress : DiscoveryServerPingState
-    data class Success(val latencyMillis: Long) : DiscoveryServerPingState
-    data class Failure(val message: String) : DiscoveryServerPingState
-}
-
 class SettingViewModel(
-    private val controller: SettingController,
-    private val appSettingsStorage: AppSettingPrivateStorage,
+    private val settingController: SettingController,
+    private val appSettingsStorage: AppSettingsStorage,
     private val onAutoStartSettingsChanged: () -> Unit = {},
 ) : ViewModel() {
-    private val mutableUiState = MutableStateFlow(SettingUiState(guiUnixSocket = loadGuiUnixSocket()))
+    private val savedListenSetting = loadSavedListenSetting()
+    private var disabledRelayAddresses = savedListenSetting.relays.filterNot { it.enabled }
+    private var disabledDiscoveryAddresses = loadSavedDiscoverySetting().filterNot { it.enabled }
+    private val initialListenSetting = savedListenSetting.copy(relays = emptyList())
+    private val initialProtocolStack = loadAddressProtocolStack()
+    private val initialActualListenStack = resolveActualListenStack(
+        protocolStack = initialProtocolStack,
+        customListenStack = initialListenSetting.stackPrefer,
+    )
+    private val mutableUiState = MutableStateFlow(
+        SettingUiState(
+            guiUnixSocket = loadGuiUnixSocket(),
+            autoStartMode = loadAutoStartMode(),
+            autoStartCondition = loadAutoStartCondition(appSettingsStorage),
+            listenAddressSetting = initialListenSetting,
+            discoveryAddresses = emptyList(),
+            addressProtocolStack = initialProtocolStack,
+            actualListenStack = initialActualListenStack,
+        ),
+    )
     val uiState: StateFlow<SettingUiState> = mutableUiState.asStateFlow()
     private val operationMutex = Mutex()
     private val saveRequests = Channel<SettingSaveRequest>(Channel.UNLIMITED)
@@ -83,7 +96,7 @@ class SettingViewModel(
 
     fun consumeTlsNotices(message: PendingMessage<GuiTlsFile>): Boolean {
         if (!pendingTlsNotices.consume(message)) return false
-        if (pendingTlsNotices.messages.value.isEmpty()) onNoticeMessageShown()
+        if (pendingTlsNotices.messages.value.isEmpty()) clearSelectedGuiTlsFile()
         return true
     }
 
@@ -93,69 +106,10 @@ class SettingViewModel(
     private val saveErrorMessages = Channel<String>(Channel.UNLIMITED)
     private val saveState = SettingSaveState()
     val saveErrors: Flow<String> = saveErrorMessages.receiveAsFlow()
-    private val discoveryServerPingStates = mutableStateMapOf<String, DiscoveryServerPingState>()
-    var autoStartMode by mutableStateOf(
-        appSettingsStorage.getString(AppSettingPrivateStorage.KEY_AUTO_START_MODE)
-            ?.let { storedValue ->
-                AutoStartModeType.entries.firstOrNull { it.name == storedValue }
-            }
-            ?: AutoStartModeType.DISABLED,
-    )
-        private set
-    var autoStartCondition by mutableStateOf(loadAutoStartCondition(appSettingsStorage))
-        private set
-    private val savedListenSetting = loadSavedListenSetting()
-    private var disabledRelayAddresses = savedListenSetting.relays.filterNot { it.enabled }
-    private var disabledDiscoveryAddresses = loadSavedDiscoverySetting().filterNot { it.enabled }
-    private var listenAddressDraft by mutableStateOf(savedListenSetting.copy(relays = emptyList()))
-    var listenAddressSettingUnsaved: ListenAddressSetting
-        get() = listenAddressDraft
-        set(value) {
-            if (!canEditSetting() || value == listenAddressDraft) return
-            val before = listenAddressDraft
-            listenAddressDraft = value
-            val fields = buildSet {
-                if (before.tcp != value.tcp) add(SettingSaveField.LISTEN_TCP)
-                if (before.quic != value.quic) add(SettingSaveField.LISTEN_QUIC)
-                if (before.port != value.port) add(SettingSaveField.LISTEN_PORT)
-                if (before.stackPrefer != value.stackPrefer) add(SettingSaveField.LISTEN_STACK)
-                if (before.relays != value.relays) add(SettingSaveField.RELAY_SERVERS)
-            }
-            if (SettingSaveField.LISTEN_STACK in fields && addressProtocolStack == SettingProtocolStack.CUSTOM) {
-                actualListenStack = value.stackPrefer
-            }
-            requestSave(fields)
-        }
-    private var discoveryAddressDraft by mutableStateOf(emptyList<ListenAddressListItem>())
-    var discoveryAddressSettingUnsaved: List<ListenAddressListItem>
-        get() = discoveryAddressDraft
-        set(value) {
-            if (!canEditSetting() || value == discoveryAddressDraft) return
-            discoveryAddressDraft = value.toList()
-            requestSave(setOf(SettingSaveField.DISCOVERY_SERVERS))
-        }
-    var addressProtocolStack by mutableStateOf(
-        appSettingsStorage.getString(AppSettingPrivateStorage.KEY_PROTOCOL_STACK)
-            ?.let { storedValue ->
-                SettingProtocolStack.entries.firstOrNull { it.name == storedValue }
-            }
-            ?: SettingProtocolStack.DUAL,
-    )
-        private set
-
-    var actualListenStack by mutableStateOf(
-        when (addressProtocolStack) {
-            SettingProtocolStack.CUSTOM -> listenAddressSettingUnsaved.stackPrefer
-            SettingProtocolStack.IPV4 -> UriProtocolStack.IPV4
-            SettingProtocolStack.IPV6 -> UriProtocolStack.IPV6
-            SettingProtocolStack.DUAL -> UriProtocolStack.DUAL
-        }
-    )
-        private set
-    private var confirmedListenSetting = listenAddressDraft
-    private var confirmedDiscoveryAddresses = discoveryAddressDraft
-    private var confirmedActualListenStack = actualListenStack
-    private var confirmedProtocolStack = addressProtocolStack
+    private var confirmedListenSetting = initialListenSetting
+    private var confirmedDiscoveryAddresses = emptyList<ListenAddressListItem>()
+    private var confirmedActualListenStack = initialActualListenStack
+    private var confirmedProtocolStack = initialProtocolStack
     private var desiredGuiTheme: SettingConfiguration.GuiTheme? = null
 
     init {
@@ -194,27 +148,62 @@ class SettingViewModel(
             version = version,
             fields = saveFields,
             form = mergeSettingForm(SettingFormState(), state.formState, saveFields),
-            listen = mergeListenSetting(confirmedListenSetting, listenAddressDraft, saveFields)
+            listen = mergeListenSetting(confirmedListenSetting, state.listenAddressSetting, saveFields)
                 .let { it.copy(relays = it.relays.toList()) },
-            listenStack = if (SettingSaveField.LISTEN_STACK in saveFields) actualListenStack else confirmedActualListenStack,
-            protocolStack = if (SettingSaveField.PROTOCOL_STACK in saveFields) addressProtocolStack else confirmedProtocolStack,
-            discovery = if (SettingSaveField.DISCOVERY_SERVERS in saveFields) discoveryAddressDraft.toList() else emptyList(),
+            listenStack = if (SettingSaveField.LISTEN_STACK in saveFields) state.actualListenStack else confirmedActualListenStack,
+            protocolStack = if (SettingSaveField.PROTOCOL_STACK in saveFields) state.addressProtocolStack else confirmedProtocolStack,
+            discovery = if (SettingSaveField.DISCOVERY_SERVERS in saveFields) state.discoveryAddresses.toList() else emptyList(),
             guiTlsFiles = guiTlsFiles.mapValues { (_, content) -> content.copyOf() },
         )
         mutableUiState.update { it.copy(isSaving = true, errorMessage = null) }
         if (saveRequests.trySend(request).isFailure) finishRequest(request)
     }
 
-    fun updateAddressProtocolStack(stack: SettingProtocolStack) {
-        if (!canEditSetting() || stack == addressProtocolStack) return
-        addressProtocolStack = stack
-        actualListenStack = when (stack) {
-            SettingProtocolStack.CUSTOM -> listenAddressDraft.stackPrefer
-            SettingProtocolStack.IPV4 -> UriProtocolStack.IPV4
-            SettingProtocolStack.IPV6 -> UriProtocolStack.IPV6
-            SettingProtocolStack.DUAL -> UriProtocolStack.DUAL
+    fun updateListenAddressSetting(listenAddressSetting: ListenAddressSetting) {
+        val currentState = mutableUiState.value
+        if (!canEditSetting() || listenAddressSetting == currentState.listenAddressSetting) return
+        val before = currentState.listenAddressSetting
+        val fields = buildSet {
+            if (before.tcp != listenAddressSetting.tcp) add(SettingSaveField.LISTEN_TCP)
+            if (before.quic != listenAddressSetting.quic) add(SettingSaveField.LISTEN_QUIC)
+            if (before.port != listenAddressSetting.port) add(SettingSaveField.LISTEN_PORT)
+            if (before.stackPrefer != listenAddressSetting.stackPrefer) add(SettingSaveField.LISTEN_STACK)
+            if (before.relays != listenAddressSetting.relays) add(SettingSaveField.RELAY_SERVERS)
         }
-        mutableUiState.update { it.copy(formState = it.formState.copy(guiListenAddress = stack.guiListenAddress)) }
+        val nextListenStack = if (SettingSaveField.LISTEN_STACK in fields &&
+            currentState.addressProtocolStack == SettingProtocolStack.CUSTOM
+        ) {
+            listenAddressSetting.stackPrefer
+        } else {
+            currentState.actualListenStack
+        }
+        mutableUiState.update {
+            it.copy(
+                listenAddressSetting = listenAddressSetting,
+                actualListenStack = nextListenStack,
+            )
+        }
+        requestSave(fields)
+    }
+
+    fun updateDiscoveryAddresses(discoveryAddresses: List<ListenAddressListItem>) {
+        val currentState = mutableUiState.value
+        if (!canEditSetting() || discoveryAddresses == currentState.discoveryAddresses) return
+        mutableUiState.update { it.copy(discoveryAddresses = discoveryAddresses.toList()) }
+        requestSave(setOf(SettingSaveField.DISCOVERY_SERVERS))
+    }
+
+    fun updateAddressProtocolStack(stack: SettingProtocolStack) {
+        val currentState = mutableUiState.value
+        if (!canEditSetting() || stack == currentState.addressProtocolStack) return
+        val nextListenStack = resolveActualListenStack(stack, currentState.listenAddressSetting.stackPrefer)
+        mutableUiState.update {
+            it.copy(
+                addressProtocolStack = stack,
+                actualListenStack = nextListenStack,
+                formState = it.formState.copy(guiListenAddress = stack.guiListenAddress),
+            )
+        }
         requestSave(
             setOf(
                 SettingSaveField.GUI_LISTEN_ADDRESS,
@@ -225,11 +214,35 @@ class SettingViewModel(
     }
 
     private fun loadGuiUnixSocket(): Boolean =
-        appSettingsStorage.getBoolean(AppSettingPrivateStorage.KEY_GUI_UNIX_SOCKET, true)
+        appSettingsStorage.getBoolean(AppSettingsStorage.KEY_GUI_UNIX_SOCKET, true)
+
+    private fun loadAutoStartMode(): AutoStartModeType =
+        appSettingsStorage.getString(AppSettingsStorage.KEY_AUTO_START_MODE)
+            ?.let { storedValue ->
+                AutoStartModeType.entries.firstOrNull { it.name == storedValue }
+            }
+            ?: AutoStartModeType.DISABLED
+
+    private fun loadAddressProtocolStack(): SettingProtocolStack =
+        appSettingsStorage.getString(AppSettingsStorage.KEY_PROTOCOL_STACK)
+            ?.let { storedValue ->
+                SettingProtocolStack.entries.firstOrNull { it.name == storedValue }
+            }
+            ?: SettingProtocolStack.DUAL
+
+    private fun resolveActualListenStack(
+        protocolStack: SettingProtocolStack,
+        customListenStack: UriProtocolStack,
+    ): UriProtocolStack = when (protocolStack) {
+        SettingProtocolStack.CUSTOM -> customListenStack
+        SettingProtocolStack.IPV4 -> UriProtocolStack.IPV4
+        SettingProtocolStack.IPV6 -> UriProtocolStack.IPV6
+        SettingProtocolStack.DUAL -> UriProtocolStack.DUAL
+    }
 
     fun setGuiUnixSocket(enabled: Boolean) {
         if (mutableUiState.value.guiUnixSocket == enabled) return
-        appSettingsStorage.putBoolean(AppSettingPrivateStorage.KEY_GUI_UNIX_SOCKET, enabled)
+        appSettingsStorage.putBoolean(AppSettingsStorage.KEY_GUI_UNIX_SOCKET, enabled)
         mutableUiState.update {
             val running = it.accessMode == SettingAccessMode.REST
             it.copy(
@@ -249,7 +262,7 @@ class SettingViewModel(
             operationMutex.withLock {
                 if (!mutableUiState.value.restartRequired) return@withLock
                 try {
-                    if (controller.restartCore()) {
+                    if (settingController.restartCore()) {
                         onRestartPromptDismissed()
                     } else {
                         showError(Res.string.setting_error_restart_core)
@@ -258,47 +271,70 @@ class SettingViewModel(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
-                    reportError(error.userMessageOrNull() ?: getString(Res.string.common_unknown))
+                    reportSettingError(error.userMessageOrNull() ?: getString(Res.string.common_unknown))
                     mutableUiState.update { it.copy(showRestartPrompt = true) }
                 }
             }
         }
     }
 
-    fun discoveryServerPingState(address: String): DiscoveryServerPingState? =
-        discoveryServerPingStates[address.trim()]
-
     fun updateAutoStartMode(mode: AutoStartModeType) {
-        if (mode == autoStartMode) return
-        autoStartMode = mode
+        if (mode == mutableUiState.value.autoStartMode) return
+        mutableUiState.update { it.copy(autoStartMode = mode) }
         appSettingsStorage.putString(
-            AppSettingPrivateStorage.KEY_AUTO_START_MODE,
+            AppSettingsStorage.KEY_AUTO_START_MODE,
             mode.name,
         )
         onAutoStartSettingsChanged()
     }
 
-    fun updateAutoStartCondition(condition: AutoStartCondition) {
+    fun updateAutoStartNetworkCondition(networkCondition: NetworkRunCondition) {
+        updateAutoStartCondition(
+            mutableUiState.value.autoStartCondition.copy(network = networkCondition),
+        )
+    }
+
+    fun updateAutoStartBatteryCondition(batteryCondition: BatteryRunCondition) {
+        updateAutoStartCondition(
+            mutableUiState.value.autoStartCondition.copy(battery = batteryCondition),
+        )
+    }
+
+    fun updateAutoStartScheduleEnabled(enabled: Boolean) {
+        updateAutoStartCondition(
+            mutableUiState.value.autoStartCondition.copy(scheduleEnabled = enabled),
+        )
+    }
+
+    fun updateAutoStartIntermittentCondition(intermittentCondition: IntermittentRunCondition) {
+        updateAutoStartCondition(
+            mutableUiState.value.autoStartCondition.copy(intermittent = intermittentCondition),
+        )
+    }
+
+    private fun updateAutoStartCondition(condition: AutoStartCondition) {
         val normalizedCondition = condition.normalized()
-        if (normalizedCondition == autoStartCondition) return
-        autoStartCondition = normalizedCondition
+        if (normalizedCondition == mutableUiState.value.autoStartCondition) return
+        mutableUiState.update { it.copy(autoStartCondition = normalizedCondition) }
         saveAutoStartCondition(appSettingsStorage, normalizedCondition)
         onAutoStartSettingsChanged()
     }
 
     fun addExecuteSchedule() {
-        val nextId = (autoStartCondition.schedules.maxOfOrNull(ExecuteSchedule::id) ?: 0L) + 1L
+        val condition = mutableUiState.value.autoStartCondition
+        val nextId = (condition.schedules.maxOfOrNull(ExecuteSchedule::id) ?: 0L) + 1L
         updateAutoStartCondition(
-            autoStartCondition.copy(
-                schedules = autoStartCondition.schedules + ExecuteSchedule(id = nextId),
+            condition.copy(
+                schedules = condition.schedules + ExecuteSchedule(id = nextId),
             ),
         )
     }
 
     fun updateExecuteSchedule(schedule: ExecuteSchedule) {
+        val condition = mutableUiState.value.autoStartCondition
         updateAutoStartCondition(
-            autoStartCondition.copy(
-                schedules = autoStartCondition.schedules.map { current ->
+            condition.copy(
+                schedules = condition.schedules.map { current ->
                     if (current.id == schedule.id) schedule else current
                 },
             ),
@@ -306,26 +342,29 @@ class SettingViewModel(
     }
 
     fun removeExecuteSchedule(id: Long) {
+        val condition = mutableUiState.value.autoStartCondition
         updateAutoStartCondition(
-            autoStartCondition.copy(
-                schedules = autoStartCondition.schedules.filterNot { it.id == id },
+            condition.copy(
+                schedules = condition.schedules.filterNot { it.id == id },
             ),
         )
     }
 
     fun addStartCronTrigger() {
-        val nextId = (autoStartCondition.startCronTriggers.maxOfOrNull(CronTrigger::id) ?: 0L) + 1L
+        val condition = mutableUiState.value.autoStartCondition
+        val nextId = (condition.startCronTriggers.maxOfOrNull(CronTrigger::id) ?: 0L) + 1L
         updateAutoStartCondition(
-            autoStartCondition.copy(
-                startCronTriggers = autoStartCondition.startCronTriggers + CronTrigger(id = nextId),
+            condition.copy(
+                startCronTriggers = condition.startCronTriggers + CronTrigger(id = nextId),
             ),
         )
     }
 
     fun updateStartCronTrigger(trigger: CronTrigger) {
+        val condition = mutableUiState.value.autoStartCondition
         updateAutoStartCondition(
-            autoStartCondition.copy(
-                startCronTriggers = autoStartCondition.startCronTriggers.map { current ->
+            condition.copy(
+                startCronTriggers = condition.startCronTriggers.map { current ->
                     if (current.id == trigger.id) trigger else current
                 },
             ),
@@ -333,18 +372,20 @@ class SettingViewModel(
     }
 
     fun removeStartCronTrigger(id: Long) {
+        val condition = mutableUiState.value.autoStartCondition
         updateAutoStartCondition(
-            autoStartCondition.copy(
-                startCronTriggers = autoStartCondition.startCronTriggers.filterNot { it.id == id },
+            condition.copy(
+                startCronTriggers = condition.startCronTriggers.filterNot { it.id == id },
             ),
         )
     }
 
     fun addStopCronTrigger() {
-        val nextId = (autoStartCondition.stopCronTriggers.maxOfOrNull(CronTrigger::id) ?: 0L) + 1L
+        val condition = mutableUiState.value.autoStartCondition
+        val nextId = (condition.stopCronTriggers.maxOfOrNull(CronTrigger::id) ?: 0L) + 1L
         updateAutoStartCondition(
-            autoStartCondition.copy(
-                stopCronTriggers = autoStartCondition.stopCronTriggers + CronTrigger(
+            condition.copy(
+                stopCronTriggers = condition.stopCronTriggers + CronTrigger(
                     id = nextId,
                     expression = "0 16 * * *",
                 ),
@@ -353,9 +394,10 @@ class SettingViewModel(
     }
 
     fun updateStopCronTrigger(trigger: CronTrigger) {
+        val condition = mutableUiState.value.autoStartCondition
         updateAutoStartCondition(
-            autoStartCondition.copy(
-                stopCronTriggers = autoStartCondition.stopCronTriggers.map { current ->
+            condition.copy(
+                stopCronTriggers = condition.stopCronTriggers.map { current ->
                     if (current.id == trigger.id) trigger else current
                 },
             ),
@@ -363,9 +405,10 @@ class SettingViewModel(
     }
 
     fun removeStopCronTrigger(id: Long) {
+        val condition = mutableUiState.value.autoStartCondition
         updateAutoStartCondition(
-            autoStartCondition.copy(
-                stopCronTriggers = autoStartCondition.stopCronTriggers.filterNot { it.id == id },
+            condition.copy(
+                stopCronTriggers = condition.stopCronTriggers.filterNot { it.id == id },
             ),
         )
     }
@@ -374,34 +417,55 @@ class SettingViewModel(
         val normalizedAddress = address.trim()
         if (normalizedAddress.isBlank()) {
             viewModelScope.launch {
-                discoveryServerPingStates[normalizedAddress] = DiscoveryServerPingState.Failure(
-                    getString(Res.string.setting_error_discovery_address_required),
+                setDiscoveryServerPingState(
+                    normalizedAddress,
+                    DiscoveryServerPingState.Failure(
+                        getString(Res.string.setting_error_discovery_address_required),
+                    ),
                 )
             }
             return
         }
-        if (discoveryServerPingStates[normalizedAddress] == DiscoveryServerPingState.InProgress) {
+        if (mutableUiState.value.discoveryServerPingStates[normalizedAddress] == DiscoveryServerPingState.InProgress) {
             return
         }
 
-        discoveryServerPingStates[normalizedAddress] = DiscoveryServerPingState.InProgress
+        setDiscoveryServerPingState(normalizedAddress, DiscoveryServerPingState.InProgress)
         viewModelScope.launch {
             try {
-                val latencyMillis = controller.pingDiscoveryServer(normalizedAddress)
-                discoveryServerPingStates[normalizedAddress] =
-                    DiscoveryServerPingState.Success(latencyMillis)
+                val latencyMillis = settingController.pingDiscoveryServer(normalizedAddress)
+                setDiscoveryServerPingState(
+                    normalizedAddress,
+                    DiscoveryServerPingState.Success(latencyMillis),
+                )
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                discoveryServerPingStates[normalizedAddress] = DiscoveryServerPingState.Failure(
-                    error.userMessageOrNull() ?: getString(Res.string.common_unknown),
+                setDiscoveryServerPingState(
+                    normalizedAddress,
+                    DiscoveryServerPingState.Failure(
+                        error.userMessageOrNull() ?: getString(Res.string.common_unknown),
+                    ),
                 )
             }
         }
     }
 
     fun clearDiscoveryServerPingState(address: String) {
-        discoveryServerPingStates.remove(address.trim())
+        val normalizedAddress = address.trim()
+        mutableUiState.update {
+            if (normalizedAddress !in it.discoveryServerPingStates) {
+                it
+            } else {
+                it.copy(discoveryServerPingStates = it.discoveryServerPingStates - normalizedAddress)
+            }
+        }
+    }
+
+    private fun setDiscoveryServerPingState(address: String, pingState: DiscoveryServerPingState) {
+        mutableUiState.update {
+            it.copy(discoveryServerPingStates = it.discoveryServerPingStates + (address to pingState))
+        }
     }
 
 
@@ -416,12 +480,12 @@ class SettingViewModel(
 
     fun refreshIgnoredItems() = updateIgnoredItems()
 
-    fun onUnignoreDevice(id: String) = updateIgnoredItems {
-        controller.unignoreDevice(id)
+    fun unignoreDevice(deviceId: String) = updateIgnoredItems {
+        settingController.unignoreDevice(deviceId)
     }
 
-    fun onUnignoreFolder(id: String, deviceId: String) = updateIgnoredItems {
-        controller.unignoreFolder(id, deviceId)
+    fun unignoreFolder(folderId: String, deviceId: String) = updateIgnoredItems {
+        settingController.unignoreFolder(folderId, deviceId)
     }
 
     private fun updateIgnoredItems(operation: (suspend () -> Unit)? = null) {
@@ -433,7 +497,7 @@ class SettingViewModel(
             try {
                 operationMutex.withLock {
                     operation?.invoke()
-                    val snapshot = controller.loadIgnoredItems()
+                    val snapshot = settingController.loadIgnoredItems()
                     mutableUiState.update {
                         it.copy(
                             ignoredDevices = snapshot.devices,
@@ -461,7 +525,7 @@ class SettingViewModel(
         }
     }
 
-    fun refresh() {
+    fun refreshSettings() {
         viewModelScope.launch {
             operationMutex.withLock {
                 mutableUiState.update {
@@ -471,7 +535,7 @@ class SettingViewModel(
                     )
                 }
                 try {
-                    val snapshot = controller.loadSetting()
+                    val snapshot = settingController.loadSetting()
                     applyConfirmedSnapshot(snapshot)
                     reconcileGuiTheme()
                     if (snapshot.accessMode == SettingAccessMode.REST) {
@@ -509,13 +573,13 @@ class SettingViewModel(
             AppThemeMode.LIGHT -> SettingConfiguration.GuiTheme.LIGHT
             AppThemeMode.DARK -> SettingConfiguration.GuiTheme.BLACK
         }
-        refresh()
+        refreshSettings()
     }
 
     private fun reconcileGuiTheme() {
         val theme = desiredGuiTheme ?: return
         if (!canEditSetting() || mutableUiState.value.formState.guiTheme == theme) return
-        onFormChange(guiTheme = theme)
+        updateSettingForm(guiTheme = theme)
     }
 
     internal fun submitSettingEdit(
@@ -539,7 +603,7 @@ class SettingViewModel(
         return true
     }
 
-    fun onFormChange(
+    fun updateSettingForm(
         deviceName: String? = null,
         minHomeDiskFree: String? = null,
         minHomeDiskFreeUnit: SettingConfiguration.DiskSpaceUnit? = null,
@@ -639,11 +703,11 @@ class SettingViewModel(
         requestSave(setOf(field), mapOf(type to content))
     }
 
-    fun onNoticeMessageShown() {
+    private fun clearSelectedGuiTlsFile() {
         mutableUiState.update { it.copy(selectedGuiTlsFile = null) }
     }
 
-    fun reportError(message: String) {
+    fun reportSettingError(message: String) {
         mutableUiState.update {
             it.copy(errorMessage = message, selectedGuiTlsFile = null)
         }
@@ -667,13 +731,13 @@ class SettingViewModel(
         if (fields.any { it in directListenFields || it == SettingSaveField.RELAY_SERVERS }) {
             form = form.copy(listenAddresses = buildListenAddresses(
                 previous.listenAddresses,
-                getListenAddressStringFromUnsaved(listen, listenStack).toValues(),
+                buildDirectAndRelayListenAddresses(listen, listenStack).toValues(),
                 listen.relays.filter { it.enabled }.map { it.uri },
                 directListenChanged,
             ).joinToString(", "))
         }
         if (SettingSaveField.DISCOVERY_SERVERS in fields) {
-            form = form.copy(globalDiscoveryServers = getDiscoveryAddressStringFromUnsaved(discovery))
+            form = form.copy(globalDiscoveryServers = buildEnabledDiscoveryServersString(discovery))
         }
         val validationError = form.settingChangeError(previous, state.accessMode, fields)
         if (validationError != null) {
@@ -685,7 +749,7 @@ class SettingViewModel(
         try {
             val result = if (configuration != previous || request.guiTlsFiles.isNotEmpty()) {
                 retrySettingSave {
-                    controller.saveSettingChange(previous, configuration, request.guiTlsFiles)
+                    settingController.saveSettingChange(previous, configuration, request.guiTlsFiles)
                 }
             } else {
                 SettingSaveResult(restartRequired = false, accessMode = requireNotNull(state.accessMode))
@@ -718,7 +782,7 @@ class SettingViewModel(
         } catch (error: Throwable) {
             finishRequest(request)
             val message = error.userMessageOrNull() ?: getString(Res.string.common_unknown)
-            reportError(message)
+            reportSettingError(message)
         }
     }
 
@@ -741,7 +805,7 @@ class SettingViewModel(
             confirmedActualListenStack = listenStack
             disabledRelayAddresses = listen.relays.filterNot { it.enabled }
             appSettingsStorage.putString(
-                AppSettingPrivateStorage.KEY_LISTEN_PREFERENCE,
+                AppSettingsStorage.KEY_LISTEN_PREFERENCE,
                 Json.encodeToString(listen.trim().copy(relays = disabledRelayAddresses)),
             )
         }
@@ -749,13 +813,13 @@ class SettingViewModel(
             confirmedDiscoveryAddresses = discovery
             disabledDiscoveryAddresses = discovery.filterNot { it.enabled }
             appSettingsStorage.putString(
-                AppSettingPrivateStorage.KEY_DISCOVERY_PREFERENCE,
+                AppSettingsStorage.KEY_DISCOVERY_PREFERENCE,
                 Json.encodeToString(disabledDiscoveryAddresses.trim()),
             )
         }
         if (SettingSaveField.PROTOCOL_STACK in fields) {
             confirmedProtocolStack = request.protocolStack
-            appSettingsStorage.putString(AppSettingPrivateStorage.KEY_PROTOCOL_STACK, confirmedProtocolStack.name)
+            appSettingsStorage.putString(AppSettingsStorage.KEY_PROTOCOL_STACK, confirmedProtocolStack.name)
         }
     }
 
@@ -784,94 +848,108 @@ class SettingViewModel(
 
     private fun mergeConfirmedDrafts(configuration: SettingConfiguration) {
         val fields = saveState.pendingFields
-        listenAddressDraft = mergeListenSetting(confirmedListenSetting, listenAddressDraft, fields)
-        if (SettingSaveField.DISCOVERY_SERVERS !in fields) discoveryAddressDraft = confirmedDiscoveryAddresses
-        if (SettingSaveField.PROTOCOL_STACK !in fields) addressProtocolStack = confirmedProtocolStack
-        if (SettingSaveField.LISTEN_STACK !in fields) actualListenStack = confirmedActualListenStack
         mutableUiState.update { state ->
+            val nextListen = mergeListenSetting(confirmedListenSetting, state.listenAddressSetting, fields)
+            val nextDiscovery = if (SettingSaveField.DISCOVERY_SERVERS !in fields) {
+                confirmedDiscoveryAddresses
+            } else {
+                state.discoveryAddresses
+            }
+            val nextProtocolStack = if (SettingSaveField.PROTOCOL_STACK !in fields) {
+                confirmedProtocolStack
+            } else {
+                state.addressProtocolStack
+            }
+            val nextListenStack = if (SettingSaveField.LISTEN_STACK !in fields) {
+                confirmedActualListenStack
+            } else {
+                state.actualListenStack
+            }
             val form = mergeSettingForm(configuration.toFormState(), state.formState, fields)
-            state.copy(formState = form)
+            state.copy(
+                formState = form,
+                listenAddressSetting = nextListen,
+                discoveryAddresses = nextDiscovery,
+                addressProtocolStack = nextProtocolStack,
+                actualListenStack = nextListenStack,
+            )
         }
     }
 
-    fun loadSavedListenSetting(): ListenAddressSetting {
+    private fun loadSavedListenSetting(): ListenAddressSetting {
         return runCatching {
             Json.decodeFromString<ListenAddressSetting>(
-                appSettingsStorage.getString( AppSettingPrivateStorage.KEY_LISTEN_PREFERENCE)!!
+                appSettingsStorage.getString(AppSettingsStorage.KEY_LISTEN_PREFERENCE)!!,
             )
-        }.getOrDefault( ListenAddressSetting(
-            stackPrefer = UriProtocolStack.DUAL,
-            tcp = true,
-            quic = true,
-            port = 22000,
-            relays = emptyList(),
-        ))
+        }.getOrDefault(
+            ListenAddressSetting(
+                stackPrefer = UriProtocolStack.DUAL,
+                tcp = true,
+                quic = true,
+                port = 22000,
+                relays = emptyList(),
+            ),
+        )
     }
 
     private suspend fun showError(resource: StringResource) {
-        reportError(getString(resource))
+        reportSettingError(getString(resource))
     }
 
-    fun loadSavedDiscoverySetting(): List<ListenAddressListItem> {
+    private fun loadSavedDiscoverySetting(): List<ListenAddressListItem> {
         return runCatching {
             Json.decodeFromString<List<ListenAddressListItem>>(
-                appSettingsStorage.getString( AppSettingPrivateStorage.KEY_DISCOVERY_PREFERENCE)!!
+                appSettingsStorage.getString(AppSettingsStorage.KEY_DISCOVERY_PREFERENCE)!!,
             )
         }.getOrDefault(emptyList())
     }
 
-    fun getListenAddressStringFromUnsaved(
+    private fun buildDirectAndRelayListenAddresses(
         listenAddressSetting: ListenAddressSetting,
-        listenStack: UriProtocolStack = actualListenStack,
+        listenStack: UriProtocolStack,
     ): String {
         val result = mutableListOf<String>()
 
-        if ( ifStackFits( listenStack, UriProtocolStack.IPV4 ) ) {
-            if ( listenAddressSetting.tcp ) result += ("tcp4://0.0.0.0:" + listenAddressSetting.port.toString())
-            if ( listenAddressSetting.quic ) result += ("quic4://0.0.0.0:" + listenAddressSetting.port.toString())
+        if (doesUriProtocolStackMatch(listenStack, UriProtocolStack.IPV4)) {
+            if (listenAddressSetting.tcp) result += ("tcp4://0.0.0.0:" + listenAddressSetting.port.toString())
+            if (listenAddressSetting.quic) result += ("quic4://0.0.0.0:" + listenAddressSetting.port.toString())
         }
-        if ( ifStackFits( listenStack, UriProtocolStack.IPV6 ) ) {
-            if ( listenAddressSetting.tcp ) result += ("tcp6://[::]:" + listenAddressSetting.port.toString())
-            if ( listenAddressSetting.quic ) result += ("quic6://[::]:" + listenAddressSetting.port.toString())
+        if (doesUriProtocolStackMatch(listenStack, UriProtocolStack.IPV6)) {
+            if (listenAddressSetting.tcp) result += ("tcp6://[::]:" + listenAddressSetting.port.toString())
+            if (listenAddressSetting.quic) result += ("quic6://[::]:" + listenAddressSetting.port.toString())
         }
 
         for (item in listenAddressSetting.relays) {
-            if (item.enabled) { result += item.uri }
+            if (item.enabled) result += item.uri
         }
 
         return result.joinToString(", ")
     }
 
-    fun getDiscoveryAddressStringFromUnsaved(listenAddressListItem: List<ListenAddressListItem>): String {
+    private fun buildEnabledDiscoveryServersString(
+        listenAddressListItem: List<ListenAddressListItem>,
+    ): String {
         val result = mutableListOf<String>()
-
         for (item in listenAddressListItem) {
-            if (item.enabled) { result += item.uri }
+            if (item.enabled) result += item.uri
         }
-
         return result.joinToString(", ")
     }
 
-    fun listenRelayAddressValidator(address: String): Boolean {
-        return isRelayOrDefaultAddress(address)
-    }
+    fun validateListenRelayAddress(address: String): Boolean = isRelayOrDefaultAddress(address)
 
-    fun ifStackFits(parent: UriProtocolStack, item: UriProtocolStack): Boolean {
-        return when {
-            ( parent == UriProtocolStack.DUAL ) || ( item == UriProtocolStack.DUAL ) || ( parent == item ) -> true
-            else -> false
-        }
-    }
+    private fun doesUriProtocolStackMatch(parent: UriProtocolStack, item: UriProtocolStack): Boolean =
+        (parent == UriProtocolStack.DUAL) || (item == UriProtocolStack.DUAL) || (parent == item)
 
     companion object {
         fun factory(
-            controller: SettingController,
-            appSettingsStorage: AppSettingPrivateStorage,
+            settingController: SettingController,
+            appSettingsStorage: AppSettingsStorage,
             onAutoStartSettingsChanged: () -> Unit = {},
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 SettingViewModel(
-                    controller = controller,
+                    settingController = settingController,
                     appSettingsStorage = appSettingsStorage,
                     onAutoStartSettingsChanged = onAutoStartSettingsChanged,
                 )

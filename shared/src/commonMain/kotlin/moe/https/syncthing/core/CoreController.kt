@@ -8,13 +8,15 @@ interface CoreController {
 
     fun consumeOperationMessage(message: PendingMessage<String>): Boolean
 
-    fun start()
+    fun startCore()
 
-    fun stop()
+    fun stopCore()
 
-    suspend fun selectCore(id: String)
+    suspend fun selectCore(coreId: String)
 
-    suspend fun deleteCore(id: String)
+    suspend fun deleteCore(coreId: String)
+
+    suspend fun importCore(sourceUri: String)
 }
 
 interface DevicesController {
@@ -54,9 +56,9 @@ interface RecentChangesController {
 interface SettingController {
     suspend fun loadIgnoredItems(): IgnoredItemsSnapshot
 
-    suspend fun unignoreDevice(id: String)
+    suspend fun unignoreDevice(deviceId: String)
 
-    suspend fun unignoreFolder(id: String, deviceId: String)
+    suspend fun unignoreFolder(folderId: String, deviceId: String)
 
     suspend fun restartCore(): Boolean = false
 

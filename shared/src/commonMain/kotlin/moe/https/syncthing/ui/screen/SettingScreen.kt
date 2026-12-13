@@ -331,6 +331,7 @@ import moe.https.syncthing.ui.util.UriProtocolStack
 import moe.https.syncthing.ui.util.isValidCronExpression
 import moe.https.syncthing.ui.util.localizedDisplayName
 import moe.https.syncthing.ui.util.localizedTitle
+import moe.https.syncthing.ui.util.pageVerticalScroll
 import moe.https.syncthing.ui.util.withPageContentSpacing
 import moe.https.syncthing.viewmodel.SettingEditField
 import moe.https.syncthing.viewmodel.SettingEditValidation
@@ -383,7 +384,7 @@ internal fun SettingScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(uiPadding)
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -536,7 +537,7 @@ internal fun SettingLanguageRegionPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal),
     ) {
@@ -572,7 +573,7 @@ internal fun SettingCommonScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -624,7 +625,7 @@ internal fun SettingStorageScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal)
     ) {
@@ -733,7 +734,7 @@ internal fun SettingWebuiScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -867,7 +868,7 @@ internal fun SettingConnectionScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1064,7 +1065,7 @@ internal fun SettingAutomationScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1186,7 +1187,7 @@ internal fun SettingEditListenScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .pageVerticalScroll()
                     .padding(padding.withPageContentSpacing())
                     .padding(horizontal = pagePaddingHorizontal),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1341,7 +1342,7 @@ internal fun SettingEditDiscoveryScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .pageVerticalScroll()
                     .padding(padding.withPageContentSpacing())
                     .padding(horizontal = pagePaddingHorizontal),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1535,7 +1536,7 @@ internal fun SettingStoragePermissionPage(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .pageVerticalScroll()
                     .padding(padding.withPageContentSpacing())
                     .padding(horizontal = pagePaddingHorizontal),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1596,7 +1597,7 @@ internal fun SettingCoreSelectScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal)
     ) {
@@ -1684,7 +1685,7 @@ internal fun SettingBackgroundRunningPage(
                 .fillMaxSize()
                 .barBackdropSource(barBackdrop)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .verticalScroll(rememberScrollState())
+                .pageVerticalScroll()
                 .padding(padding.withPageContentSpacing())
                 .padding(horizontal = pagePaddingHorizontal),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1798,7 +1799,7 @@ internal fun SettingBackgroundRunningNetworkPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding.withPageContentSpacing())
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2072,7 +2073,7 @@ internal fun SettingBackgroundRunningBatteryPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2153,7 +2154,7 @@ internal fun SettingBackgroundRunningDurationPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2390,7 +2391,7 @@ internal fun SettingBackgroundRunningAdvancedPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2498,7 +2499,7 @@ internal fun SettingPermissionPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal),
     ) {
@@ -2543,7 +2544,7 @@ internal fun SettingLocalNetworkPermissionPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2581,7 +2582,7 @@ internal fun SettingPositionPermissionPage(
     Column (
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding( horizontal = pagePaddingHorizontal ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2654,7 +2655,7 @@ internal fun SettingThemePage(
             modifier = Modifier
                 .fillMaxSize()
                 .barBackdropSource(barBackdrop)
-                .verticalScroll(rememberScrollState())
+                .pageVerticalScroll()
                 .padding(padding.withPageContentSpacing())
                 .padding(horizontal = pagePaddingHorizontal),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -2821,7 +2822,7 @@ internal fun SettingBackupPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(padding)
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -3023,7 +3024,7 @@ internal fun SettingEditIgnoredItemPage(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(scrollState)
+                    .pageVerticalScroll(scrollState)
                     .padding(horizontal = pagePaddingHorizontal)
                     .padding(bottom = padding.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -3118,7 +3119,7 @@ internal fun SettingEditIgnoredItemPage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(scrollState)
+                .pageVerticalScroll(scrollState)
                 .padding(padding)
                 .padding(horizontal = pagePaddingHorizontal),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -3133,7 +3134,7 @@ internal fun SettingEditIgnoredItemPage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(scrollState)
+                .pageVerticalScroll(scrollState)
                 .padding(padding)
                 .padding(horizontal = pagePaddingHorizontal),
             horizontalAlignment = Alignment.CenterHorizontally,

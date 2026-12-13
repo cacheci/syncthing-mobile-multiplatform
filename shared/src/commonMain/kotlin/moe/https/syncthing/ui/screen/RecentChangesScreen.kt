@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -37,6 +35,7 @@ import moe.https.syncthing.ui.theme.AppTheme
 import moe.https.syncthing.ui.theme.File
 import moe.https.syncthing.ui.theme.Folder
 import moe.https.syncthing.ui.theme.MingCuteIcons
+import moe.https.syncthing.ui.util.pageVerticalScroll
 import moe.https.syncthing.ui.util.toReadable
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
@@ -58,9 +57,21 @@ internal fun RecentChangesScreen(
     uiPadding: PaddingValues,
     pagePaddingHorizontal: Dp,
 ) {
+    if (coreState != CoreState.RUNNING) {
+        CoreNotReadyTakePlace(
+            modifier = modifier.padding(horizontal = pagePaddingHorizontal),
+            contentPadding = uiPadding,
+            title = stringResource(Res.string.common_core_not_running),
+            message = stringResource(Res.string.recent_changes_requires_core),
+        )
+        return
+    }
+
     val pullToRefreshState = rememberPullToRefreshState()
+    val contentBottomPadding = PaddingValues(bottom = uiPadding.calculateBottomPadding())
 
     PullToRefresh(
+        modifier = Modifier.padding(top = uiPadding.calculateTopPadding()),
         isRefreshing = uiState.isLoading,
         onRefresh = refreshRecentChanges,
         pullToRefreshState = pullToRefreshState,
@@ -68,18 +79,11 @@ internal fun RecentChangesScreen(
         refreshTexts = listOf(stringResource(Res.string.common_pull_to_refresh), stringResource(Res.string.common_release_to_refresh)),
     ) {
         when {
-            coreState != CoreState.RUNNING -> CoreNotReadyTakePlace(
-                modifier = modifier.padding(horizontal = pagePaddingHorizontal),
-                contentPadding = uiPadding,
-                title = stringResource(Res.string.common_core_not_running),
-                message = stringResource(Res.string.recent_changes_requires_core),
-            )
-
             uiState.isLoading && uiState.changes.isEmpty() -> {}
 
             uiState.errorMessage != null -> CoreNotReadyTakePlace(
                 modifier = modifier.padding(horizontal = pagePaddingHorizontal),
-                contentPadding = uiPadding,
+                contentPadding = contentBottomPadding,
                 title = stringResource(Res.string.common_read_failed),
                 message = uiState.errorMessage,
                 isError = true,
@@ -94,7 +98,7 @@ internal fun RecentChangesScreen(
             uiState.hasLoaded && uiState.changes.isEmpty() -> {
                 CoreNotReadyTakePlace(
                     modifier = modifier.padding(horizontal = pagePaddingHorizontal),
-                    contentPadding = uiPadding,
+                    contentPadding = contentBottomPadding,
                     title = stringResource(Res.string.recent_changes_empty_title),
                     message = stringResource(Res.string.recent_changes_empty_message),
                 )
@@ -103,8 +107,8 @@ internal fun RecentChangesScreen(
             else -> Column(
                 modifier = modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(uiPadding)
+                    .pageVerticalScroll()
+                    .padding(contentBottomPadding)
                     .padding(horizontal = pagePaddingHorizontal),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

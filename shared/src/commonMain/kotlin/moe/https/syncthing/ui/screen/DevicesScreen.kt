@@ -17,9 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -138,6 +136,7 @@ import moe.https.syncthing.ui.theme.MingCuteIcons
 import moe.https.syncthing.ui.theme.Scan
 import moe.https.syncthing.ui.util.countToColouredString
 import moe.https.syncthing.ui.util.toReadable
+import moe.https.syncthing.ui.util.pageVerticalScroll
 import moe.https.syncthing.ui.util.withPageContentSpacing
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults.textButtonColors
@@ -216,7 +215,7 @@ internal fun DevicesScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .pageVerticalScroll()
                 .padding(uiPadding)
                 .padding(horizontal = pagePaddingHorizontal),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -246,7 +245,7 @@ internal fun DevicesScreen(
             Column(
                 modifier = modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .pageVerticalScroll()
                     .padding(bottom = uiPadding.calculateBottomPadding())
                     .padding(horizontal = pagePaddingHorizontal),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -782,7 +781,7 @@ internal fun EditDeviceScreen(
             Column(
                 modifier = modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .pageVerticalScroll()
                     .padding(padding.withPageContentSpacing()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

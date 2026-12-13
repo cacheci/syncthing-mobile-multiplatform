@@ -42,6 +42,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
@@ -59,11 +60,18 @@ internal fun AboutScreen(
     val projectLibrary = libraries?.libraries?.firstOrNull { it.uniqueId == PROJECT_LIBRARY_ID }
     var showLicenceOverlay by rememberSaveable { mutableStateOf(false) }
 
+    val pagePadding = padding.withPageContentSpacing()
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .padding(padding),
-        contentPadding = PaddingValues(horizontal = pagePaddingHorizontal).withPageContentSpacing(),
+            .overScrollVertical(),
+        overscrollEffect = null,
+        contentPadding = PaddingValues(
+            start = pagePaddingHorizontal,
+            top = pagePadding.calculateTopPadding(),
+            end = pagePaddingHorizontal,
+            bottom = pagePadding.calculateBottomPadding(),
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -150,11 +158,18 @@ internal fun LicenceScreen(
         .distinctBy(Library::displayKey)
     val selectedLibrary = displayedLibraries.firstOrNull { it.uniqueId == selectedLibraryId }
 
+    val pagePadding = padding.withPageContentSpacing()
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .padding(padding),
-        contentPadding = PaddingValues(horizontal = pagePaddingHorizontal).withPageContentSpacing(),
+            .overScrollVertical(),
+        overscrollEffect = null,
+        contentPadding = PaddingValues(
+            start = pagePaddingHorizontal,
+            top = pagePadding.calculateTopPadding(),
+            end = pagePaddingHorizontal,
+            bottom = pagePadding.calculateBottomPadding(),
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(

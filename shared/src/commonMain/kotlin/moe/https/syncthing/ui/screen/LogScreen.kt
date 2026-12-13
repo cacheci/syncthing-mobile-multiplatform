@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -26,6 +25,7 @@ import moe.https.syncthing.core.CoreLogSource
 import moe.https.syncthing.ui.component.BlurredSmallTopAppBar
 import moe.https.syncthing.ui.component.barBackdropSource
 import moe.https.syncthing.ui.model.LogUiState
+import moe.https.syncthing.ui.util.pageVerticalScroll
 import moe.https.syncthing.ui.util.withPageContentSpacing
 import moe.https.syncthing.generated.resources.*
 import moe.https.syncthing.ui.theme.AppTheme
@@ -85,7 +85,7 @@ internal fun LogScreen(
                 .padding(padding),
         ) {
             val compactHeight = maxHeight < 240.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val verticalScroll = Modifier.verticalScroll(verticalScrollState)
+            val verticalScroll = Modifier.pageVerticalScroll(verticalScrollState)
             val pageScroll = if (compactHeight) verticalScroll else Modifier
             val logScroll = if (compactHeight) Modifier else verticalScroll
             Column(

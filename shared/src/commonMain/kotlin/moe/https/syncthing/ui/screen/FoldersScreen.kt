@@ -19,10 +19,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -190,6 +188,7 @@ import moe.https.syncthing.ui.theme.MingCuteIcons
 import moe.https.syncthing.ui.util.formatBytes
 import moe.https.syncthing.ui.util.localizedDisplayName
 import moe.https.syncthing.ui.util.toReadable
+import moe.https.syncthing.ui.util.pageVerticalScroll
 import moe.https.syncthing.ui.util.withPageContentSpacing
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -270,7 +269,7 @@ internal fun FoldersScreen(
         uiState.loadError != null && !hasFolderContent -> Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .pageVerticalScroll()
                 .padding(uiPadding)
                 .padding(horizontal = pagePaddingHorizontal),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -301,7 +300,7 @@ internal fun FoldersScreen(
                 Column(
                     modifier = modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                        .pageVerticalScroll()
                         .padding(bottom = uiPadding.calculateBottomPadding())
                         .padding(horizontal = pagePaddingHorizontal),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -781,7 +780,7 @@ internal fun EditFolderScreen(
             Column(
                 modifier = modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .pageVerticalScroll()
                     .padding(padding.withPageContentSpacing())
                     .padding(horizontal = pagePaddingHorizontal),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

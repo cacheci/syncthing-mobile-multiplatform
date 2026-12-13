@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import moe.https.syncthing.AppSubPage
+import moe.https.syncthing.ui.util.pageVerticalScroll
 import moe.https.syncthing.core.displayBackgroundColor
 import moe.https.syncthing.core.displayColor
 import moe.https.syncthing.generated.resources.Res
@@ -100,7 +99,7 @@ internal fun CoreScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .pageVerticalScroll()
             .padding(uiPadding)
             .padding(horizontal = pagePaddingHorizontal),
         verticalArrangement = Arrangement.spacedBy(12.dp),

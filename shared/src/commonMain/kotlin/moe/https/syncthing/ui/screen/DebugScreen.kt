@@ -39,6 +39,7 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.scripta.editor.CodeEditor
 import top.yukonga.scripta.editor.EditorColors
 import top.yukonga.scripta.editor.EditorLanguage
@@ -83,9 +84,11 @@ internal fun DevSettingPage(
             modifier = Modifier
                 .fillMaxSize()
                 .barBackdropSource(barBackdrop)
+                .overScrollVertical()
                 .nestedScroll(
                     scrollBehavior.nestedScrollConnection,
                 ),
+            overscrollEffect = null,
             contentPadding = PaddingValues(
                 start = pagePaddingHorizontal,
                 top = pagePadding.calculateTopPadding(),

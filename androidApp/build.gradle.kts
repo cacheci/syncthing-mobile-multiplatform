@@ -18,6 +18,64 @@ abstract class BuildBuiltInSyncthingTask : Exec() {
     abstract val jniLibsDirectory: DirectoryProperty
 }
 
+abstract class SyncAboutLibrariesMetadataTask : DefaultTask() {
+    @get:Input
+    abstract val syncthingVersion: Property<String>
+
+    @get:Input
+    abstract val syncthingCommit: Property<String>
+
+    @get:OutputFile
+    abstract val syncthingMetadataFile: RegularFileProperty
+
+    @get:OutputFile
+    abstract val appMetadataFile: RegularFileProperty
+
+    @TaskAction
+    fun sync() {
+        val version = syncthingVersion.get()
+        val commit = syncthingCommit.get()
+        syncthingMetadataFile.get().asFile.writeText(
+            """
+            {
+              "uniqueId": "native:syncthing",
+              "artifactVersion": "$version ($commit)",
+              "name": "Syncthing Core",
+              "description": "The Syncthing continuous file synchronization program embedded as the Android core.",
+              "website": "https://github.com/syncthing/syncthing/tree/$commit",
+              "developers": [
+                {
+                  "name": "The Syncthing Authors"
+                }
+              ],
+              "licenses": [
+                "MPL-2.0"
+              ]
+            }
+            """.trimIndent() + "\n",
+        )
+        appMetadataFile.get().asFile.writeText(
+            """
+            {
+              "uniqueId": "app:syncthing-gui",
+              "artifactVersion": "$version",
+              "name": "SyncthingMP",
+              "description": "A Kotlin Multiplatform interface for Syncthing.",
+              "website": "https://github.com/cacheci/syncthing-mobile-multiplatform",
+              "developers": [
+                {
+                  "name": "CACHECI"
+                }
+              ],
+              "licenses": [
+                "syncthing-gui-mit"
+              ]
+            }
+            """.trimIndent() + "\n",
+        )
+    }
+}
+
 // 当前使用的 AGP 9.5.3 签名 DSL 无法配置 APK Signature Scheme v3.2 混合签名。
 // AGP 打包后，由 Build Tools 37.0.0 的 apksigner 对每个发布 APK 签名。
 // API 36 及以下继续使用原发布签名者。API 37 起使用经典和 PQC 签名者，
@@ -147,6 +205,23 @@ val golangToolchain = extensions.getByType<VersionCatalogsExtension>()
 
 val syncthingVersion = libs.versions.syncthing.version.get()
 val syncthingCommit = libs.versions.syncthing.commit.get()
+
+val syncAboutLibrariesMetadata = tasks.register<SyncAboutLibrariesMetadataTask>("syncAboutLibrariesMetadata") {
+    group = "documentation"
+    description = "Sync AboutLibraries custom metadata with the configured Syncthing version"
+    this.syncthingVersion.set(syncthingVersion)
+    this.syncthingCommit.set(syncthingCommit)
+    syncthingMetadataFile.set(layout.projectDirectory.file("aboutlibraries/libraries/syncthing.json"))
+    appMetadataFile.set(layout.projectDirectory.file("aboutlibraries/libraries/syncthing-gui.json"))
+}
+
+tasks.matching { task ->
+    task.name.startsWith("exportLibraryDefinitions") ||
+        task.name.startsWith("prepareLibraryDefinitions") ||
+        task.name.startsWith("collectDependencies")
+}.configureEach {
+    dependsOn(syncAboutLibrariesMetadata)
+}
 val syncthingPreviousVersion = libs.versions.syncthing.previous.version.get()
 val syncthingPreviousCommit = libs.versions.syncthing.previous.commit.get()
 val syncthingRcVersion = libs.versions.syncthing.rc.version.get()
@@ -483,7 +558,7 @@ androidComponents {
                     ?: "universal"
                 (output as? VariantOutputImpl)?.outputFileName?.set(
                     output.versionName.zip(output.versionCode) { versionName, versionCode ->
-                        "syncthing-neo_android-${abi}_${versionName}_${versionCode}.apk"
+                        "SyncthingMP_android_${abi}_${versionName}_${versionCode}.apk"
                     },
                 )
             }

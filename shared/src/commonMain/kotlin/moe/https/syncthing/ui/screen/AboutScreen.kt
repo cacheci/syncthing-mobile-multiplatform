@@ -87,7 +87,7 @@ internal fun AboutScreen(
                 )
 
                 Text(
-                    text = "Syncthing GUI",
+                    text = APP_DISPLAY_NAME,
                     modifier = Modifier.padding(top = 12.dp, bottom = 5.dp),
                     color = AppTheme.colorScheme.onBackground,
                     fontSize = 32.sp,
@@ -108,7 +108,11 @@ internal fun AboutScreen(
                 title = stringResource(Res.string.about_action_view_source),
                 endText = "",
                 licence = projectLibrary?.licenseSummary().orEmpty(),
-                onClick = { uriHandler.openUri("https://github.com/cacheci/syncthing-mobile-multiplatform") },
+                onClick = {
+                    uriHandler.openUri(
+                        projectLibrary?.website?.takeIf(String::isNotBlank) ?: PROJECT_WEBSITE_URL,
+                    )
+                },
                 onShowLicence = {
                     if (projectLibrary != null) {
                         showLicenceOverlay = true
@@ -124,7 +128,10 @@ internal fun AboutScreen(
     ) {
         Column {
             LicenceShowContent(
-                title = listOfNotNull(projectLibrary?.name, projectLibrary?.artifactVersion),
+                title = listOfNotNull(
+                    projectLibrary?.name ?: APP_DISPLAY_NAME,
+                    versionName.takeIf(String::isNotBlank) ?: projectLibrary?.artifactVersion,
+                ),
                 content = projectLibrary?.licenseContent().orEmpty(),
             )
             TextButton(
@@ -347,6 +354,8 @@ private fun Library.resolvedWebsite(
     }
 }
 
+private const val APP_DISPLAY_NAME = "SyncthingMP"
+private const val PROJECT_WEBSITE_URL = "https://github.com/cacheci/syncthing-mobile-multiplatform"
 private const val SYNCTHING_REPO_URL = "https://github.com/syncthing/syncthing"
 private val SYNCTHING_RELEASE_TAG_REGEX = Regex("""\bv\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?\b""")
 private const val ABOUT_LIBRARIES_RESOURCE = "files/aboutlibraries.json"

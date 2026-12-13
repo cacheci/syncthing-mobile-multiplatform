@@ -22,8 +22,8 @@
     <string name="webui_load_failed">WebUI 加载失败</string>
     <string name="webui_load_failed_detail">WebUI 加载失败\n%1$s</string>
     <string name="webui_certificate_failed">HTTPS 证书验证失败</string>
-    <string name="folder_saf_root_title">Syncthing</string>
-    <string name="folder_share_target_title">保存到 Syncthing</string>
+    <string name="folder_saf_root_title">SyncthingMP</string>
+    <string name="folder_share_target_title">保存到 SyncthingMP</string>
     <string name="folder_share_no_files">未找到可接收的文件</string>
     <string name="folder_share_choose_sync_folder">请选择 Syncthing 中的具体同步文件夹</string>
     <plurals name="folder_share_files_saved">

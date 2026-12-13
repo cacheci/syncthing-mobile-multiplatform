@@ -1375,10 +1375,10 @@
         },
         {
             "uniqueId": "app:syncthing-gui",
-            "artifactVersion": "0.1.0",
-            "name": "Syncthing GUI",
+            "artifactVersion": "2.2.0",
+            "name": "SyncthingMP",
             "description": "A Kotlin Multiplatform interface for Syncthing.",
-            "website": "https://github.com/cacheci/syncthing-mobile-neo",
+            "website": "https://github.com/cacheci/syncthing-mobile-multiplatform",
             "developers": [
                 {
                     "name": "CACHECI"

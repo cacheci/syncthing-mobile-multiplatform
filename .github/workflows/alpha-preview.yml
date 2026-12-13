@@ -307,11 +307,11 @@ jobs:
           tag="$RELEASE_TAG"
           mapfile -t apk_paths <<< "$APK_PATHS"
           mapfile -t apk_names <<< "$APK_NAMES"
-          if [[ ! "${apk_names[0]}" =~ ^syncthing-neo_android-[^_]+_(.+)_([0-9]+)\.apk$ ]]; then
+          if [[ ! "${apk_names[0]}" =~ ^SyncthingMP_android_(universal|arm64-v8a|armeabi-v7a|x86_64|x86)_(.+)_([0-9]+)\.apk$ ]]; then
             echo "Unexpected APK name: ${apk_names[0]}" >&2
             exit 1
           fi
-          release_title="Syncthing_multiplatform_${BASH_REMATCH[1]}(${BASH_REMATCH[2]})"
+          release_title="SyncthingMP_${BASH_REMATCH[2]}(${BASH_REMATCH[3]})"
 
           if tag_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null)"; then
             if [[ "$tag_sha" != "$GITHUB_SHA" ]]; then

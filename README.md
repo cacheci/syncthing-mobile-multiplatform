@@ -1,4 +1,4 @@
-# Syncthing multiplatform
+# SyncthingMP
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <a href="https://github.com/cacheci/syncthing-mobile-multiplatform/releases/latest" alt="GitHub release"><img src="https://img.shields.io/github/v/release/cacheci/syncthing-mobile-multiplatform" /></a>

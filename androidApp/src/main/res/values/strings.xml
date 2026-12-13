@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="common_app_name" translatable="false">Syncthing</string>
+    <string name="common_app_name" translatable="false">SyncthingMP</string>
     <string name="core_notification_channel_core">Syncthing core</string>
     <string name="core_notification_channel_core_description">Keep the Syncthing core running in the background</string>
     <string name="core_notification_waiting_for_conditions">Sleeping</string>
@@ -24,8 +24,8 @@
     <string name="webui_load_failed">Could not load WebUI</string>
     <string name="webui_load_failed_detail">Could not load WebUI\n%1$s</string>
     <string name="webui_certificate_failed">HTTPS certificate validation failed</string>
-    <string name="folder_saf_root_title">Syncthing</string>
-    <string name="folder_share_target_title">Save to Syncthing</string>
+    <string name="folder_saf_root_title">SyncthingMP</string>
+    <string name="folder_share_target_title">Save to SyncthingMP</string>
     <string name="folder_share_no_files">No files were provided</string>
     <string name="folder_share_choose_sync_folder">Choose a specific Syncthing folder</string>
     <plurals name="folder_share_files_saved">

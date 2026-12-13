@@ -76,6 +76,7 @@ data class CoreOption(
     val internal: Boolean,
     val version: String,
     val source: CoreSource,
+    val commit: String? = null,
     val availability: CoreAvailability = CoreAvailability.AVAILABLE,
     val unavailableReason: String? = null,
 )

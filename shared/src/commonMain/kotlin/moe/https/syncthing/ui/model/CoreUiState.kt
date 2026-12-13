@@ -30,6 +30,9 @@ data class CoreUiState(
     val isStarted: Boolean
         get() = state != CoreState.STOPPED || intermittentPaused
 
+    val selectedCore: moe.https.syncthing.core.CoreOption?
+        get() = availableCores.firstOrNull { it.id == selectedCoreId }
+
     val canAction: Boolean
         get() = state in setOf(
             CoreState.STOPPED,

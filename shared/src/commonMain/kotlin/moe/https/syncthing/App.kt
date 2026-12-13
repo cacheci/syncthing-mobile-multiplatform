@@ -1230,6 +1230,8 @@ fun App(
 
                                     AppSubPage.LICENCE -> {
                                         LicenceScreen(
+                                            selectedCore = coreUiState.selectedCore,
+                                            activeCoreVersion = coreUiState.version,
                                             pagePaddingHorizontal = pagePaddingHorizontal,
                                             padding = padding,
                                         )

@@ -43,6 +43,7 @@ internal class BuiltInCoreProvider(context: Context) {
             internal = true,
             version = definition.version,
             source = CoreSource.BUILT_IN,
+            commit = definition.commit.takeIf(String::isNotBlank),
             availability = availability,
             unavailableReason = when (availability) {
                 CoreAvailability.AVAILABLE -> null

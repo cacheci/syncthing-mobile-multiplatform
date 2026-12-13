@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.ui.compose.produceLibraries
+import moe.https.syncthing.core.CoreOption
 import moe.https.syncthing.generated.resources.Res
 import moe.https.syncthing.generated.resources.about_action_view_source
 import moe.https.syncthing.generated.resources.common_action_confirm
@@ -139,6 +140,8 @@ internal fun AboutScreen(
 internal fun LicenceScreen(
     pagePaddingHorizontal: Dp,
     padding: PaddingValues,
+    selectedCore: CoreOption? = null,
+    activeCoreVersion: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val uriHandler = LocalUriHandler.current
@@ -177,13 +180,15 @@ internal fun LicenceScreen(
             key = Library::artifactId,
         ) { library ->
             val displayId = library.uniqueId.split(":")[1]
-            val displaySource = library.uniqueId.split(":")[0] + ": " + library.artifactVersion
+            val resolvedVersion = library.resolvedArtifactVersion(selectedCore, activeCoreVersion)
+            val resolvedWebsite = library.resolvedWebsite(selectedCore, activeCoreVersion)
+            val displaySource = library.uniqueId.split(":")[0] + ": " + resolvedVersion
             AboutCard(
                 title = displayId,
                 summary = displaySource,
                 licence = library.licenseSummary(),
                 onClick = {
-                    library.website?.takeIf(String::isNotBlank)?.let(uriHandler::openUri)
+                    resolvedWebsite?.takeIf(String::isNotBlank)?.let(uriHandler::openUri)
                 },
                 onShowLicence = {
                     selectedLibraryId = library.uniqueId
@@ -199,7 +204,10 @@ internal fun LicenceScreen(
     ) {
         Column {
             LicenceShowContent(
-                title = listOfNotNull(selectedLibrary?.name),
+                title = listOfNotNull(
+                    selectedLibrary?.name,
+                    selectedLibrary?.resolvedArtifactVersion(selectedCore, activeCoreVersion),
+                ),
                 content = selectedLibrary?.licenseContent().orEmpty(),
             )
             TextButton(
@@ -308,6 +316,39 @@ private data class LibraryDisplayKey(
     val licenseHashes: Set<String>,
 )
 
+private fun Library.resolvedArtifactVersion(
+    selectedCore: CoreOption?,
+    activeCoreVersion: String?,
+): String? {
+    if (uniqueId != SYNCTHING_LIBRARY_ID) return artifactVersion
+    return when {
+        selectedCore != null -> {
+            val commit = selectedCore.commit?.takeIf(String::isNotBlank)
+            if (commit != null) "${selectedCore.version} ($commit)" else selectedCore.version
+        }
+        !activeCoreVersion.isNullOrBlank() -> activeCoreVersion
+        else -> artifactVersion
+    }
+}
+
+private fun Library.resolvedWebsite(
+    selectedCore: CoreOption?,
+    activeCoreVersion: String?,
+): String? {
+    if (uniqueId != SYNCTHING_LIBRARY_ID) return website
+    return when {
+        !selectedCore?.commit.isNullOrBlank() -> "$SYNCTHING_REPO_URL/tree/${selectedCore.commit}"
+        selectedCore != null || !activeCoreVersion.isNullOrBlank() -> {
+            val rawVersion = selectedCore?.version ?: activeCoreVersion.orEmpty()
+            val releaseTag = SYNCTHING_RELEASE_TAG_REGEX.find(rawVersion)?.value
+            if (releaseTag != null) "$SYNCTHING_REPO_URL/tree/$releaseTag" else SYNCTHING_REPO_URL
+        }
+        else -> website
+    }
+}
+
+private const val SYNCTHING_REPO_URL = "https://github.com/syncthing/syncthing"
+private val SYNCTHING_RELEASE_TAG_REGEX = Regex("""\bv\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?\b""")
 private const val ABOUT_LIBRARIES_RESOURCE = "files/aboutlibraries.json"
 private const val PROJECT_LIBRARY_ID = "app:syncthing-gui"
 private const val SYNCTHING_LIBRARY_ID = "native:syncthing"

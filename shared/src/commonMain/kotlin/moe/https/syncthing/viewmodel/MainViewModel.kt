@@ -16,47 +16,15 @@ import moe.https.syncthing.ui.model.MainUiState
 class MainViewModel(
     private val appSettingsStorage: AppSettingsStorage,
 ) : ViewModel() {
-    private var hasConfiguredBottomBarPages = appSettingsStorage.contains(
-        AppSettingsStorage.KEY_BOTTOM_BAR_PAGES,
-    )
     private val mutableUiState = MutableStateFlow(loadUiState())
     val uiState: StateFlow<MainUiState> = mutableUiState.asStateFlow()
 
     fun onBottomBarPageToggled(page: AppPage) {
-        val currentPages = mutableUiState.value.bottomBarPages
-        val updatedPages = if (page in currentPages) {
-            // At least one page should be selected
-            if (currentPages.size == 1) return
-            // One page between CORE and SETTING should be selected
-            if (page == AppPage.SETTINGS && AppPage.CORE !in currentPages) return
-            if (page == AppPage.CORE && AppPage.SETTINGS !in currentPages) return
-            // Remove page from current
-            currentPages - page
-        } else {
-            if (currentPages.size >= mutableUiState.value.maxBottomBarPages) return
-            currentPages + page
-        }
-        updateBottomBarPages(updatedPages)
-    }
+        val currentState = mutableUiState.value
+        if (!currentState.canToggleBottomBarPage(page)) return
 
-    fun onBottomBarCapacityChanged(capacity: Int) {
-        val normalizedCapacity = capacity.coerceIn(
-            MainUiState.MIN_BOTTOM_BAR_CAPACITY,
-            AppPage.entries.size,
-        )
-        if (mutableUiState.value.maxBottomBarPages != normalizedCapacity) {
-            mutableUiState.value = mutableUiState.value.copy(
-                maxBottomBarPages = normalizedCapacity,
-            )
-        }
-        if (hasConfiguredBottomBarPages) return
-
-        hasConfiguredBottomBarPages = true
-        updateBottomBarPages(
-            MainUiState.BOTTOM_BAR_PAGE_PRIORITY
-                .take(normalizedCapacity)
-                .toSet(),
-        )
+        val pages = currentState.bottomBarPages
+        updateBottomBarPages(if (page in pages) pages - page else pages + page)
     }
 
     fun onDefaultBottomBarPageSelected(page: AppPage) {

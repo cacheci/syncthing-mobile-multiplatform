@@ -2704,19 +2704,10 @@ internal fun SettingThemePage(
                 title = stringResource(Res.string.setting_bottom_bar_items)
             ) {
                 AppPage.entries.forEach { page ->
-                    val selected = page in uiState.bottomBarPages
                     CheckableRow(
                         title = page.localizedTitle(),
-                        state = selected,
-                        enabled = if (selected) {
-                            when (page) {
-                                AppPage.SETTINGS -> AppPage.CORE in uiState.bottomBarPages
-                                AppPage.CORE -> AppPage.SETTINGS in uiState.bottomBarPages
-                                else -> uiState.bottomBarPages.size > 1
-                            }
-                        } else {
-                            uiState.canSelectMoreBottomBarPages
-                        },
+                        state = page in uiState.bottomBarPages,
+                        enabled = uiState.canToggleBottomBarPage(page),
                         onClick = { onBottomBarPageToggled(page) },
                     )
                 }
@@ -2769,7 +2760,7 @@ internal fun SettingThemePage(
                             entries = AppPage.entries,
                             showLabels = uiState.showBottomBarLabels,
                             visibleBottomBarPages = visibleBottomBarPages,
-                            currentPage = uiState.defaultBottomBarPage,
+                            currentPage = uiState.visibleDefaultPage(visibleBottomBarPages),
                             floating = uiState.floatingBottomBar,
                             showDivider = AppTheme.showBorders || !AppTheme.isDynamicColor,
                             defaultWindowInsetsPadding = false,

@@ -82,7 +82,7 @@ internal fun CoreScreen(
     navigateToAppSubPage: (AppSubPage) -> Unit,
     switchToAppPage: (AppPage) -> Unit,
 ) {
-    val navigationPages = AppPage.entries.filterNot(visibleBottomBarPages::contains)
+    val navigationPages = AppPage.entries.filter { it != AppPage.CORE && it !in visibleBottomBarPages }
 
     @Composable
     fun InfoComponent(

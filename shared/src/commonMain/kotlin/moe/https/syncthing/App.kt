@@ -247,12 +247,17 @@ fun App(
     val windowWidthDp = with(LocalDensity.current) {
         LocalWindowInfo.current.containerSize.width.toDp().value.toInt()
     }
-    val bottomBarCapacity = MainUiState.calculateBottomBarCapacity(windowWidthDp)
+    val bottomBarCapacity = if (windowWidthDp > 0) {
+        MainUiState.calculateBottomBarCapacity(windowWidthDp, mainUiState.showBottomBarLabels)
+    } else {
+        AppPage.entries.size
+    }
     val visibleBottomBarPages = MainUiState.visibleBottomBarPages(
         selectedPages = mainUiState.bottomBarPages,
         capacity = bottomBarCapacity,
     )
-    val initialMainPage = remember { mainUiState.defaultBottomBarPage }
+    val visibleDefaultPage = mainUiState.visibleDefaultPage(visibleBottomBarPages)
+    val initialMainPage = remember { visibleDefaultPage }
     var currentPageMain by remember { mutableStateOf(initialMainPage) }
     var initialMainPageRefreshRequested by remember { mutableStateOf(false) }
     var existingDevice by remember { mutableStateOf<SyncthingDevice?>(null) }
@@ -324,12 +329,6 @@ fun App(
                     else -> Unit
                 }
             }
-        }
-    }
-
-    LaunchedEffect(windowWidthDp) {
-        if (windowWidthDp > 0) {
-            mainViewModel.onBottomBarCapacityChanged(bottomBarCapacity)
         }
     }
 
@@ -570,6 +569,12 @@ fun App(
         }
     }
 
+    LaunchedEffect(visibleBottomBarPages) {
+        if (currentPageMain !in visibleBottomBarPages) {
+            switchToAppPage(visibleDefaultPage)
+        }
+    }
+
     AppTheme(
         controller = controller,
     ) {
@@ -586,10 +591,10 @@ fun App(
 
         PredictiveBackHandler(
             enabled = navController.backStack.size == 1 &&
-                currentPageMain != mainUiState.defaultBottomBarPage,
+                currentPageMain != visibleDefaultPage,
             onProgress = {},
             onCommit = {
-                switchToAppPage(mainUiState.defaultBottomBarPage)
+                switchToAppPage(visibleDefaultPage)
             },
             onCancel = {},
         )
@@ -704,8 +709,16 @@ fun App(
                                     },
                                     label = "MainTopAppBarNavIconTransition",
                                 ) { page ->
-                                    if (page == AppPage.FOLDERS && coreUiState.state == CoreState.RUNNING) {
-                                        Row {
+                                    Row {
+                                        if (AppPage.CORE !in visibleBottomBarPages) {
+                                            IconButton(onClick = { switchToAppPage(AppPage.CORE) }) {
+                                                Icon(
+                                                    imageVector = AppPage.CORE.icon,
+                                                    contentDescription = AppPage.CORE.localizedTitle(),
+                                                )
+                                            }
+                                        }
+                                        if (page == AppPage.FOLDERS && coreUiState.state == CoreState.RUNNING) {
                                             if (foldersUiState.showPauseAllFolders) {
                                                 IconButton(
                                                     onClick = foldersViewModel::pauseAllFolders,

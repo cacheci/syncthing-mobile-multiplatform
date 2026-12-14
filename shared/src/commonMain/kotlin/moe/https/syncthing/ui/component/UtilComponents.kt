@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import moe.https.syncthing.ui.model.MainUiState
 import moe.https.syncthing.ui.theme.AppTheme
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
@@ -471,8 +472,8 @@ fun FloatingNavigationBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = if (horizontalAlignment == Alignment.Start) horizontalOutSidePadding else 20.dp,
-                end = if (horizontalAlignment == Alignment.End) horizontalOutSidePadding else 20.dp,
+                start = if (horizontalAlignment == Alignment.Start) horizontalOutSidePadding else MainUiState.labeledBarOuterPadding,
+                end = if (horizontalAlignment == Alignment.End) horizontalOutSidePadding else MainUiState.labeledBarOuterPadding,
             ),
     ) {
         Row(
@@ -494,7 +495,7 @@ fun FloatingNavigationBar(
                                 color = AppTheme.colorScheme.dividerLine,
                                 cornerRadius = cornerRadius,
                             )
-                            .padding(0.75.dp)
+                            .padding(MainUiState.floatingBarBorder)
                     } else {
                         Modifier
                     },

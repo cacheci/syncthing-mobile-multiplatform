@@ -1624,7 +1624,7 @@ internal fun SettingCoreSelectScreen(
 
         if (uiState.availableCores.isNotEmpty()) {
             Card(modifier = Modifier.fillMaxWidth()) {
-                uiState.availableCores.forEach { option ->
+                uiState.availableCores.forEachIndexed { index, option ->
                     key(option.id) {
                         val available = option.availability == CoreAvailability.AVAILABLE
                         val selected = option.id == uiState.selectedCoreId
@@ -1642,6 +1642,7 @@ internal fun SettingCoreSelectScreen(
                             enabled = uiState.canSelectCore,
                             readOnly = true,
                             onDelete = if (option.internal || selected) null else {{ deleteCore(option.id) }},
+                            showDivider = index < uiState.availableCores.lastIndex,
                         )
                     }
                 }

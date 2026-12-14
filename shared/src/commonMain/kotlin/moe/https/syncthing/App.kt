@@ -1,17 +1,10 @@
 package moe.https.syncthing
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import kotlin.math.abs
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -182,6 +176,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
@@ -290,25 +285,7 @@ fun App(
         else -> null
     }
     val mainScrollBehaviors = AppPage.entries.associateWith { MiuixScrollBehavior() }
-    var pendingTopBarTransition by remember { mutableStateOf<Pair<AppPage, Float>?>(null) }
-
-    LaunchedEffect(pendingTopBarTransition) {
-        val (targetPage, targetOffset) = pendingTopBarTransition ?: return@LaunchedEffect
-        val targetState = mainScrollBehaviors.getValue(targetPage).state
-        val startOffset = targetState.heightOffset
-        if (abs(startOffset - targetOffset) > 0.5f) {
-            animate(
-                initialValue = startOffset,
-                targetValue = targetOffset,
-                animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
-            ) { value, _ ->
-                targetState.heightOffset = value
-            }
-        } else {
-            targetState.heightOffset = targetOffset
-        }
-        pendingTopBarTransition = null
-    }
+    val mainPageStates = rememberSaveableStateHolder()
 
     LaunchedEffect(
         lifecycleOwner,
@@ -535,18 +512,7 @@ fun App(
 
     fun switchToAppPage(targetPage: AppPage) {
         if (targetPage in visibleBottomBarPages) {
-            if (currentPageMain != targetPage) {
-                val fromOffset = mainScrollBehaviors.getValue(currentPageMain).state.heightOffset
-                val targetState = mainScrollBehaviors.getValue(targetPage).state
-                val savedTargetOffset = targetState.heightOffset
-                if (abs(fromOffset - savedTargetOffset) > 0.5f) {
-                    targetState.heightOffset = fromOffset
-                    pendingTopBarTransition = targetPage to savedTargetOffset
-                } else {
-                    pendingTopBarTransition = null
-                }
-                currentPageMain = targetPage
-            }
+            currentPageMain = targetPage
         } else {
             navigateToAppSubPage(targetPage.plainSubPage())
         }
@@ -588,9 +554,65 @@ fun App(
 
         val pagePaddingHorizontal = 12.dp
         val anyBarBlurEnabled = mainUiState.topBarBlurEnabled || mainUiState.bottomBarBlurEnabled
-        val mainBarBackdrop = rememberBarBackdrop(
-            enabled = anyBarBlurEnabled,
-        )
+        val bottomBarBackdrop = rememberBarBackdrop(enabled = mainUiState.bottomBarBlurEnabled)
+
+        @Composable
+        fun MainPageScaffold(
+            page: AppPage,
+            bottomPadding: Dp,
+            navigationActions: @Composable () -> Unit = {},
+            actions: @Composable () -> Unit = {},
+            content: @Composable (PaddingValues, ScrollBehavior) -> Unit,
+        ) {
+            val scrollBehavior = mainScrollBehaviors.getValue(page)
+            val backdrop = rememberBarBackdrop(enabled = mainUiState.topBarBlurEnabled)
+            mainPageStates.SaveableStateProvider(page.name) {
+                Scaffold(
+                    topBar = {
+                        AdaptiveTopAppBar(
+                            title = page.localizedTitle(),
+                            showTopAppBar = true,
+                            isWideScreen = false,
+                            scrollBehavior = scrollBehavior,
+                            backdrop = backdrop,
+                            navigationIcon = {
+                                Row {
+                                    if (AppPage.CORE !in visibleBottomBarPages) {
+                                        IconButton(onClick = { switchToAppPage(AppPage.CORE) }) {
+                                            Icon(
+                                                imageVector = AppPage.CORE.icon,
+                                                contentDescription = AppPage.CORE.localizedTitle(),
+                                            )
+                                        }
+                                    }
+                                    navigationActions()
+                                }
+                            },
+                            actions = { actions() },
+                        )
+                    },
+                ) { padding ->
+                    val barPadding = PaddingValues(
+                        top = padding.calculateTopPadding(),
+                        bottom = bottomPadding,
+                    )
+                    val isWebUi = page == AppPage.WEBUI
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                            .barBackdropSource(backdrop.takeUnless { isWebUi })
+                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                        propagateMinConstraints = true,
+                    ) {
+                        if (isWebUi && backdrop != null) {
+                            Box(Modifier.matchParentSize().barBackdropSource(backdrop))
+                        }
+                        content(if (isWebUi) barPadding else barPadding.withPageContentSpacing(), scrollBehavior)
+                    }
+                }
+            }
+        }
 
         PredictiveBackHandler(
             enabled = navController.backStack.size == 1 &&
@@ -607,121 +629,123 @@ fun App(
             effects = NavDisplayEffects(blockInputDuringTransition = true),
         ) {
             entry<AppRoute.Main> {
-                val currentMainScrollBehavior = mainScrollBehaviors.getValue(currentPageMain)
+                val pageTransition = updateTransition(currentPageMain, label = "MainPageTransition")
+                // Mount the WebView after entry and keep it out of the blur layer through exit.
+                var webUiActive by remember { mutableStateOf(currentPageMain == AppPage.WEBUI) }
+                val settled = !pageTransition.isRunning && pageTransition.currentState == currentPageMain
+                LaunchedEffect(settled, currentPageMain) {
+                    if (settled) webUiActive = currentPageMain == AppPage.WEBUI
+                }
                 Scaffold(
-                    topBar = {
-                        AdaptiveTopAppBar(
-                            title = currentPageMain.localizedTitle(),
-                            showTopAppBar = true,
-                            scrollBehavior = currentMainScrollBehavior,
-                            backdrop = mainBarBackdrop.takeIf { mainUiState.topBarBlurEnabled },
-                            actions = {
-                                AnimatedContent(
-                                    targetState = currentPageMain,
-                                    transitionSpec = {
-                                        fadeIn(tween(durationMillis = 150)) togetherWith
-                                            fadeOut(tween(durationMillis = 100))
-                                    },
-                                    label = "MainTopAppBarActionsTransition",
-                                ) { page ->
-                                    Row {
-                                        if (page == AppPage.DEVICES && coreUiState.state == CoreState.RUNNING) {
-                                        if (devicesUiState.showPauseAllDevices) {
-                                            IconButton(
-                                                onClick = devicesViewModel::pauseAllDevices,
-                                                enabled = devicesUiState.canPauseAllDevices,
-                                            ) {
-                                                Icon(
-                                                    imageVector = MingCuteIcons.Pause,
-                                                    contentDescription = stringResource(Res.string.device_action_pause_all),
-                                                )
+                    bottomBar = {
+                        AppNavigationBar(
+                            entries = AppPage.entries,
+                            showLabels = mainUiState.showBottomBarLabels,
+                            visibleBottomBarPages = visibleBottomBarPages,
+                            currentPage = currentPageMain,
+                            switchToAppPage = ::switchToAppPage,
+                            floating = mainUiState.floatingBottomBar,
+                            showDivider = AppTheme.showBorders || !AppTheme.isDynamicColor || mainUiState.floatingBottomBar,
+                            backdrop = bottomBarBackdrop,
+                        )
+                    },
+                    snackbarHost = {
+                        Column {
+                            SnackbarHost(state = snackbarHostState)
+                            SnackbarHost(state = settingSnackbarHostState)
+                            SnackbarHost(state = restartSnackbarHostState)
+                        }
+                    },
+                ) { padding ->
+                    val bottomPadding = padding.calculateBottomPadding()
+                    Box(Modifier.fillMaxSize()) {
+                        if (webUiActive && bottomBarBackdrop != null) {
+                            Box(Modifier.matchParentSize().barBackdropSource(bottomBarBackdrop))
+                        }
+                        val forward = with(pageTransition.segment) { targetState.ordinal > initialState.ordinal }
+                        val enter = slideInHorizontally { if (forward) it else -it }
+                        val exit = slideOutHorizontally { if (forward) -it else it }
+
+                        // Animate only the selected destinations, even for non-adjacent tabs.
+                        pageTransition.AnimatedContent(
+                            modifier = Modifier.fillMaxSize()
+                                .barBackdropSource(bottomBarBackdrop.takeUnless { webUiActive }),
+                            transitionSpec = { enter togetherWith exit },
+                        ) { page ->
+                            when (page) {
+                                AppPage.DEVICES -> MainPageScaffold(
+                                    page = page,
+                                    bottomPadding = bottomPadding,
+                                    actions = {
+                                        if (coreUiState.state == CoreState.RUNNING) {
+                                            if (devicesUiState.showPauseAllDevices) {
+                                                IconButton(
+                                                    onClick = devicesViewModel::pauseAllDevices,
+                                                    enabled = devicesUiState.canPauseAllDevices,
+                                                ) {
+                                                    Icon(
+                                                        imageVector = MingCuteIcons.Pause,
+                                                        contentDescription = stringResource(Res.string.device_action_pause_all),
+                                                    )
+                                                }
                                             }
-                                        }
-                                        if (devicesUiState.showResumeAllDevices) {
-                                            IconButton(
-                                                onClick = devicesViewModel::resumeAllDevices,
-                                                enabled = devicesUiState.canResumeAllDevices,
-                                            ) {
-                                                Icon(
-                                                    imageVector = MingCuteIcons.Play,
-                                                    contentDescription = stringResource(Res.string.device_action_resume_all),
-                                                )
+                                            if (devicesUiState.showResumeAllDevices) {
+                                                IconButton(
+                                                    onClick = devicesViewModel::resumeAllDevices,
+                                                    enabled = devicesUiState.canResumeAllDevices,
+                                                ) {
+                                                    Icon(
+                                                        imageVector = MingCuteIcons.Play,
+                                                        contentDescription = stringResource(Res.string.device_action_resume_all),
+                                                    )
+                                                }
                                             }
-                                        }
-                                        IconButton(
-                                            onClick = {
-                                                existingDevice = null
-                                                pendingDevice = null
-                                                navigateToAppSubPage(AppSubPage.DEVICE_ADD)
-                                            },
-                                            content = {
-                                                Icon(
-                                                    contentDescription = stringResource(Res.string.device_action_add_device),
-                                                    imageVector = MingCuteIcons.Add
-                                                )
-                                            },
-                                        )
-                                    }
-                                    if (page == AppPage.WEBUI && coreUiState.state == CoreState.RUNNING) {
-                                        IconButton(
-                                            onClick = { webUiReloadToken += 1 },
-                                            content = {
-                                                Icon(
-                                                    contentDescription = stringResource(Res.string.common_action_refresh),
-                                                    imageVector = MingCuteIcons.Refresh,
-                                                )
-                                            },
-                                        )
-                                    }
-                                    if (page == AppPage.FOLDERS && coreUiState.state == CoreState.RUNNING) {
-                                        IconButton(
-                                            onClick = foldersViewModel::rescanAllFolders,
-                                            enabled = foldersUiState.canRescanAllFolders,
-                                        ) {
-                                            Icon(
-                                                imageVector = MingCuteIcons.Refresh,
-                                                contentDescription = stringResource(Res.string.folder_action_rescan_all),
+                                            IconButton(
+                                                onClick = {
+                                                    existingDevice = null
+                                                    pendingDevice = null
+                                                    navigateToAppSubPage(AppSubPage.DEVICE_ADD)
+                                                },
+                                                content = {
+                                                    Icon(
+                                                        contentDescription = stringResource(Res.string.device_action_add_device),
+                                                        imageVector = MingCuteIcons.Add
+                                                    )
+                                                },
                                             )
                                         }
-                                        IconButton(
-                                            onClick = {
-                                                existingFolder = null
-                                                pendingFolder = null
-                                                selectedFolderPath = null
-                                                folderPathChooserFolderId = null
-                                                devicesViewModel.refreshDevices()
-                                                navigateToAppSubPage(AppSubPage.FOLDER_ADD)
-                                            },
-                                            content = {
-                                                Icon(
-                                                    contentDescription = stringResource(Res.string.folder_action_add_folder),
-                                                    imageVector = MingCuteIcons.Add,
-                                                )
-                                            },
-                                        )
-                                    }
-                                    }
-                                }
-                            },
-                            navigationIcon = {
-                                AnimatedContent(
-                                    targetState = currentPageMain,
-                                    transitionSpec = {
-                                        fadeIn(tween(durationMillis = 150)) togetherWith
-                                            fadeOut(tween(durationMillis = 100))
                                     },
-                                    label = "MainTopAppBarNavIconTransition",
-                                ) { page ->
-                                    Row {
-                                        if (AppPage.CORE !in visibleBottomBarPages) {
-                                            IconButton(onClick = { switchToAppPage(AppPage.CORE) }) {
-                                                Icon(
-                                                    imageVector = AppPage.CORE.icon,
-                                                    contentDescription = AppPage.CORE.localizedTitle(),
-                                                )
-                                            }
-                                        }
-                                        if (page == AppPage.FOLDERS && coreUiState.state == CoreState.RUNNING) {
+                                ) { uiPadding, pageScrollBehavior ->
+                                    DevicesScreen(
+                                        uiPadding = uiPadding,
+                                        pagePaddingHorizontal = pagePaddingHorizontal,
+                                        snackbarHostState = snackbarHostState,
+                                        showLoadErrorAsSnackbar = false,
+                                        uiState = devicesUiState,
+                                        coreState = coreUiState.state,
+                                        topAppBarScrollBehavior = pageScrollBehavior,
+                                        refreshDevices = devicesViewModel::refreshDevices,
+                                        onAddPendingDevice = { device ->
+                                            existingDevice = null
+                                            pendingDevice = device
+                                            navigateToAppSubPage(AppSubPage.DEVICE_ADD)
+                                        },
+                                        dismissPendingDevice = devicesViewModel::dismissPendingDevice,
+                                        ignorePendingDevice = devicesViewModel::ignorePendingDevice,
+                                        pauseDevice = devicesViewModel::pauseDevice,
+                                        onEditDevice = { device ->
+                                            existingDevice = device
+                                            pendingDevice = null
+                                            navigateToAppSubPage(AppSubPage.DEVICE_ADD)
+                                        },
+                                    )
+                                }
+
+                                AppPage.FOLDERS -> MainPageScaffold(
+                                    page = page,
+                                    bottomPadding = bottomPadding,
+                                    navigationActions = {
+                                        if (coreUiState.state == CoreState.RUNNING) {
                                             if (foldersUiState.showPauseAllFolders) {
                                                 IconButton(
                                                     onClick = foldersViewModel::pauseAllFolders,
@@ -745,84 +769,38 @@ fun App(
                                                 }
                                             }
                                         }
-                                    }
-                                }
-                            },
-                            isWideScreen = false,
-                        )
-                    },
-                    bottomBar = {
-                        AppNavigationBar(
-                            entries = AppPage.entries,
-                            showLabels = mainUiState.showBottomBarLabels,
-                            visibleBottomBarPages = visibleBottomBarPages,
-                            currentPage = currentPageMain,
-                            switchToAppPage = ::switchToAppPage,
-                            floating = mainUiState.floatingBottomBar,
-                            showDivider = AppTheme.showBorders || !AppTheme.isDynamicColor || mainUiState.floatingBottomBar,
-                            backdrop = mainBarBackdrop.takeIf { mainUiState.bottomBarBlurEnabled },
-                        )
-                    },
-                    snackbarHost = {
-                        Column {
-                            SnackbarHost(state = snackbarHostState)
-                            SnackbarHost(state = settingSnackbarHostState)
-                            SnackbarHost(state = restartSnackbarHostState)
-                        }
-                    },
-                ) { padding ->
-                    Box(
-                        modifier = Modifier
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                            .nestedScroll(currentMainScrollBehavior.nestedScrollConnection),
-                    ) {
-                        val pageTransition = updateTransition(currentPageMain, label = "MainPageTransition")
-                        val forward = with(pageTransition.segment) { targetState.ordinal > initialState.ordinal }
-                        val enter = slideInHorizontally { if (forward) it else -it } + fadeIn()
-                        val exit = slideOutHorizontally { if (forward) -it else it } + fadeOut()
-                        val barPadding = PaddingValues(
-                            top = padding.calculateTopPadding(),
-                            bottom = padding.calculateBottomPadding(),
-                        )
-
-                        // Capture both pages in a fixed coordinate space for the entire slide.
-                        pageTransition.AnimatedContent(
-                            modifier = Modifier.barBackdropSource(mainBarBackdrop),
-                            transitionSpec = { enter togetherWith exit },
-                        ) { page ->
-                            val pageScrollBehavior = mainScrollBehaviors.getValue(page)
-                            val uiPadding = barPadding.withPageContentSpacing()
-
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                propagateMinConstraints = true,
-                            ) {
-                                when (page) {
-                                    AppPage.DEVICES -> DevicesScreen(
-                                        uiPadding = uiPadding,
-                                        pagePaddingHorizontal = pagePaddingHorizontal,
-                                        snackbarHostState = snackbarHostState,
-                                        showLoadErrorAsSnackbar = false,
-                                        uiState = devicesUiState,
-                                        coreState = coreUiState.state,
-                                        topAppBarScrollBehavior = pageScrollBehavior,
-                                        refreshDevices = devicesViewModel::refreshDevices,
-                                        onAddPendingDevice = { device ->
-                                            existingDevice = null
-                                            pendingDevice = device
-                                            navigateToAppSubPage(AppSubPage.DEVICE_ADD)
-                                        },
-                                        dismissPendingDevice = devicesViewModel::dismissPendingDevice,
-                                        ignorePendingDevice = devicesViewModel::ignorePendingDevice,
-                                        pauseDevice = devicesViewModel::pauseDevice,
-                                        onEditDevice = { device ->
-                                            existingDevice = device
-                                            pendingDevice = null
-                                            navigateToAppSubPage(AppSubPage.DEVICE_ADD)
-                                        },
-                                    )
-
-                                    AppPage.FOLDERS -> FoldersScreen(
+                                    },
+                                    actions = {
+                                        if (coreUiState.state == CoreState.RUNNING) {
+                                            IconButton(
+                                                onClick = foldersViewModel::rescanAllFolders,
+                                                enabled = foldersUiState.canRescanAllFolders,
+                                            ) {
+                                                Icon(
+                                                    imageVector = MingCuteIcons.Refresh,
+                                                    contentDescription = stringResource(Res.string.folder_action_rescan_all),
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = {
+                                                    existingFolder = null
+                                                    pendingFolder = null
+                                                    selectedFolderPath = null
+                                                    folderPathChooserFolderId = null
+                                                    devicesViewModel.refreshDevices()
+                                                    navigateToAppSubPage(AppSubPage.FOLDER_ADD)
+                                                },
+                                                content = {
+                                                    Icon(
+                                                        contentDescription = stringResource(Res.string.folder_action_add_folder),
+                                                        imageVector = MingCuteIcons.Add,
+                                                    )
+                                                },
+                                            )
+                                        }
+                                    },
+                                ) { uiPadding, pageScrollBehavior ->
+                                    FoldersScreen(
                                         uiPadding = uiPadding,
                                         pagePaddingHorizontal = pagePaddingHorizontal,
                                         uiState = foldersUiState,
@@ -852,16 +830,20 @@ fun App(
                                             navigateToAppSubPage(AppSubPage.FOLDER_ADD)
                                         },
                                     )
+                                }
 
-                                    AppPage.SETTINGS -> SettingScreen(
+                                AppPage.SETTINGS -> MainPageScaffold(page, bottomPadding) { uiPadding, _ ->
+                                    SettingScreen(
                                         uiPadding = uiPadding,
                                         pagePaddingHorizontal = pagePaddingHorizontal,
                                         uiState = settingUiState,
                                         developerModeEnabled = mainUiState.developerModeEnabled,
                                         navigateToAppSubPage = ::navigateToAppSubPage,
                                     )
+                                }
 
-                                    AppPage.CORE -> CoreScreen(
+                                AppPage.CORE -> MainPageScaffold(page, bottomPadding) { uiPadding, _ ->
+                                    CoreScreen(
                                         uiPadding = uiPadding,
                                         pagePaddingHorizontal = pagePaddingHorizontal,
                                         uiState = coreUiState,
@@ -874,10 +856,10 @@ fun App(
                                         navigateToAppSubPage = ::navigateToAppSubPage,
                                         switchToAppPage = ::switchToAppPage,
                                     )
+                                }
 
-                                    AppPage.WEBUI -> Unit
-
-                                    AppPage.RECENT_CHANGES -> RecentChangesScreen(
+                                AppPage.RECENT_CHANGES -> MainPageScaffold(page, bottomPadding) { uiPadding, pageScrollBehavior ->
+                                    RecentChangesScreen(
                                         uiPadding = uiPadding,
                                         pagePaddingHorizontal = pagePaddingHorizontal,
                                         uiState = recentChangesUiState,
@@ -886,28 +868,41 @@ fun App(
                                         refreshRecentChanges = recentChangesViewModel::refreshRecentChanges,
                                     )
                                 }
-                            }
-                        }
 
-                        // Keep the hardware WebView out of the recorded layer, even while it exits.
-                        pageTransition.AnimatedVisibility(
-                            visible = { it == AppPage.WEBUI },
-                            enter = enter,
-                            exit = exit,
-                        ) {
-                            WebviewScreen(
-                                uiPadding = barPadding,
-                                pagePaddingHorizontal = pagePaddingHorizontal,
-                                coreState = coreUiState.state,
-                                topAppBarScrollBehavior = mainScrollBehaviors.getValue(AppPage.WEBUI),
-                                webUiEndpoint = if (coreUiState.state == CoreState.RUNNING) {
-                                    provideWebUiEndpoint()
-                                } else {
-                                    null
-                                },
-                                reloadToken = webUiReloadToken,
-                                renderCoreWebUi = renderCoreWebUi,
-                            )
+                                AppPage.WEBUI -> MainPageScaffold(
+                                    page = page,
+                                    bottomPadding = bottomPadding,
+                                    actions = {
+                                        if (coreUiState.state == CoreState.RUNNING) {
+                                            IconButton(
+                                                onClick = { webUiReloadToken += 1 },
+                                                content = {
+                                                    Icon(
+                                                        contentDescription = stringResource(Res.string.common_action_refresh),
+                                                        imageVector = MingCuteIcons.Refresh,
+                                                    )
+                                                },
+                                            )
+                                        }
+                                    },
+                                ) { uiPadding, pageScrollBehavior ->
+                                    if (webUiActive || coreUiState.state != CoreState.RUNNING) {
+                                        WebviewScreen(
+                                            uiPadding = uiPadding,
+                                            pagePaddingHorizontal = pagePaddingHorizontal,
+                                            coreState = coreUiState.state,
+                                            topAppBarScrollBehavior = pageScrollBehavior,
+                                            webUiEndpoint = if (coreUiState.state == CoreState.RUNNING) {
+                                                provideWebUiEndpoint()
+                                            } else {
+                                                null
+                                            },
+                                            reloadToken = webUiReloadToken,
+                                            renderCoreWebUi = renderCoreWebUi,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

@@ -59,7 +59,7 @@ internal fun WebviewScreen(
         }
         val initialScrollY = remember(webUiEndpoint, reloadToken, topAppBarScrollBehavior) {
             with(density) {
-                (-topAppBarScrollBehavior.state.heightOffset).coerceAtLeast(0f).toDp()
+                (-topAppBarScrollBehavior.state.contentOffset).coerceAtLeast(0f).toDp()
             }
         }
         val onScrollYChanged = remember(topAppBarScrollBehavior) {

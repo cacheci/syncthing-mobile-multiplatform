@@ -1,9 +1,11 @@
 package moe.https.syncthing
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -773,34 +776,25 @@ fun App(
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                             .nestedScroll(currentMainScrollBehavior.nestedScrollConnection),
                     ) {
-                        // Keep the hardware WebView outside the recorded backdrop, including while it exits.
-                        if (currentPageMain == AppPage.WEBUI && mainBarBackdrop != null) {
-                            Box(Modifier.matchParentSize().barBackdropSource(mainBarBackdrop))
-                        }
-                        AnimatedContent(
-                            targetState = currentPageMain,
-                            transitionSpec = {
-                                if (targetState.ordinal > initialState.ordinal) {
-                                    (slideInHorizontally { it } + fadeIn()) togetherWith
-                                            (slideOutHorizontally { -it } + fadeOut())
-                                } else {
-                                    (slideInHorizontally { -it } + fadeIn()) togetherWith
-                                            (slideOutHorizontally { it } + fadeOut())
-                                }
-                            },
-                            label = "MainPageTransition",
+                        val pageTransition = updateTransition(currentPageMain, label = "MainPageTransition")
+                        val forward = with(pageTransition.segment) { targetState.ordinal > initialState.ordinal }
+                        val enter = slideInHorizontally { if (forward) it else -it } + fadeIn()
+                        val exit = slideOutHorizontally { if (forward) -it else it } + fadeOut()
+                        val barPadding = PaddingValues(
+                            top = padding.calculateTopPadding(),
+                            bottom = padding.calculateBottomPadding(),
+                        )
+
+                        // Capture both pages in a fixed coordinate space for the entire slide.
+                        pageTransition.AnimatedContent(
+                            modifier = Modifier.barBackdropSource(mainBarBackdrop),
+                            transitionSpec = { enter togetherWith exit },
                         ) { page ->
                             val pageScrollBehavior = mainScrollBehaviors.getValue(page)
-                            val barPadding = PaddingValues(
-                                top = padding.calculateTopPadding(),
-                                bottom = padding.calculateBottomPadding(),
-                            )
                             val uiPadding = barPadding.withPageContentSpacing()
 
                             Box(
-                                modifier = Modifier.barBackdropSource(
-                                    mainBarBackdrop.takeIf { page == currentPageMain && page != AppPage.WEBUI },
-                                ),
+                                modifier = Modifier.fillMaxSize(),
                                 propagateMinConstraints = true,
                             ) {
                                 when (page) {
@@ -881,19 +875,7 @@ fun App(
                                         switchToAppPage = ::switchToAppPage,
                                     )
 
-                                    AppPage.WEBUI -> WebviewScreen(
-                                        uiPadding = barPadding,
-                                        pagePaddingHorizontal = pagePaddingHorizontal,
-                                        coreState = coreUiState.state,
-                                        topAppBarScrollBehavior = pageScrollBehavior,
-                                        webUiEndpoint = if (coreUiState.state == CoreState.RUNNING) {
-                                            provideWebUiEndpoint()
-                                        } else {
-                                            null
-                                        },
-                                        reloadToken = webUiReloadToken,
-                                        renderCoreWebUi = renderCoreWebUi,
-                                    )
+                                    AppPage.WEBUI -> Unit
 
                                     AppPage.RECENT_CHANGES -> RecentChangesScreen(
                                         uiPadding = uiPadding,
@@ -905,6 +887,27 @@ fun App(
                                     )
                                 }
                             }
+                        }
+
+                        // Keep the hardware WebView out of the recorded layer, even while it exits.
+                        pageTransition.AnimatedVisibility(
+                            visible = { it == AppPage.WEBUI },
+                            enter = enter,
+                            exit = exit,
+                        ) {
+                            WebviewScreen(
+                                uiPadding = barPadding,
+                                pagePaddingHorizontal = pagePaddingHorizontal,
+                                coreState = coreUiState.state,
+                                topAppBarScrollBehavior = mainScrollBehaviors.getValue(AppPage.WEBUI),
+                                webUiEndpoint = if (coreUiState.state == CoreState.RUNNING) {
+                                    provideWebUiEndpoint()
+                                } else {
+                                    null
+                                },
+                                reloadToken = webUiReloadToken,
+                                renderCoreWebUi = renderCoreWebUi,
+                            )
                         }
                     }
                 }

@@ -1,10 +1,5 @@
 package moe.https.syncthing
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -105,6 +100,7 @@ import moe.https.syncthing.ui.component.AdaptiveTopAppBar
 import moe.https.syncthing.ui.component.AppNavigationBar
 import moe.https.syncthing.ui.component.BlurredSmallTopAppBar
 import moe.https.syncthing.ui.component.SnackbarMessages
+import moe.https.syncthing.ui.component.MainPagePager
 import moe.https.syncthing.ui.component.barBackdropSource
 import moe.https.syncthing.ui.component.rememberBarBackdrop
 import moe.https.syncthing.ui.model.AppLanguage
@@ -629,13 +625,6 @@ fun App(
             effects = NavDisplayEffects(blockInputDuringTransition = true),
         ) {
             entry<AppRoute.Main> {
-                val pageTransition = updateTransition(currentPageMain, label = "MainPageTransition")
-                // Mount the WebView after entry and keep it out of the blur layer through exit.
-                var webUiActive by remember { mutableStateOf(currentPageMain == AppPage.WEBUI) }
-                val settled = !pageTransition.isRunning && pageTransition.currentState == currentPageMain
-                LaunchedEffect(settled, currentPageMain) {
-                    if (settled) webUiActive = currentPageMain == AppPage.WEBUI
-                }
                 Scaffold(
                     bottomBar = {
                         AppNavigationBar(
@@ -658,249 +647,240 @@ fun App(
                     },
                 ) { padding ->
                     val bottomPadding = padding.calculateBottomPadding()
-                    Box(Modifier.fillMaxSize()) {
-                        if (webUiActive && bottomBarBackdrop != null) {
-                            Box(Modifier.matchParentSize().barBackdropSource(bottomBarBackdrop))
-                        }
-                        val forward = with(pageTransition.segment) { targetState.ordinal > initialState.ordinal }
-                        val enter = slideInHorizontally { if (forward) it else -it }
-                        val exit = slideOutHorizontally { if (forward) -it else it }
-
-                        // Animate only the selected destinations, even for non-adjacent tabs.
-                        pageTransition.AnimatedContent(
-                            modifier = Modifier.fillMaxSize()
-                                .barBackdropSource(bottomBarBackdrop.takeUnless { webUiActive }),
-                            transitionSpec = { enter togetherWith exit },
-                        ) { page ->
-                            when (page) {
-                                AppPage.DEVICES -> MainPageScaffold(
-                                    page = page,
-                                    bottomPadding = bottomPadding,
-                                    actions = {
-                                        if (coreUiState.state == CoreState.RUNNING) {
-                                            if (devicesUiState.showPauseAllDevices) {
-                                                IconButton(
-                                                    onClick = devicesViewModel::pauseAllDevices,
-                                                    enabled = devicesUiState.canPauseAllDevices,
-                                                ) {
-                                                    Icon(
-                                                        imageVector = MingCuteIcons.Pause,
-                                                        contentDescription = stringResource(Res.string.device_action_pause_all),
-                                                    )
-                                                }
-                                            }
-                                            if (devicesUiState.showResumeAllDevices) {
-                                                IconButton(
-                                                    onClick = devicesViewModel::resumeAllDevices,
-                                                    enabled = devicesUiState.canResumeAllDevices,
-                                                ) {
-                                                    Icon(
-                                                        imageVector = MingCuteIcons.Play,
-                                                        contentDescription = stringResource(Res.string.device_action_resume_all),
-                                                    )
-                                                }
-                                            }
+                    MainPagePager(
+                        currentPage = currentPageMain,
+                        visiblePages = visibleBottomBarPages,
+                        switchToAppPage = ::switchToAppPage,
+                        bottomBarBackdrop = bottomBarBackdrop,
+                    ) { page, webUiActive ->
+                        when (page) {
+                            AppPage.DEVICES -> MainPageScaffold(
+                                page = page,
+                                bottomPadding = bottomPadding,
+                                actions = {
+                                    if (coreUiState.state == CoreState.RUNNING) {
+                                        if (devicesUiState.showPauseAllDevices) {
                                             IconButton(
-                                                onClick = {
-                                                    existingDevice = null
-                                                    pendingDevice = null
-                                                    navigateToAppSubPage(AppSubPage.DEVICE_ADD)
-                                                },
-                                                content = {
-                                                    Icon(
-                                                        contentDescription = stringResource(Res.string.device_action_add_device),
-                                                        imageVector = MingCuteIcons.Add
-                                                    )
-                                                },
-                                            )
-                                        }
-                                    },
-                                ) { uiPadding, pageScrollBehavior ->
-                                    DevicesScreen(
-                                        uiPadding = uiPadding,
-                                        pagePaddingHorizontal = pagePaddingHorizontal,
-                                        snackbarHostState = snackbarHostState,
-                                        showLoadErrorAsSnackbar = false,
-                                        uiState = devicesUiState,
-                                        coreState = coreUiState.state,
-                                        topAppBarScrollBehavior = pageScrollBehavior,
-                                        refreshDevices = devicesViewModel::refreshDevices,
-                                        onAddPendingDevice = { device ->
-                                            existingDevice = null
-                                            pendingDevice = device
-                                            navigateToAppSubPage(AppSubPage.DEVICE_ADD)
-                                        },
-                                        dismissPendingDevice = devicesViewModel::dismissPendingDevice,
-                                        ignorePendingDevice = devicesViewModel::ignorePendingDevice,
-                                        pauseDevice = devicesViewModel::pauseDevice,
-                                        onEditDevice = { device ->
-                                            existingDevice = device
-                                            pendingDevice = null
-                                            navigateToAppSubPage(AppSubPage.DEVICE_ADD)
-                                        },
-                                    )
-                                }
-
-                                AppPage.FOLDERS -> MainPageScaffold(
-                                    page = page,
-                                    bottomPadding = bottomPadding,
-                                    navigationActions = {
-                                        if (coreUiState.state == CoreState.RUNNING) {
-                                            if (foldersUiState.showPauseAllFolders) {
-                                                IconButton(
-                                                    onClick = foldersViewModel::pauseAllFolders,
-                                                    enabled = foldersUiState.canPauseAllFolders,
-                                                ) {
-                                                    Icon(
-                                                        imageVector = MingCuteIcons.Pause,
-                                                        contentDescription = stringResource(Res.string.folder_action_pause_all),
-                                                    )
-                                                }
-                                            }
-                                            if (foldersUiState.showResumeAllFolders) {
-                                                IconButton(
-                                                    onClick = foldersViewModel::resumeAllFolders,
-                                                    enabled = foldersUiState.canResumeAllFolders,
-                                                ) {
-                                                    Icon(
-                                                        imageVector = MingCuteIcons.Play,
-                                                        contentDescription = stringResource(Res.string.folder_action_resume_all),
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    },
-                                    actions = {
-                                        if (coreUiState.state == CoreState.RUNNING) {
-                                            IconButton(
-                                                onClick = foldersViewModel::rescanAllFolders,
-                                                enabled = foldersUiState.canRescanAllFolders,
+                                                onClick = devicesViewModel::pauseAllDevices,
+                                                enabled = devicesUiState.canPauseAllDevices,
                                             ) {
                                                 Icon(
-                                                    imageVector = MingCuteIcons.Refresh,
-                                                    contentDescription = stringResource(Res.string.folder_action_rescan_all),
+                                                    imageVector = MingCuteIcons.Pause,
+                                                    contentDescription = stringResource(Res.string.device_action_pause_all),
                                                 )
                                             }
-                                            IconButton(
-                                                onClick = {
-                                                    existingFolder = null
-                                                    pendingFolder = null
-                                                    selectedFolderPath = null
-                                                    folderPathChooserFolderId = null
-                                                    devicesViewModel.refreshDevices()
-                                                    navigateToAppSubPage(AppSubPage.FOLDER_ADD)
-                                                },
-                                                content = {
-                                                    Icon(
-                                                        contentDescription = stringResource(Res.string.folder_action_add_folder),
-                                                        imageVector = MingCuteIcons.Add,
-                                                    )
-                                                },
-                                            )
                                         }
-                                    },
-                                ) { uiPadding, pageScrollBehavior ->
-                                    FoldersScreen(
-                                        uiPadding = uiPadding,
-                                        pagePaddingHorizontal = pagePaddingHorizontal,
-                                        uiState = foldersUiState,
-                                        coreState = coreUiState.state,
-                                        topAppBarScrollBehavior = pageScrollBehavior,
-                                        refreshFolders = foldersViewModel::refreshFolders,
-                                        onAddPendingFolder = { folder ->
-                                            existingFolder = null
-                                            pendingFolder = folder
-                                            selectedFolderPath = null
-                                            folderPathChooserFolderId = null
-                                            devicesViewModel.refreshDevices()
-                                            navigateToAppSubPage(AppSubPage.FOLDER_ADD)
-                                        },
-                                        dismissPendingFolder = foldersViewModel::dismissPendingFolder,
-                                        ignorePendingFolder = foldersViewModel::ignorePendingFolder,
-                                        setFolderPaused = foldersViewModel::setFolderPaused,
-                                        rescanFolder = foldersViewModel::rescanFolder,
-                                        snackbarHostState = snackbarHostState,
-                                        showLoadErrorAsSnackbar = false,
-                                        onEditFolder = { folder ->
-                                            existingFolder = folder
-                                            pendingFolder = null
-                                            selectedFolderPath = folder.path
-                                            folderPathChooserFolderId = null
-                                            devicesViewModel.refreshDevices()
-                                            navigateToAppSubPage(AppSubPage.FOLDER_ADD)
-                                        },
-                                    )
-                                }
-
-                                AppPage.SETTINGS -> MainPageScaffold(page, bottomPadding) { uiPadding, _ ->
-                                    SettingScreen(
-                                        uiPadding = uiPadding,
-                                        pagePaddingHorizontal = pagePaddingHorizontal,
-                                        uiState = settingUiState,
-                                        developerModeEnabled = mainUiState.developerModeEnabled,
-                                        navigateToAppSubPage = ::navigateToAppSubPage,
-                                    )
-                                }
-
-                                AppPage.CORE -> MainPageScaffold(page, bottomPadding) { uiPadding, _ ->
-                                    CoreScreen(
-                                        uiPadding = uiPadding,
-                                        pagePaddingHorizontal = pagePaddingHorizontal,
-                                        uiState = coreUiState,
-                                        startCore = coreViewModel::startCore,
-                                        stopCore = coreViewModel::stopCore,
-                                        visibleBottomBarPages = visibleBottomBarPages,
-                                        snackbarHostState = snackbarHostState,
-                                        developerModeEnabled = mainUiState.developerModeEnabled,
-                                        toggleDeveloperMode = mainViewModel::toggleDeveloperMode,
-                                        navigateToAppSubPage = ::navigateToAppSubPage,
-                                        switchToAppPage = ::switchToAppPage,
-                                    )
-                                }
-
-                                AppPage.RECENT_CHANGES -> MainPageScaffold(page, bottomPadding) { uiPadding, pageScrollBehavior ->
-                                    RecentChangesScreen(
-                                        uiPadding = uiPadding,
-                                        pagePaddingHorizontal = pagePaddingHorizontal,
-                                        uiState = recentChangesUiState,
-                                        coreState = coreUiState.state,
-                                        topAppBarScrollBehavior = pageScrollBehavior,
-                                        refreshRecentChanges = recentChangesViewModel::refreshRecentChanges,
-                                    )
-                                }
-
-                                AppPage.WEBUI -> MainPageScaffold(
-                                    page = page,
-                                    bottomPadding = bottomPadding,
-                                    actions = {
-                                        if (coreUiState.state == CoreState.RUNNING) {
+                                        if (devicesUiState.showResumeAllDevices) {
                                             IconButton(
-                                                onClick = { webUiReloadToken += 1 },
-                                                content = {
-                                                    Icon(
-                                                        contentDescription = stringResource(Res.string.common_action_refresh),
-                                                        imageVector = MingCuteIcons.Refresh,
-                                                    )
-                                                },
-                                            )
+                                                onClick = devicesViewModel::resumeAllDevices,
+                                                enabled = devicesUiState.canResumeAllDevices,
+                                            ) {
+                                                Icon(
+                                                    imageVector = MingCuteIcons.Play,
+                                                    contentDescription = stringResource(Res.string.device_action_resume_all),
+                                                )
+                                            }
                                         }
-                                    },
-                                ) { uiPadding, pageScrollBehavior ->
-                                    if (webUiActive || coreUiState.state != CoreState.RUNNING) {
-                                        WebviewScreen(
-                                            uiPadding = uiPadding,
-                                            pagePaddingHorizontal = pagePaddingHorizontal,
-                                            coreState = coreUiState.state,
-                                            topAppBarScrollBehavior = pageScrollBehavior,
-                                            webUiEndpoint = if (coreUiState.state == CoreState.RUNNING) {
-                                                provideWebUiEndpoint()
-                                            } else {
-                                                null
+                                        IconButton(
+                                            onClick = {
+                                                existingDevice = null
+                                                pendingDevice = null
+                                                navigateToAppSubPage(AppSubPage.DEVICE_ADD)
                                             },
-                                            reloadToken = webUiReloadToken,
-                                            renderCoreWebUi = renderCoreWebUi,
+                                            content = {
+                                                Icon(
+                                                    contentDescription = stringResource(Res.string.device_action_add_device),
+                                                    imageVector = MingCuteIcons.Add
+                                                )
+                                            },
                                         )
                                     }
+                                },
+                            ) { uiPadding, pageScrollBehavior ->
+                                DevicesScreen(
+                                    uiPadding = uiPadding,
+                                    pagePaddingHorizontal = pagePaddingHorizontal,
+                                    snackbarHostState = snackbarHostState,
+                                    showLoadErrorAsSnackbar = false,
+                                    uiState = devicesUiState,
+                                    coreState = coreUiState.state,
+                                    topAppBarScrollBehavior = pageScrollBehavior,
+                                    refreshDevices = devicesViewModel::refreshDevices,
+                                    onAddPendingDevice = { device ->
+                                        existingDevice = null
+                                        pendingDevice = device
+                                        navigateToAppSubPage(AppSubPage.DEVICE_ADD)
+                                    },
+                                    dismissPendingDevice = devicesViewModel::dismissPendingDevice,
+                                    ignorePendingDevice = devicesViewModel::ignorePendingDevice,
+                                    pauseDevice = devicesViewModel::pauseDevice,
+                                    onEditDevice = { device ->
+                                        existingDevice = device
+                                        pendingDevice = null
+                                        navigateToAppSubPage(AppSubPage.DEVICE_ADD)
+                                    },
+                                )
+                            }
+
+                            AppPage.FOLDERS -> MainPageScaffold(
+                                page = page,
+                                bottomPadding = bottomPadding,
+                                navigationActions = {
+                                    if (coreUiState.state == CoreState.RUNNING) {
+                                        if (foldersUiState.showPauseAllFolders) {
+                                            IconButton(
+                                                onClick = foldersViewModel::pauseAllFolders,
+                                                enabled = foldersUiState.canPauseAllFolders,
+                                            ) {
+                                                Icon(
+                                                    imageVector = MingCuteIcons.Pause,
+                                                    contentDescription = stringResource(Res.string.folder_action_pause_all),
+                                                )
+                                            }
+                                        }
+                                        if (foldersUiState.showResumeAllFolders) {
+                                            IconButton(
+                                                onClick = foldersViewModel::resumeAllFolders,
+                                                enabled = foldersUiState.canResumeAllFolders,
+                                            ) {
+                                                Icon(
+                                                    imageVector = MingCuteIcons.Play,
+                                                    contentDescription = stringResource(Res.string.folder_action_resume_all),
+                                                )
+                                            }
+                                        }
+                                    }
+                                },
+                                actions = {
+                                    if (coreUiState.state == CoreState.RUNNING) {
+                                        IconButton(
+                                            onClick = foldersViewModel::rescanAllFolders,
+                                            enabled = foldersUiState.canRescanAllFolders,
+                                        ) {
+                                            Icon(
+                                                imageVector = MingCuteIcons.Refresh,
+                                                contentDescription = stringResource(Res.string.folder_action_rescan_all),
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                existingFolder = null
+                                                pendingFolder = null
+                                                selectedFolderPath = null
+                                                folderPathChooserFolderId = null
+                                                devicesViewModel.refreshDevices()
+                                                navigateToAppSubPage(AppSubPage.FOLDER_ADD)
+                                            },
+                                            content = {
+                                                Icon(
+                                                    contentDescription = stringResource(Res.string.folder_action_add_folder),
+                                                    imageVector = MingCuteIcons.Add,
+                                                )
+                                            },
+                                        )
+                                    }
+                                },
+                            ) { uiPadding, pageScrollBehavior ->
+                                FoldersScreen(
+                                    uiPadding = uiPadding,
+                                    pagePaddingHorizontal = pagePaddingHorizontal,
+                                    uiState = foldersUiState,
+                                    coreState = coreUiState.state,
+                                    topAppBarScrollBehavior = pageScrollBehavior,
+                                    refreshFolders = foldersViewModel::refreshFolders,
+                                    onAddPendingFolder = { folder ->
+                                        existingFolder = null
+                                        pendingFolder = folder
+                                        selectedFolderPath = null
+                                        folderPathChooserFolderId = null
+                                        devicesViewModel.refreshDevices()
+                                        navigateToAppSubPage(AppSubPage.FOLDER_ADD)
+                                    },
+                                    dismissPendingFolder = foldersViewModel::dismissPendingFolder,
+                                    ignorePendingFolder = foldersViewModel::ignorePendingFolder,
+                                    setFolderPaused = foldersViewModel::setFolderPaused,
+                                    rescanFolder = foldersViewModel::rescanFolder,
+                                    snackbarHostState = snackbarHostState,
+                                    showLoadErrorAsSnackbar = false,
+                                    onEditFolder = { folder ->
+                                        existingFolder = folder
+                                        pendingFolder = null
+                                        selectedFolderPath = folder.path
+                                        folderPathChooserFolderId = null
+                                        devicesViewModel.refreshDevices()
+                                        navigateToAppSubPage(AppSubPage.FOLDER_ADD)
+                                    },
+                                )
+                            }
+
+                            AppPage.SETTINGS -> MainPageScaffold(page, bottomPadding) { uiPadding, _ ->
+                                SettingScreen(
+                                    uiPadding = uiPadding,
+                                    pagePaddingHorizontal = pagePaddingHorizontal,
+                                    uiState = settingUiState,
+                                    developerModeEnabled = mainUiState.developerModeEnabled,
+                                    navigateToAppSubPage = ::navigateToAppSubPage,
+                                )
+                            }
+
+                            AppPage.CORE -> MainPageScaffold(page, bottomPadding) { uiPadding, _ ->
+                                CoreScreen(
+                                    uiPadding = uiPadding,
+                                    pagePaddingHorizontal = pagePaddingHorizontal,
+                                    uiState = coreUiState,
+                                    startCore = coreViewModel::startCore,
+                                    stopCore = coreViewModel::stopCore,
+                                    visibleBottomBarPages = visibleBottomBarPages,
+                                    snackbarHostState = snackbarHostState,
+                                    developerModeEnabled = mainUiState.developerModeEnabled,
+                                    toggleDeveloperMode = mainViewModel::toggleDeveloperMode,
+                                    navigateToAppSubPage = ::navigateToAppSubPage,
+                                    switchToAppPage = ::switchToAppPage,
+                                )
+                            }
+
+                            AppPage.RECENT_CHANGES -> MainPageScaffold(page, bottomPadding) { uiPadding, pageScrollBehavior ->
+                                RecentChangesScreen(
+                                    uiPadding = uiPadding,
+                                    pagePaddingHorizontal = pagePaddingHorizontal,
+                                    uiState = recentChangesUiState,
+                                    coreState = coreUiState.state,
+                                    topAppBarScrollBehavior = pageScrollBehavior,
+                                    refreshRecentChanges = recentChangesViewModel::refreshRecentChanges,
+                                )
+                            }
+
+                            AppPage.WEBUI -> MainPageScaffold(
+                                page = page,
+                                bottomPadding = bottomPadding,
+                                actions = {
+                                    if (coreUiState.state == CoreState.RUNNING) {
+                                        IconButton(
+                                            onClick = { webUiReloadToken += 1 },
+                                            content = {
+                                                Icon(
+                                                    contentDescription = stringResource(Res.string.common_action_refresh),
+                                                    imageVector = MingCuteIcons.Refresh,
+                                                )
+                                            },
+                                        )
+                                    }
+                                },
+                            ) { uiPadding, pageScrollBehavior ->
+                                if (webUiActive || coreUiState.state != CoreState.RUNNING) {
+                                    WebviewScreen(
+                                        uiPadding = uiPadding,
+                                        pagePaddingHorizontal = pagePaddingHorizontal,
+                                        coreState = coreUiState.state,
+                                        topAppBarScrollBehavior = pageScrollBehavior,
+                                        webUiEndpoint = if (coreUiState.state == CoreState.RUNNING) {
+                                            provideWebUiEndpoint()
+                                        } else {
+                                            null
+                                        },
+                                        reloadToken = webUiReloadToken,
+                                        renderCoreWebUi = renderCoreWebUi,
+                                    )
                                 }
                             }
                         }

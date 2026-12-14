@@ -32,6 +32,7 @@ import com.mikepenz.aboutlibraries.ui.compose.produceLibraries
 import moe.https.syncthing.core.CoreOption
 import moe.https.syncthing.generated.resources.Res
 import moe.https.syncthing.generated.resources.about_action_view_source
+import moe.https.syncthing.generated.resources.about_unofficial_client
 import moe.https.syncthing.generated.resources.common_action_confirm
 import moe.https.syncthing.generated.resources.logo_only
 import moe.https.syncthing.ui.theme.AppTheme
@@ -94,7 +95,7 @@ internal fun AboutScreen(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "v$versionName",
+                    text = stringResource(Res.string.about_unofficial_client) + " · v$versionName",
                     color = AppTheme.colorScheme.onSurfaceVariantSummary,
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center,

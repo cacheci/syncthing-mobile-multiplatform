@@ -1,0 +1,14 @@
+{
+  "uniqueId": "assets:syncthing-logo",
+  "name": "Syncthing Logo",
+  "description": "Syncthing logo and adaptations for SyncthingMP.",
+  "website": "https://github.com/cacheci/syncthing-mobile-multiplatform#许可与源码",
+  "developers": [
+    {
+      "name": "The Syncthing Authors"
+    }
+  ],
+  "licenses": [
+    "MPL-2.0"
+  ]
+}

@@ -21,6 +21,7 @@
     <string name="device_action_scan_qr_code">扫描二维码</string>
     <string name="core_action_start">启动</string>
     <string name="core_action_stop">停止</string>
+    <string name="about_unofficial_client">非官方 Syncthing 客户端</string>
     <string name="about_action_view_source">查看源代码</string>
     <string name="common_advanced">高级</string>
     <string name="common_enabled">已启用</string>

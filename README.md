@@ -4,7 +4,17 @@
 <a href="https://github.com/cacheci/syncthing-mobile-multiplatform/releases/latest" alt="GitHub release"><img src="https://img.shields.io/github/v/release/cacheci/syncthing-mobile-multiplatform" /></a>
 [![Build App](https://github.com/cacheci/syncthing-mobile-multiplatform/actions/workflows/alpha-preview.yml/badge.svg)](https://github.com/cacheci/syncthing-mobile-multiplatform/actions/workflows/alpha-preview.yml)
 
-一个 Kotlin Multiplatform Syncthing 控制界面。
+SyncthingMP 是使用 Kotlin Multiplatform 开发的非官方 Syncthing 客户端，与 Syncthing 项目无隶属关系，也未获其官方背书。
+
+## 许可与源码
+
+本项目的原创代码采用 [MIT 许可证](LICENCE)。Syncthing Core、Syncthing 标志及其衍生图标由 [MPL-2.0](https://www.mozilla.org/MPL/2.0/) 单独授权。其他第三方组件保留各自的许可证。
+
+Syncthing Core 和原始标志由 The Syncthing Authors 提供。要获取与发行版对应的源码，请在本仓库切换到该版本的标签或构建提交，然后查看以下文件。
+
+- [Syncthing Core](third_party/syncthing) 子模块指向内置核心的源码提交，其中包含原始标志 `assets/logo-only.svg` 和 MPL-2.0 全文。
+- [Android 图标资源](androidApp/src/main/res/drawable) 中的 `app_logo.xml`、`app_logo_foreground.xml` 和 `app_logo_background.xml` 将原标志转换为矢量图并适配了 Android 自适应图标。
+- [共享图标资源](shared/src/commonMain/composeResources/drawable) 包含 `logo-only.png` 和 `logo-qr.png`。
 
 ## Android
 

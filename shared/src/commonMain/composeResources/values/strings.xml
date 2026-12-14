@@ -21,6 +21,7 @@
     <string name="device_action_scan_qr_code">Scan QR code</string>
     <string name="core_action_start">Start</string>
     <string name="core_action_stop">Stop</string>
+    <string name="about_unofficial_client">Unofficial Syncthing client</string>
     <string name="about_action_view_source">View source</string>
     <string name="common_advanced">Advanced</string>
     <string name="common_enabled">Enabled</string>

@@ -209,8 +209,8 @@ val syncthingCommit = libs.versions.syncthing.commit.get()
 val syncAboutLibrariesMetadata = tasks.register<SyncAboutLibrariesMetadataTask>("syncAboutLibrariesMetadata") {
     group = "documentation"
     description = "Sync AboutLibraries custom metadata with the configured Syncthing version"
-    this.syncthingVersion.set(syncthingVersion)
-    this.syncthingCommit.set(syncthingCommit)
+    syncthingVersion.set(libs.versions.syncthing.version)
+    syncthingCommit.set(libs.versions.syncthing.commit)
     syncthingMetadataFile.set(layout.projectDirectory.file("aboutlibraries/libraries/syncthing.json"))
     appMetadataFile.set(layout.projectDirectory.file("aboutlibraries/libraries/syncthing-gui.json"))
 }

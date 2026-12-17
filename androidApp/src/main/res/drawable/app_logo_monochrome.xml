@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Derived from assets/logo-only.svg by The Syncthing Authors.
+    SPDX-License-Identifier: MPL-2.0
+    https://www.mozilla.org/MPL/2.0/
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M74.797,38.298 A4.998,4.998 0 0,1 79.044,46.903 A25.989,25.989 0 0,1 74.126,70.368 A5.028,5.028 0 0,1 66.704,76.587 A25.989,25.989 0 0,1 30.419,64.793 A4.991,4.991 0 0,1 28.076,55.491 A25.989,25.989 0 0,1 74.797,38.298 Z M71.794,67.940 A22.650,22.650 0 0,0 75.939,48.211 A4.998,4.998 0 0,1 73.146,47.538 L63.614,55.455 A4.994,4.994 0 0,1 62.991,60.139 L68.165,67.601 A5.028,5.028 0 0,1 71.794,67.940 Z M33.626,63.765 A22.650,22.650 0 0,0 64.722,73.865 A5.028,5.028 0 0,1 65.440,69.530 L60.244,62.037 A4.994,4.994 0 0,1 54.395,59.282 L35.425,61.034 A4.991,4.991 0 0,1 33.626,63.765 Z M71.870,39.968 A22.650,22.650 0 0,0 31.388,54.877 A4.991,4.991 0 0,1 35.118,57.709 L54.110,55.956 A4.994,4.994 0 0,1 61.460,52.904 L70.990,44.989 A4.998,4.998 0 0,1 71.870,39.968 Z" />
+</vector>

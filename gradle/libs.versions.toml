@@ -36,9 +36,9 @@ syncthing-previous-version = "2.1.7"
 syncthing-previous-commit = "d6d0181f7d466381c4b39ec8fd944c364f939b32"
 
 #noinspection UnusedVersionCatalogEntry
-syncthing-rc-version = "2.2.1-rc.1"
+syncthing-rc-version = "2.2.1-rc.2"
 #noinspection UnusedVersionCatalogEntry
-syncthing-rc-commit = "1a60455727c708bf50b36a4355044c8c6ce11884"
+syncthing-rc-commit = "738262989860d2d51c46edaff31aa700831704db"
 
 [libraries]
 nanohttpd = { module = "org.nanohttpd:nanohttpd", version.ref = "nanohttpd" }
